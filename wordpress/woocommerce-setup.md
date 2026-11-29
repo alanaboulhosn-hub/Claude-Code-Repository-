@@ -3120,3 +3120,21 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   holds 1.1 kg of it.
 - 27 Nov, owner: BUBS Banana Toffee Ovals (product 110) taken off the shop the same way (hidden + out of stock).
   Checked: gone from home, Mix your own (All 22), Ready Mix; search says "No sweets match toffee"; site check OK 48/48.
+
+## RT export of 29 Nov applied (owner)
+- 755 parcels, 697 matched to website orders. Dry run (rtplan.py; it now also reads RT's "Pickup Assign") then
+  fika_rtd_apply through a temporary staff-only route (snippet 337, trashed); live snippet 94 = git first; customer
+  "completed" / "failed" emails are off, so no emails. All 46 re-read after: match. Note "from the RT export of 29 Nov"
+  (RT time 29 Nov 17:07 Beirut).
+- 28 Completed (Delivered): #1742, #1748-#1753, #1756, #1758, #1759, #1761, #1765, #1766, #1768, #1769, #1771-#1773,
+  #1778-#1784, #1790-#1792. RT step only on 18: #1711 (failed; now Return received by merchant); Return to warehouse
+  #1754 (no answer), #1755 (customer travelling), #1787; Collected by pickup #1770, #1788, #1789; at RT warehouse
+  #1785, #1786; Pickup assigned #1793-#1795; Pending #1796-#1801. Still waiting at pickup from before: #1725, #1743,
+  #1757. #1777 is not in RT (owner still to send it).
+- RT cash to fix (owner, in RT): #1757 RT $156.20 vs order $282.20 (owner now packing 17.1 kg, $483.80: order not
+  changed yet, waiting for which candy is the 1.1 kg one). #1771 collected $15.00 vs order $15.08 (8 cents short).
+  Older delivered differences unchanged (same list as before).
+- Loyalty audit after (loyalty-audit.py, fresh data): 239 accounts (196 confirmed, 140 with delivered kg; 43 past
+  1.5 kg, 7 past 3 kg, none past 6 kg). Stored totals match the orders for every account; no guest order left
+  unjoined on a confirmed account; reward codes all locked to their owner, single use. Only the expected items:
+  32 tastes "won" above current kg (by design) and the two known past exceptions (SWIM3-28BXGY, SWIM3-82UQ5D).
