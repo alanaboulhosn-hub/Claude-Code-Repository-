@@ -182,9 +182,11 @@ def invoice_data(o, vat=False):
             if price >= 10:
                 problems.append(f'pick-and-mix line priced {price:.2f}: {row["name"]}')
         rows.append(row)
-    disc = [(discount_label(c['code']), txt(c['code']).upper(), float(c['discount'])) for c in o['coupon_lines']]
+    # owner, 30 Nov: a discount is shown as "Discount" (with its percentage when it has one), no reason and no code
+    pct = lambda s: (lambda m: f'Discount {m.group(1)}%' if m else 'Discount')(re.search(r'(\d+)\s*%', s or ''))
+    disc = [('Discount 10%' if c['code'].upper() == 'FIKA10' else 'Discount', '', float(c['discount'])) for c in o['coupon_lines']]
     # negative fee lines are discounts (the Black Friday deal, fika-black-friday.php)
-    disc += [(txt(f['name']), '', -float(f['total'])) for f in o.get('fee_lines', []) if float(f['total']) < 0]
+    disc += [(pct(txt(f['name'])), '', -float(f['total'])) for f in o.get('fee_lines', []) if float(f['total']) < 0]
     # delivery is charged for and kept by the courier (RT), not Fika's revenue: the invoice covers the sweets only
     delivery = sum(float(l['total']) for l in o['shipping_lines']) + sum(float(f['total']) for f in o.get('fee_lines', []) if float(f['total']) > 0)
     sub = r2(sum(r['amount'] for r in rows))
@@ -331,7 +333,7 @@ table.info { width: 100%; border-collapse: collapse; font-size: 8.4pt; }
 
 
 AR = {
-    'Subtotal': 'المجموع الفرعي', 'Loyalty discount': 'حسم برنامج الولاء', 'Promotional discount': 'حسم ترويجي',
+    'Subtotal': 'المجموع الفرعي', 'Discount': 'حسم', 'Loyalty discount': 'حسم برنامج الولاء', 'Promotional discount': 'حسم ترويجي',
     'Store credit': 'رصيد شرائي', 'Discount': 'حسم', 'Delivery in Beirut': 'التوصيل داخل بيروت',
     'Delivery outside Beirut': 'التوصيل خارج بيروت', 'Total excl. VAT': 'المجموع من دون الضريبة',
     'VAT 11%': 'الضريبة على القيمة المضافة 11%', 'Total paid': 'المجموع المدفوع', 'Total incl. VAT': 'المجموع مع الضريبة',
@@ -381,7 +383,7 @@ def ar(s, cls='ar'):
 def render(d):
     ph = lambda v: f'<span class="ph">{esc(v)}</span>' if str(v).startswith('[') else esc(v)
     vat = d['vat']
-    title, title_ar = ('Tax invoice', 'فاتورة ضريبية') if vat else ('Invoice', 'فاتورة')
+    title = 'Tax invoice' if vat else 'Invoice'   # owner, 30 Nov: "Fika" and "Invoice" are not translated
     h2 = lambda en, a: f'<h2><span>{en}</span>{ar(a, "h2ar")}</h2>'
     lab = lambda en, a: f'{esc(en)}{ar(a, "dar")}'          # English label with its Arabic beside it
     reg = [('Commercial register no.', 'رقم السجل التجاري', COMPANY['cr']),
@@ -395,10 +397,8 @@ def render(d):
         (lab('Name', 'الاسم'), d['name'], 'wrap nm'), (lab('Address', 'العنوان'), address, 'wrap'),
         (lab('Phone', 'الهاتف'), d['phone'], 'one'), (lab('Email', 'البريد الإلكتروني'), d['email'], 'wrap')) if v)
     pay_en, pay_ar = ('Cash on delivery', 'نقداً عند التسليم') if d['cod'] else (d['pay_title'] or 'Paid', '')
-    details = [(lab('Invoice no.', 'رقم الفاتورة'), esc(d['inv'])), (lab('Invoice date', 'تاريخ الفاتورة'), day(d['date'])),
-               (lab('Order no.', 'رقم الطلب'), f"#{esc(d['order'])}"),
-               (lab('Payment', 'طريقة الدفع'), f'{esc(pay_en)}{ar(pay_ar, "dar")}'),
-               (lab('Currency', 'العملة'), f'US dollar (USD){ar("دولار أميركي", "dar")}')]
+    # owner, 30 Nov: no order no., payment or currency rows
+    details = [(lab('Invoice no.', 'رقم الفاتورة'), esc(d['inv'])), (lab('Invoice date', 'تاريخ الفاتورة'), day(d['date']))]
     details_html = ''.join(f'<dt>{l}</dt><dd class="one">{v}</dd>' for l, v in details)
     units = {}
     rows = []
@@ -420,21 +420,14 @@ def render(d):
               '</template>')
     tot = ''.join(
         f'<tr class="{"net" if l == "Total excl. VAT" else ""}"><td><span class="one">{esc(l)}'
-        + (f'<span class="code">{esc(code)}</span>' if code else '') + f'</span>{ar(AR.get(l, ""), "tar")}</td><td class="num">{signed(v)}</td></tr>'
+        + (f'<span class="code">{esc(code)}</span>' if code else '') + f'</span>{ar(AR.get(l) or (('حسم ' + l.split(' ', 1)[1]) if l.startswith('Discount ') else ''), "tar")}</td><td class="num">{signed(v)}</td></tr>'
         for l, code, v in d['tot'])
     grand = 'Total incl. VAT' if vat else 'Total paid'
     total, lbp = d['total'], round(d['total'] * LBP_RATE)
     nar = lambda s: f'<div class="nar" lang="ar" dir="rtl">{esc(s)}</div>'
     cell = lambda en, a: f'<th><span class="ien">{esc(en)}</span><span class="iar" lang="ar" dir="rtl">{esc(a)}</span></th>'
-    info = [(cell('Total weight', 'الوزن الإجمالي'), f'<span class="one">{weight(d["grams"])}</span>'),
-            (cell('Amount in words', 'المبلغ بالأحرف'), f'<div>{esc(words(total))}</div>{nar(words_ar(total))}'),
-            (cell('Equivalent in LBP', 'المعادل بالليرة اللبنانية'), f'<span class="one">LBP {lbp:,}</span><span class="rate one">at 1 USD = {LBP_RATE:,} LBP</span>')]
-    if vat:
-        info.append((cell('VAT in LBP', 'الضريبة بالليرة اللبنانية'), f"<span class=\"one\">LBP {round(d['vat_amt'] * LBP_RATE):,}</span>"))
-    else:
-        info.append((cell('VAT', 'الضريبة على القيمة المضافة'),
-                     '<div>Not applicable: the company was not registered for VAT on the invoice date.</div>'
-                     + nar('غير مطبّقة: لم تكن الشركة مسجّلة في الضريبة على القيمة المضافة بتاريخ الفاتورة.')))
+    # owner, 30 Nov: no amount in words, no LBP equivalent, no VAT row; only the weight
+    info = [(cell('Total weight', 'الوزن الإجمالي'), f'<span class="one">{weight(d["grams"])}</span>')]
     notes_html = ''.join(f'<tr>{l}<td>{v}</td></tr>' for l, v in info)
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -446,13 +439,12 @@ def render(d):
   <div class="band-top">
     <div class="co">
       <div class="co-name one">{ph(COMPANY['name'])}</div>
-      <div class="co-name-ar one" lang="ar" dir="rtl">{ph(COMPANY['name_ar'])}</div>
       <div class="co-line one">{ph(COMPANY['address'])}</div>
       <div class="co-line one">Tel. {esc(COMPANY['phone'])}</div>
       <div class="co-line one">{esc(COMPANY['email'])} · {esc(COMPANY['web'])}</div>
     </div>
     <div class="brand">
-      <div class="doc-title"><div class="en one">{title.upper()[:-1]}<span class="last">{title.upper()[-1]}</span></div><div class="ar one" lang="ar" dir="rtl">{title_ar}</div></div>
+      <div class="doc-title"><div class="en one">{title.upper()[:-1]}<span class="last">{title.upper()[-1]}</span></div></div>
     </div>
   </div>
   <div class="reg">{reg_html}</div>

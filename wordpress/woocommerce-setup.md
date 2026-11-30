@@ -3148,3 +3148,8 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   hidden on the shop, added by hand). Now 2.0 kg, Black Friday 20%: $56.00 - $11.20 + $5.00 = $49.80 (was $47.56).
   Temporary route 338 (trashed), no emails. Loyalty reads the order itself: 2.0 kg on its way, counts when delivered.
   Owner to change the RT cash amount (RTL96772905) to $49.80.
+- Invoices, owner's changes (30 Nov): Additional information keeps only the total weight (no amount in words, no LBP
+  equivalent, no VAT row); discounts print as "Discount" / "Discount 10%" (percentage from the Black Friday line or
+  FIKA10), no reason and no code; no Arabic for the company name or the INVOICE title; Invoice details keep only
+  Invoice no. and Invoice date (no order no., payment or currency). Samples #1790, #1794 (2 pages), #1734 (loyalty
+  code), #1753 (mystery taste): 0 layout problems. Still needed for the real run: company details, numbering, date.
