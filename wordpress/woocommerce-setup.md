@@ -3144,3 +3144,7 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - 30 Nov, owner: BUBS Bubblegum Skull (product 120) taken off the shop (out of stock): hidden + out of stock.
   Checked: gone from home, Mix your own (All 20), Ready Mix; search "No sweets match bubblegum"; site check OK 48/48.
   20 open orders hold it (2.3 kg, plus #1757's 1.1 kg on the order).
+- 30 Nov, order #1794 (id 1947, account 333): customer added 100 g BUBS Wild Berry Pomegranate Oval (owner; product
+  hidden on the shop, added by hand). Now 2.0 kg, Black Friday 20%: $56.00 - $11.20 + $5.00 = $49.80 (was $47.56).
+  Temporary route 338 (trashed), no emails. Loyalty reads the order itself: 2.0 kg on its way, counts when delivered.
+  Owner to change the RT cash amount (RTL96772905) to $49.80.
