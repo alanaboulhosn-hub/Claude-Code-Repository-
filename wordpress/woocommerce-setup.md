@@ -3159,3 +3159,9 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   October order. Loyalty totals refreshed by the status change: 1 order / 1.5 kg -> 2 orders / 2.5 kg.
   RT still shows it as returned (owner to settle the $34.00 with RT if RT collected it). Future RT exports leave it
   alone (its RT status is unchanged).
+- 30 Nov, owner: order #1757 (id 1891, Nadine Rayess, guest) delivered by the owner in person, not by RT. Lines set
+  to what she took: 2 kg of each candy except BUBS Fruity Pear Ovals 1.1 kg (17.1 kg, $478.80) + $5.00 delivery +
+  fee "Rounded to $485.00" (+$1.20, what she paid) = $485.00 (was 9.9 kg, $282.20). Processing -> Completed by hand
+  (temporary route 340, trashed), notes added, no emails. No account yet: the 17.1 kg joins her progress when she
+  makes one with the order's email. Owner to cancel the RT parcel RTL62824303 (RT still has it at pickup, $156.20).
+  Invoices: make_invoice.py counts positive fees with delivery, so this $1.20 is left out of the invoice total.
