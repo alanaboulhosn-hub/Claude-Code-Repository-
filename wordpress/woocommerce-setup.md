@@ -3165,6 +3165,6 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   (temporary route 340, trashed), notes added, no emails. No account yet: the 17.1 kg joins her progress when she
   makes one with the order's email. Owner to cancel the RT parcel RTL62824303 (RT still has it at pickup, $156.20).
   Invoices: make_invoice.py counts positive fees with delivery, so this $1.20 is left out of the invoice total.
-- Invoices (30 Nov, owner): company = "Swedish Mums" (registered name; a شركة توصية بسيطة, not an S.A.R.L.), address
+- Invoices (30 Nov, owner): company = "Swedish Mums S.A.R.L." (owner: it is an S.A.R.L.; the إذاعة تجارية page says توصية بسيطة), address
   "Main Road, Btekhnay, Baabda, Lebanon" (articles art. 4), commercial register "2080458 Baabda" (إذاعة تجارية, 9 Dec
   2025; handwritten number, owner to confirm). Still blank: Ministry of Finance tax no.
