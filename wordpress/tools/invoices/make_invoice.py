@@ -21,7 +21,7 @@ COMPANY = {
     'name_ar': 'فيكا ش.م.م.',                        # registered Arabic name: to confirm from the commercial register
     'address': 'Main Road, Btekhnay, Baabda, Lebanon',  # articles, art. 4: plot 485 Btekhnay, 1st floor
     'phone': '+961 79 411 565', 'email': 'hello@swedishfikalb.com', 'web': 'swedishfikalb.com',
-    'cr': '[commercial register no.]',
+    'cr': '2080458 Baabda',                        # إذاعة تجارية: Baabda commercial register, 9 Dec 2025
     'tax': '[Ministry of Finance tax no.]',
     'vat': '[VAT no.]',
 }
