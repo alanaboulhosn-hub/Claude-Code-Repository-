@@ -3141,3 +3141,6 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - 30 Nov, owner: BUBS Raspberry Salty Licorice Skulls (product 107) taken off the shop (out of stock): hidden + out
   of stock. Checked: gone from home, Mix your own (All 21), Ready Mix; search "No sweets match licorice"; site check
   OK 48/48.
+- 30 Nov, owner: BUBS Bubblegum Skull (product 120) taken off the shop (out of stock): hidden + out of stock.
+  Checked: gone from home, Mix your own (All 20), Ready Mix; search "No sweets match bubblegum"; site check OK 48/48.
+  20 open orders hold it (2.3 kg, plus #1757's 1.1 kg on the order).
