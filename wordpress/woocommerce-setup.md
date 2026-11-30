@@ -3153,3 +3153,9 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   FIKA10), no reason and no code; no Arabic for the company name or the INVOICE title; Invoice details keep only
   Invoice no. and Invoice date (no order no., payment or currency). Samples #1790, #1794 (2 pages), #1734 (loyalty
   code), #1753 (mystery taste): 0 layout problems. Still needed for the real run: company details, numbering, date.
+- 30 Nov, owner: order #1545 (id 1169, account 116) was delivered although RT had it as returned: Failed ->
+  Completed by hand (temporary route 339, trashed), order note added. Before the status change it was marked
+  _fika_fu = "skipped: marked delivered late..." so Email 0 (thank-you 3 days after delivery) does not go out for an
+  October order. Loyalty totals refreshed by the status change: 1 order / 1.5 kg -> 2 orders / 2.5 kg.
+  RT still shows it as returned (owner to settle the $34.00 with RT if RT collected it). Future RT exports leave it
+  alone (its RT status is unchanged).
