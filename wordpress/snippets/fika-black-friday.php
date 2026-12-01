@@ -191,7 +191,7 @@ add_action( 'wp_footer', function () {
 .fkbf-stk-inline .t4 { font-size: 10px; margin-top: 5px; }
 @media (max-width: 760px) {
   .fkbf-stk { right: 14px; bottom: auto; top: 192px; width: 140px; height: 140px; }
-  .fkbf-stk.fkbf-stk-shop, .fika-about-hero .fkbf-stk.fkbf-stk-shop, .fkbf-stk.fkbf-stk-shop.fkbf-stk-inline { left: auto; top: auto; bottom: 12px; right: 12px; width: 112px; height: 112px; transform: rotate(-9deg); }
+  .fkbf-stk.fkbf-stk-shop, .fika-about-hero .fkbf-stk.fkbf-stk-shop, .fkbf-stk.fkbf-stk-shop.fkbf-stk-inline { left: auto; top: auto; bottom: 20px; right: 12px; width: 112px; height: 112px; transform: rotate(-9deg); }
   .fkbf-stk.fkbf-stk-shop .t1, .fkbf-stk.fkbf-stk-shop .t3 { font-size: 8px; }
   .fkbf-stk.fkbf-stk-shop .t2 { font-size: 31px; }
   .fkbf-stk.fkbf-stk-shop .t4 { font-size: 7px; margin-top: 3px; }
@@ -314,9 +314,10 @@ add_action( 'wp_footer', function () {
 		var txt = shop && !h.classList.contains('fika-about-hero') ? (h.querySelector('h1') || {}).parentNode : null;
 		h.appendChild(a);
 		if (txt && txt !== h) {
-			a.className += ' fkbf-stk-inline';
 			// left edge of the heading, just under the last line of text
-			var at = function () { var hr = h.getBoundingClientRect(), l = h.querySelector('h1').getBoundingClientRect().left, b = 0; [].forEach.call(txt.querySelectorAll('h1, p'), function (e) { b = Math.max(b, e.getBoundingClientRect().bottom); }); a.style.setProperty('--stk-l', Math.round(l - hr.left + 6) + 'px'); a.style.setProperty('--stk-t', Math.round(b - hr.top + 30) + 'px'); };
+			// when the hero is too short for it under the text (sticker + "Ends" ribbon about 196 px), it goes on the photo
+			// instead, so the hero never cuts it off (owner, 1 Dec 2026)
+			var at = function () { var hr = h.getBoundingClientRect(), l = h.querySelector('h1').getBoundingClientRect().left, b = 0; [].forEach.call(txt.querySelectorAll('h1, p'), function (e) { b = Math.max(b, e.getBoundingClientRect().bottom); }); var t = Math.round(b - hr.top + 30); a.classList.toggle('fkbf-stk-inline', t + 196 <= hr.height); a.style.setProperty('--stk-l', Math.round(l - hr.left + 6) + 'px'); a.style.setProperty('--stk-t', t + 'px'); };
 			at(); window.addEventListener('resize', at); window.addEventListener('load', at);
 		}
 	}

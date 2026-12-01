@@ -3175,3 +3175,10 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - 1 Dec, owner: Fizzy Blue (product 125) taken off the shop (hidden + out of stock). Checked: gone from home, Mix your
   own (All 19), Ready Mix; search "No sweets match fizzy"; site check OK 48/48. Unpacked open orders holding it:
   #1806, #1811, #1812 (300 g).
+- 1 Dec, owner: the Black Friday hero sticker's "Ends tonight" ribbon was cut off at the bottom of the Mix your own /
+  Ready Mix / About us heroes (phones: 2 px; 1280-1366 px computers: the whole lower part, as the hero is shorter than
+  text + sticker). Fix in snippet 320: phone shop stickers 20 px from the bottom (was 12); on a computer the sticker
+  sits under the text only when it fits (text bottom + 30 + 196 px <= hero height), else on the photo. Live = commit
+  849b7c0's code + this fix (git HEAD also carries the not-live checkout changes + this fix). Previewed by swapping
+  the code into the live page, then saved; checked live at 7 sizes x 4 pages: sticker and ribbon inside the hero
+  everywhere; site check OK 48/48.
