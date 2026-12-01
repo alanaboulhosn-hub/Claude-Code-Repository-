@@ -3172,3 +3172,6 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   and BUBS Fruity Lemon Mix Skulls in it are not tagged vegan: owner told.) #1811 (id 1964, Maria Ch): 200 g Sour
   Watermelon Pacifier -> 100 g + 100 g BUBS Bubblegum Skull (hidden product, added by hand), total unchanged $28.40
   (temporary route 341, trashed, no emails).
+- 1 Dec, owner: Fizzy Blue (product 125) taken off the shop (hidden + out of stock). Checked: gone from home, Mix your
+  own (All 19), Ready Mix; search "No sweets match fizzy"; site check OK 48/48. Unpacked open orders holding it:
+  #1806, #1811, #1812 (300 g).
