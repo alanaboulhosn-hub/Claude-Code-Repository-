@@ -3168,3 +3168,7 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - Invoices (30 Nov, owner): company = "Swedish Mums S.A.R.L." (owner: it is an S.A.R.L.; the إذاعة تجارية page says توصية بسيطة), address
   "Main Road, Btekhnay, Baabda, Lebanon" (articles art. 4), commercial register "2080458 Baabda" (إذاعة تجارية, 9 Dec
   2025; handwritten number, owner to confirm). Still blank: Ministry of Finance tax no.
+- 1 Dec, owner: #1808 (id 1961) customer note extended: "...The sweets are to be vegan, gelatin free." (Rhubarb Bites
+  and BUBS Fruity Lemon Mix Skulls in it are not tagged vegan: owner told.) #1811 (id 1964, Maria Ch): 200 g Sour
+  Watermelon Pacifier -> 100 g + 100 g BUBS Bubblegum Skull (hidden product, added by hand), total unchanged $28.40
+  (temporary route 341, trashed, no emails).
