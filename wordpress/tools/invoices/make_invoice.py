@@ -8,6 +8,8 @@ Customer data: the order JSON and the invoices made from it stay out of git.
       --vat    tax invoice: the prices include 11% VAT; the split is shown, and the VAT in Lebanese pounds
       --ids    only these WooCommerce order ids (any status); without it, every completed order
       --draft  allow the [placeholders] still in COMPANY (samples only)
+      --preview  mark every page PREVIEW, NOT FOR SUBMISSION (test runs of the full set)
+      --blank-date  leave the invoice date as a line to write on by hand (owner, 2 Dec 2026: real dates kept on paper)
   node render_pdf.js out_dir       every INV-*.html in out_dir -> A4 PDF (Chromium, via Playwright)
   node check_invoices.js out_dir   layout check: no field wraps, overflows or overlaps; pages per invoice
 
@@ -220,6 +222,10 @@ def invoice_data(o, vat=False):
 
 
 CSS = """
+.fill { display: inline-block; width: 30mm; border-bottom: .3mm solid #16213e; font-size: 6pt; line-height: 1; padding-top: 2.6mm; color: #c3c9d4; text-align: right; letter-spacing: .04em; }
+
+.pv { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-30deg); font: 700 54pt/1 Inter, sans-serif; color: rgba(200, 30, 40, .13); white-space: nowrap; pointer-events: none; z-index: 9; }
+
 @page { size: A4; margin: 14mm 0 14mm; }
 @page :first { margin-top: 0; }
 * { box-sizing: border-box; }
@@ -380,6 +386,10 @@ def ar(s, cls='ar'):
     return f'<span class="{cls}" lang="ar" dir="rtl">{esc(s)}</span>' if s else ''
 
 
+PREVIEW = False
+BLANK_DATE = False
+
+
 def render(d):
     ph = lambda v: f'<span class="ph">{esc(v)}</span>' if str(v).startswith('[') else esc(v)
     vat = d['vat']
@@ -398,7 +408,7 @@ def render(d):
         (lab('Phone', 'الهاتف'), d['phone'], 'one'), (lab('Email', 'البريد الإلكتروني'), d['email'], 'wrap')) if v)
     pay_en, pay_ar = ('Cash on delivery', 'نقداً عند التسليم') if d['cod'] else (d['pay_title'] or 'Paid', '')
     # owner, 30 Nov: no order no., payment or currency rows
-    details = [(lab('Invoice no.', 'رقم الفاتورة'), esc(d['inv'])), (lab('Invoice date', 'تاريخ الفاتورة'), day(d['date']))]
+    details = [(lab('Invoice no.', 'رقم الفاتورة'), esc(d['inv'])), (lab('Invoice date', 'تاريخ الفاتورة'), '<span class="fill">DD / MM / YYYY</span>' if BLANK_DATE else day(d['date']))]
     details_html = ''.join(f'<dt>{l}</dt><dd class="one">{v}</dd>' for l, v in details)
     units = {}
     rows = []
@@ -435,6 +445,7 @@ def render(d):
 <meta name="fika-invoice" content="{esc(d['inv'])}"><meta name="fika-company" content="{esc(COMPANY['name'])}">
 <style>{FONTS}{CSS}</style></head>
 <body>
+{'<div class="pv">PREVIEW · NOT FOR SUBMISSION</div>' if PREVIEW else ''}
 <header class="band">
   <div class="band-top">
     <div class="co">
@@ -475,6 +486,8 @@ if __name__ == '__main__':
         sys.exit(__doc__)
     src, out = args[0], args[1]
     vat, draft = '--vat' in args, '--draft' in args
+    PREVIEW = '--preview' in args
+    BLANK_DATE = '--blank-date' in args
     ids = {int(x) for x in args[args.index('--ids') + 1].split(',')} if '--ids' in args else None
     if placeholders(vat) and not draft:
         sys.exit('Company details still missing: ' + ', '.join(placeholders(vat)) +
