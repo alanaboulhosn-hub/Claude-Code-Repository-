@@ -22,7 +22,7 @@ COMPANY = {
     'address': 'Main Road, Btekhnay, Baabda, Lebanon',  # articles, art. 4: plot 485 Btekhnay, 1st floor
     'phone': '+961 79 411 565', 'email': 'hello@swedishfikalb.com', 'web': 'swedishfikalb.com',
     'cr': '2080458 Baabda',                        # إذاعة تجارية: Baabda commercial register, 9 Dec 2025
-    'tax': '[Ministry of Finance tax no.]',
+    'tax': '4093529',                               # شهادة تسجيل شركة, Ministry of Finance, 9 Dec 2025
     'vat': '[VAT no.]',
 }
 LBP_RATE = 89500            # Lebanese pound equivalent (the accountant may want the Sayrafa rate for VAT)
@@ -464,8 +464,9 @@ def render(d):
 </body></html>'''
 
 
-def placeholders():
-    return [v for v in COMPANY.values() if str(v).startswith('[')]
+def placeholders(vat=False):
+    # the VAT number is only printed on tax invoices (--vat)
+    return [v for k, v in COMPANY.items() if str(v).startswith('[') and (vat or k != 'vat')]
 
 
 if __name__ == '__main__':
@@ -475,8 +476,8 @@ if __name__ == '__main__':
     src, out = args[0], args[1]
     vat, draft = '--vat' in args, '--draft' in args
     ids = {int(x) for x in args[args.index('--ids') + 1].split(',')} if '--ids' in args else None
-    if placeholders() and not draft:
-        sys.exit('Company details still missing: ' + ', '.join(placeholders()) +
+    if placeholders(vat) and not draft:
+        sys.exit('Company details still missing: ' + ', '.join(placeholders(vat)) +
                  '\nFill them in at the top of this file, or pass --draft for samples.')
     orders = json.load(open(src))
     orders = orders if isinstance(orders, list) else [orders]

@@ -3199,3 +3199,6 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - 2 Dec, owner: Sour Swedish Fish (product 115) taken off the shop (hidden + out of stock): gone from home, Mix your own
   (All 18), Ready Mix, search ("No sweets match swedish"); site check OK 48/48. Open orders holding it: #1725, #1777,
   #1789, #1811, #1815, #1816, #1817 (200 g).
+- Invoices (2 Dec, owner): Ministry of Finance tax no. 4093529 (شهادة تسجيل شركة, Ministry of Finance, 9 Dec 2025;
+  same certificate lists the form as توصية بسيطة, owner keeps "S.A.R.L."). All placeholders filled: a full run now works
+  without --draft (the VAT no. is only required with --vat). Still to decide: numbering, invoice date, which orders, #1056.
