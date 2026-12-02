@@ -3182,3 +3182,8 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   849b7c0's code + this fix (git HEAD also carries the not-live checkout changes + this fix). Previewed by swapping
   the code into the live page, then saved; checked live at 7 sizes x 4 pages: sticker and ribbon inside the hero
   everywhere; site check OK 48/48.
+- 2 Dec 02:05 Beirut, owner: Black Friday switched OFF (option fika_bf_on 1 -> 0, cache purged, the same as the admin
+  bar switch; temporary route 344, trashed). Snippet 320 stays active (needed for the switch). Checked live, phone and
+  computer: no sticker or Black Friday text on home / Mix your own / Ready Mix / About us; a 1 kg bag $28.00 in the
+  bag and at checkout, no discount line or note; no page errors, no order placed; site check OK 48/48. Win-back email
+  2 resumes by itself; the rewards / taste texts go back to normal (they follow fika_bf_on).
