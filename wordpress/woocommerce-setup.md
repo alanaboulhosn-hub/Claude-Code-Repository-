@@ -3187,3 +3187,15 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   computer: no sticker or Black Friday text on home / Mix your own / Ready Mix / About us; a 1 kg bag $28.00 in the
   bag and at checkout, no discount line or note; no page errors, no order placed; site check OK 48/48. Win-back email
   2 resumes by itself; the rewards / taste texts go back to normal (they follow fika_bf_on).
+
+## RT export of 2 Dec applied (owner)
+- 771 parcels, 713 matched. Dry run (rtplan.py) then fika_rtd_apply through temporary route 345 (trashed); snippet 94
+  live = git; no emails. All 30 re-read after: match. Note "from the RT export of 2 Dec" (RT time 2 Dec 17:40).
+- 21 Completed (Delivered): #1785-#1787, #1793-#1808, #1812, #1814. 2 Failed: #1754 (RT Cancel, no answer), #1755 (Return
+  received by merchant, customer travelling). RT step only: Return to warehouse #1809, #1813 (no answer); Collected by
+  pickup #1810; at RT warehouse #1811; Pickup assigned #1815-#1817. #1545 and #1757 (owner marked delivered by hand)
+  left as they are although RT still shows them returned / at pickup. #1777 still not in RT.
+- RT cash: #1794 RT collected $50.00 vs order $49.80 (20 cents over). #1757 RT still $156.20 (owner to cancel the parcel).
+- 2 Dec, owner: Sour Swedish Fish (product 115) taken off the shop (hidden + out of stock): gone from home, Mix your own
+  (All 18), Ready Mix, search ("No sweets match swedish"); site check OK 48/48. Open orders holding it: #1725, #1777,
+  #1789, #1811, #1815, #1816, #1817 (200 g).
