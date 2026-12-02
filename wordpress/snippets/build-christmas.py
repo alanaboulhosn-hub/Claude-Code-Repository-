@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Builds fika-christmas.php (the Code Snippets snippet) from fika-christmas.css and fika-christmas.js."""
+import base64, hashlib, pathlib
+d = pathlib.Path(__file__).parent
+import christmas_recolour  # the pop-ups' and members' parts in Christmas colours (fika-christmas-extras.css)
+css = christmas_recolour.build().strip() + '\n' + (d / 'fika-christmas.css').read_text().strip()
+# the candy cane cursor pictures (wordpress/cursor/christmas, drawn by draw.py), inlined
+for key, f in (('CANE_40', 'cane-40'), ('CANE_80', 'cane-80'), ('CANE_LIT_44', 'cane-lit-44'), ('CANE_LIT_88', 'cane-lit-88')):
+    b64 = base64.b64encode((d.parent / 'cursor' / 'christmas' / (f + '.png')).read_bytes()).decode()
+    css = css.replace('{{%s}}' % key, 'data:image/png;base64,' + b64)
+assert '{{' not in css
+js = (d / 'fika-christmas.js').read_text().strip()
+for t, tag in ((css, 'FIKA_XM_CSS'), (js, 'FIKA_XM_JS')):
+    assert tag not in t and '</script' not in t and '</style' not in t
+ver = hashlib.sha1((css + js).encode()).hexdigest()[:10]
+php = r"""<?php
+/**
+ * Fika: Christmas look. A warm, cosy Swedish Christmas over the normal site: cream paper, pine green, cranberry and
+ * candle gold, snow, fairy lights, Santa hats, a Christmas calendar on the home page (24 doors, one Swedish Christmas
+ * tradition each, opening day by day in Beirut time), a gift card, a snowy village in the footer and a candy cane
+ * cursor. Colours and decorations only: every page, button and checkout step works exactly as before.
+ * - Installed switched off. One click on "Christmas look" in the WP admin top bar switches it on (option fika_xm_on),
+ *   another click switches it off again. Deactivating the snippet removes it completely; the site underneath is never
+ *   changed.
+ * - GET /wp-json/fika/v1/christmas (shop admins): whether it is on and the version installed.
+ * - The page cache (LiteSpeed) is cleared at each click, so no visitor gets a stale look.
+ * - Private preview while it is off: any shop page with ?fika_xm_preview=<FIKA_XM_PREVIEW_KEY> shows the look to
+ *   whoever opens that link (no login needed), nobody else; links on the page keep the key, a small note says so.
+ * - Built from wordpress/snippets/fika-christmas.css and fika-christmas.js by build-christmas.py (edit those, rebuild).
+ * Installed with the Code Snippets plugin. Source: wordpress/snippets/fika-christmas.php
+ */
+
+if ( ! defined( 'FIKA_XM_VERSION' ) ) {
+	define( 'FIKA_XM_VERSION', '%VER%' );
+}
+if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
+	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
+}
+
+if ( ! function_exists( 'fika_xm_on' ) ) {
+	// the private preview link: the look on that page for whoever opens it (links on the page keep the key)
+	function fika_xm_preview() {
+		return ! is_admin() && isset( $_GET['fika_xm_preview'] ) && is_string( $_GET['fika_xm_preview'] ) && hash_equals( FIKA_XM_PREVIEW_KEY, $_GET['fika_xm_preview'] ); // phpcs:ignore WordPress.Security.NonceVerification
+	}
+	function fika_xm_on() {
+		return ! is_admin() && ( get_option( 'fika_xm_on' ) || fika_xm_preview() );
+	}
+}
+
+// the preview link: links on the page keep the key, and a small note says it is a preview
+add_action( 'wp_footer', function () {
+	if ( ! fika_xm_preview() || get_option( 'fika_xm_on' ) ) {
+		return;
+	}
+	echo '<script>(function () { var k = ' . wp_json_encode( FIKA_XM_PREVIEW_KEY ) . '; document.addEventListener("click", function (e) { var a = e.target.closest ? e.target.closest("a[href]") : null; if (!a || a.host !== location.host || /\/wp-(admin|login)/.test(a.pathname)) return; try { var u = new URL(a.href); if (u.searchParams.get("fika_xm_preview") !== k) { u.searchParams.set("fika_xm_preview", k); a.href = u.toString(); } } catch (x) {} }, true); })();</script>' . "\n";
+	echo '<div style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap;z-index:2147483000;background:#123d2c;color:#fbf4e8;border:1px solid #d6a03e;border-radius:999px;padding:6px 12px;font:600 12px/1.2 Outfit,Arial,sans-serif;pointer-events:none">Preview of the Christmas look: only this link shows it</div>' . "\n";
+}, 99 );
+
+// the switch in the admin top bar (shop admins only)
+add_action( 'admin_bar_menu', function ( $bar ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$off = ! get_option( 'fika_xm_on' );
+	$bar->add_node( array(
+		'id'    => 'fika-xm',
+		'title' => $off ? '&#127876; Christmas look: off (click to switch on)' : '&#127876; Christmas look: on (click to switch off)',
+		'href'  => wp_nonce_url( admin_url( 'admin-post.php?action=fika_xm_toggle' ), 'fika_xm_toggle' ),
+	) );
+}, 100 );
+add_action( 'admin_post_fika_xm_toggle', function () {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'Not allowed.', 403 );
+	}
+	check_admin_referer( 'fika_xm_toggle' );
+	$on = get_option( 'fika_xm_on' ) ? 0 : 1;
+	update_option( 'fika_xm_on', $on, false );
+	if ( $on ) {
+		update_option( 'fika_xm_live', FIKA_XM_VERSION, false );
+	}
+	do_action( 'litespeed_purge_all' );
+	if ( function_exists( 'fika_cache_purge_all' ) ) {
+		fika_cache_purge_all();
+	}
+	wp_safe_redirect( wp_get_referer() ? wp_get_referer() : home_url( '/' ) );
+	exit;
+} );
+
+// while it is on: clear the page cache once if the look itself was updated
+add_action( 'init', function () {
+	if ( ! get_option( 'fika_xm_on' ) || get_option( 'fika_xm_live' ) === FIKA_XM_VERSION ) {
+		return;
+	}
+	update_option( 'fika_xm_live', FIKA_XM_VERSION, false );
+	do_action( 'litespeed_purge_all' );
+} );
+
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'fika/v1', '/christmas', array(
+		'methods'             => 'GET',
+		'permission_callback' => function () { return current_user_can( 'manage_options' ); },
+		'callback'            => function () {
+			return array( 'on' => (bool) get_option( 'fika_xm_on' ), 'version' => FIKA_XM_VERSION );
+		},
+	) );
+} );
+
+add_filter( 'body_class', function ( $classes ) {
+	if ( fika_xm_on() ) {
+		$classes[] = 'fika-xm';
+	}
+	return $classes;
+} );
+
+add_action( 'wp_head', function () {
+	if ( ! fika_xm_on() ) {
+		return;
+	}
+	echo "<style id=\"fika-xm\">\n" . <<<'FIKA_XM_CSS'
+%CSS%
+FIKA_XM_CSS
+	. "\n</style>\n";
+}, 99 );
+
+add_action( 'wp_footer', function () {
+	if ( ! fika_xm_on() ) {
+		return;
+	}
+	echo "<script id=\"fika-xm-js\">\n" . <<<'FIKA_XM_JS'
+%JS%
+FIKA_XM_JS
+	. "\n</script>\n";
+}, 98 );
+"""
+php = php.replace('%VER%', ver).replace('%CSS%', css).replace('%JS%', js)
+(d / 'fika-christmas.php').write_text(php)
+print('fika-christmas.php', ver, len(php), 'bytes')

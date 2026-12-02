@@ -1,0 +1,423 @@
+/* Fika Christmas: decorations only (snow, fairy lights, Santa hats, the Christmas calendar, a snowy village).
+   Needs body.fika-xm. Every part is optional: if one fails, the page and the rest carry on. */
+(function () {
+	var b = document.body;
+	if (!b || !b.classList.contains('fika-xm')) { return; }
+	var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+	var small = window.matchMedia ? window.matchMedia('(max-width: 760px)').matches : false;
+	function safe(f) { try { f(); } catch (e) { if (window.console) { console.warn('fika christmas:', e); } } }
+	function div(cls, html) { var d = document.createElement('div'); d.className = cls; if (html) { d.innerHTML = html; } return d; }
+	// stretch a part to the full width of the page, whatever column it sits in
+	var bleeds = [];
+	function bleed(el) {
+		bleeds.push(el);
+		fit(el);
+	}
+	function fit(el) {
+		el.style.marginLeft = '0px'; el.style.marginRight = '0px'; el.style.width = 'auto'; el.style.maxWidth = 'none';
+		var W = document.documentElement.clientWidth, r = el.getBoundingClientRect();
+		el.style.width = W + 'px';
+		el.style.marginLeft = (-r.left) + 'px';
+		el.style.marginRight = '0px';
+	}
+	var bt;
+	window.addEventListener('resize', function () { clearTimeout(bt); bt = setTimeout(function () { bleeds.forEach(fit); }, 120); });
+	window.addEventListener('load', function () { bleeds.forEach(fit); });
+
+	// today in Beirut
+	var today = (function () {
+		try {
+			var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Beirut', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()), o = {};
+			p.forEach(function (x) { o[x.type] = +x.value; });
+			return { y: o.year, m: o.month, d: o.day };
+		} catch (e) { var n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }; }
+	})();
+	var home = b.classList.contains('home') || location.pathname === '/';
+
+	/* ---------- little drawings ---------- */
+	var HOLLY = '<svg class="xm-sprig" viewBox="0 0 40 28" aria-hidden="true"><path d="M20 15C14 4 4 6 1 10c4 0 5 3 4 5 3-1 5 1 5 4 2-2 5-2 6 0 1-2 3-3 4-4z" fill="#1d5a42"/>' +
+		'<path d="M20 15c6-11 16-9 19-5-4 0-5 3-4 5-3-1-5 1-5 4-2-2-5-2-6 0-1-2-3-3-4-4z" fill="#2b7456"/>' +
+		'<path d="M20 15C14 6 8 8 5 11M20 15c6-9 12-7 15-4" fill="none" stroke="#123d2c" stroke-width="1" opacity=".5"/>' +
+		'<circle cx="17" cy="18" r="4" fill="#c42634"/><circle cx="23.5" cy="18.5" r="4" fill="#b3202c"/><circle cx="20" cy="13" r="4" fill="#d02f3c"/>' +
+		'<circle cx="18.6" cy="11.8" r="1.2" fill="#fff" opacity=".7"/></svg>';
+	var HAT = '<svg class="xm-hat" viewBox="0 0 64 54" aria-hidden="true"><path d="M8 40C14 18 30 6 48 6c7 0 12 4 13 10-9-1-16 4-20 18z" fill="#c4202e"/>' +
+		'<path d="M8 40C14 18 30 6 48 6c-12 4-22 16-26 32z" fill="#e0353f" opacity=".55"/>' +
+		'<rect x="3" y="34" width="44" height="14" rx="7" fill="#fffaf3"/><circle cx="58" cy="18" r="6.5" fill="#fffaf3"/></svg>';
+	var BOW = '<svg class="bow" viewBox="0 0 60 38" aria-hidden="true"><path d="M30 19C22 4 6 2 5 12c-1 9 13 10 25 7z" fill="#d6a03e" stroke="#8c6420" stroke-width="2"/>' +
+		'<path d="M30 19c8-15 24-17 25-7 1 9-13 10-25 7z" fill="#d6a03e" stroke="#8c6420" stroke-width="2"/><circle cx="30" cy="19" r="5.5" fill="#f4d892" stroke="#8c6420" stroke-width="1.6"/></svg>';
+	var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l2.9 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.3 5.7 21l1.6-7.1L1.9 9.1l7.2-.7z" fill="currentColor"/></svg>';
+	var ICON = {
+		candle: '<rect x="20" y="22" width="8" height="20" rx="2" fill="#b3202c"/><path d="M24 8c4 5 4 9 0 12-4-3-4-7 0-12z" fill="#f2b33d"/><path d="M24 12c2 3 2 5 0 7-2-2-2-4 0-7z" fill="#fff1c1"/><rect x="16" y="41" width="16" height="3" rx="1.5" fill="#a3773f"/>',
+		star: '<path d="M24 5l5.5 12.4 13.5 1.3-10.2 9 3 13.3L24 34.2 12.2 41l3-13.3L5 18.7l13.5-1.3z" fill="#d6a03e"/>',
+		heart: '<path d="M24 41C10 31 5 24 5 17c0-6 5-10 10-10 4 0 7 2 9 6 2-4 5-6 9-6 5 0 10 4 10 10 0 7-5 14-19 24z" fill="#b3202c"/><path d="M12 15c1-3 3-4 5-4" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>',
+		tree: '<path d="M24 6l9 12h-5l9 11h-6l9 11H8l9-11h-6l9-11h-5z" fill="#1d5a42"/><rect x="21" y="40" width="6" height="5" fill="#7a4e2a"/><circle cx="19" cy="24" r="2" fill="#b3202c"/><circle cx="29" cy="31" r="2" fill="#d6a03e"/><circle cx="21" cy="35" r="2" fill="#b3202c"/><path d="M24 2l1.3 3 3.2.3-2.4 2.1.7 3.1L24 8.9l-2.8 1.6.7-3.1-2.4-2.1 3.2-.3z" fill="#d6a03e"/>',
+		bell: '<path d="M24 7c-7 0-11 6-11 13 0 8-3 11-5 13h32c-2-2-5-5-5-13 0-7-4-13-11-13z" fill="#d6a03e"/><circle cx="24" cy="37" r="4" fill="#a3773f"/><path d="M18 33h12" stroke="#a3773f" stroke-width="2"/><path d="M20 5c1-2 7-2 8 0" stroke="#b3202c" stroke-width="3" fill="none" stroke-linecap="round"/>',
+		gift: '<rect x="8" y="18" width="32" height="24" rx="3" fill="#b3202c"/><rect x="6" y="13" width="36" height="8" rx="2" fill="#c42634"/><rect x="21" y="13" width="6" height="29" fill="#d6a03e"/><path d="M24 13c-4-7-12-7-11-2 1 3 7 3 11 2zM24 13c4-7 12-7 11-2-1 3-7 3-11 2z" fill="none" stroke="#d6a03e" stroke-width="2.4"/>',
+		flake: '<g fill="none" stroke="#5c8fb0" stroke-width="2.4" stroke-linecap="round"><path d="M24 5v38M7.5 14.5l33 19M7.5 33.5l33-19"/><path d="M19 9l5 5 5-5M19 39l5-5 5 5M7 19.5l6.8-1.8L12 11M41 28.5l-6.8 1.8L36 37M7 28.5l6.8 1.8L12 37M41 19.5l-6.8-1.8L36 11"/></g>',
+		cup: '<path d="M10 18h24v12c0 7-5 12-12 12s-12-5-12-12z" fill="#b3202c"/><path d="M34 21h3c4 0 4 9 0 9h-3" fill="none" stroke="#b3202c" stroke-width="3"/><path d="M16 14c-2-3 2-4 0-8M22 14c-2-3 2-4 0-8M28 14c-2-3 2-4 0-8" stroke="#a3773f" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="10" y="21" width="24" height="3" fill="#fff" opacity=".35"/>',
+		ginger: '<circle cx="24" cy="12" r="7" fill="#b9793f"/><path d="M14 22h20l6 6-3 3-5-4v8l5 9-4 2-9-8-9 8-4-2 5-9v-8l-5 4-3-3z" fill="#b9793f"/><circle cx="21.5" cy="11" r="1.2" fill="#fff"/><circle cx="26.5" cy="11" r="1.2" fill="#fff"/><path d="M21 14.5c2 1.5 4 1.5 6 0" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="24" cy="25" r="1.6" fill="#b3202c"/><circle cx="24" cy="30" r="1.6" fill="#1d5a42"/>',
+		goat: '<path d="M12 22c0-5 4-8 9-8h11l4-6 2 1-2 6 4 3-2 3h-4v14h-3V27H19v8h-3V25c-2 0-4-1-4-3z" fill="#d9b36a"/><path d="M33 8c-3-1-5 1-4 4M37 8c3-2 6 0 5 3" stroke="#a3773f" stroke-width="2" fill="none"/><path d="M15 21h20" stroke="#b3202c" stroke-width="2.4"/><path d="M15 25h18" stroke="#b3202c" stroke-width="2.4"/>',
+		crown: '<rect x="9" y="30" width="30" height="7" rx="3.5" fill="#2b7456"/><circle cx="12" cy="31" r="2" fill="#b3202c"/><circle cx="36" cy="31" r="2" fill="#b3202c"/><rect x="13" y="18" width="4" height="12" rx="1" fill="#fffaf3"/><rect x="22" y="16" width="4" height="14" rx="1" fill="#fffaf3"/><rect x="31" y="18" width="4" height="12" rx="1" fill="#fffaf3"/><path d="M15 10c2 3 2 5 0 7-2-2-2-4 0-7zM24 8c2 3 2 5 0 7-2-2-2-4 0-7zM33 10c2 3 2 5 0 7-2-2-2-4 0-7z" fill="#f2b33d"/>',
+		moon: '<path d="M30 6a18 18 0 1 0 12 30A15 15 0 0 1 30 6z" fill="#d6a03e"/><circle cx="12" cy="12" r="1.6" fill="#d6a03e"/><circle cx="40" cy="10" r="1.2" fill="#d6a03e"/>',
+		candy: '<path d="M30 40V17a6 6 0 0 0-12 0" fill="none" stroke="#fffaf3" stroke-width="7" stroke-linecap="round"/><path d="M30 40V17a6 6 0 0 0-12 0" fill="none" stroke="#b3202c" stroke-width="7" stroke-linecap="round" stroke-dasharray="4 5"/>',
+		bun: '<path d="M10 30c0-10 8-14 14-14s14 4 14 14c-3 6-25 6-28 0z" fill="#e8a93a"/><path d="M16 24c3-5 10-6 14-2M18 31c4 2 10 2 14-1" stroke="#c2801c" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="17" cy="23" r="2" fill="#5a2a12"/><circle cx="31" cy="29" r="2" fill="#5a2a12"/>',
+		house: '<path d="M8 24l16-14 16 14v18H8z" fill="#b3202c"/><path d="M5 25l19-17 19 17" fill="none" stroke="#fffaf3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="14" y="28" width="7" height="7" fill="#f4d892"/><rect x="27" y="28" width="7" height="14" fill="#7a2a1e"/>'
+	};
+	function icon(k) { return '<svg viewBox="0 0 48 48" aria-hidden="true">' + ICON[k] + '</svg>'; }
+
+	/* ---------- a gentle snowfall on a canvas (paused when off screen or the tab is hidden) ---------- */
+	function snow(host, opt) {
+		opt = opt || {};
+		var c = document.createElement('canvas');
+		c.className = 'xm-snow';
+		c.setAttribute('aria-hidden', 'true');
+		host.appendChild(c);
+		var ctx = c.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), flakes = [], on = false, raf = 0;
+		var density = opt.density || (small ? 0.00009 : 0.00007), tint = opt.tint || '255,255,255';
+		function size() {
+			var r = host.getBoundingClientRect();
+			W = Math.max(1, r.width); H = Math.max(1, r.height);
+			c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			var n = Math.min(opt.max || 120, Math.round(W * H * density));
+			while (flakes.length < n) { flakes.push(make(true)); }
+			flakes.length = n;
+			if (reduce) { draw(); }
+		}
+		function make(any) {
+			var r = Math.random() * (opt.big || 2.6) + 0.9;
+			return { x: Math.random() * W, y: any ? Math.random() * H : -6, r: r, v: 0.25 + r * 0.18 + Math.random() * 0.25, w: Math.random() * Math.PI * 2, a: 0.55 + Math.random() * 0.4 };
+		}
+		function draw() {
+			ctx.clearRect(0, 0, W, H);
+			for (var i = 0; i < flakes.length; i++) {
+				var f = flakes[i];
+				ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+				ctx.fillStyle = 'rgba(' + tint + ',' + f.a + ')'; ctx.fill();
+				if (opt.ring) { ctx.lineWidth = 0.7; ctx.strokeStyle = 'rgba(150,130,110,' + (f.a * 0.35) + ')'; ctx.stroke(); }
+			}
+		}
+		function step() {
+			for (var i = 0; i < flakes.length; i++) {
+				var f = flakes[i];
+				f.w += 0.012; f.y += f.v; f.x += Math.sin(f.w) * 0.35 + (opt.wind || 0.08);
+				if (f.y > H + 6 || f.x > W + 8 || f.x < -8) { flakes[i] = make(false); flakes[i].x = Math.random() * W; }
+			}
+			draw();
+			raf = on ? requestAnimationFrame(step) : 0;
+		}
+		function go(v) { on = v && !document.hidden && !reduce; if (on && !raf) { raf = requestAnimationFrame(step); } }
+		size();
+		if ('IntersectionObserver' in window) {
+			new IntersectionObserver(function (es) { go(es[0].isIntersecting); }).observe(host);
+		} else { go(true); }
+		document.addEventListener('visibilitychange', function () { go(!document.hidden); });
+		var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(size, 200); });
+		return c;
+	}
+
+	/* ---------- the top strip: a Christmas line, snowflakes between the messages ---------- */
+	safe(function () {
+		var bn = document.querySelector('.fika-banner'), tk = bn && bn.querySelector('.fika-ticker');
+		if (!tk || tk.getAttribute('data-xm')) { return; }
+		var w0 = tk.scrollWidth;
+		tk.insertAdjacentHTML('afterbegin', '<span class="xm-tk-hi">God Jul from Fika</span> &middot; Swedish Christmas candy, freshly sealed &middot; A bag of pick-and-mix makes the easiest gift &middot; ');
+		var walk = document.createTreeWalker(tk, NodeFilter.SHOW_TEXT, null), n, list = [];
+		while ((n = walk.nextNode())) { if (n.nodeValue.indexOf('·') !== -1) { list.push(n); } }
+		list.forEach(function (t) {
+			var parts = t.nodeValue.split('·'), f = document.createDocumentFragment();
+			parts.forEach(function (p, i) {
+				if (i) { var s = document.createElement('i'); s.className = 'xm-sf'; s.setAttribute('aria-hidden', 'true'); f.appendChild(s); p = p.replace(/^\s+/, ''); }
+				if (i < parts.length - 1) { p = p.replace(/\s+$/, ''); }
+				f.appendChild(document.createTextNode(p));
+			});
+			t.parentNode.replaceChild(f, t);
+		});
+		// the same reading speed as before: a longer line takes longer to cross
+		var w1 = tk.scrollWidth, d0 = parseFloat(getComputedStyle(tk).animationDuration) || 22;
+		if (w0 > 0 && w1 > w0) { tk.style.animationDuration = (d0 * w1 / w0).toFixed(1) + 's'; }
+		tk.setAttribute('data-xm', '1');
+	});
+
+	/* ---------- a Santa hat on every Fika logo ---------- */
+	safe(function () {
+		document.querySelectorAll('.fika-logo, .fika-foot-logo, .fika-shopbar .fs-logo').forEach(function (l) {
+			if (l.querySelector('.xm-hat')) { return; }
+			var first = l.querySelector('span') || l;
+			if (getComputedStyle(first).position === 'static') { first.style.position = 'relative'; }
+			first.insertAdjacentHTML('beforeend', HAT);
+		});
+	});
+
+	/* ---------- heroes: candlelight, fairy lights, snow, a snow bank, the greeting and the countdown ---------- */
+	function lights(hero) {
+		var box = div('xm-lights'), hd = document.querySelector('.fika-header');
+		box.setAttribute('aria-hidden', 'true');
+		function place() {
+			var top = 0;
+			if (hd) { var hr = hero.getBoundingClientRect(), r = hd.getBoundingClientRect(); top = Math.max(0, r.bottom - hr.top - (small ? 10 : 6)); }
+			box.style.top = top + 'px';
+		}
+		var swags = small ? 2 : 3, per = small ? 7 : 9, sag = small ? 34 : 44, cols = [['#fff6d6', '#f2c96a', 'rgba(255,214,120,.75)'], ['#ff8a8a', '#c4202e', 'rgba(255,90,90,.6)'],
+			['#9be0a8', '#2b7456', 'rgba(110,210,140,.55)'], ['#ffe08a', '#d6a03e', 'rgba(255,200,90,.7)']];
+		var path = '', html = '', k = 0;
+		for (var s = 0; s < swags; s++) {
+			var x0 = s / swags, x1 = (s + 1) / swags;
+			path += 'M' + (x0 * 1000).toFixed(1) + ' 4 Q' + (((x0 + x1) / 2) * 1000).toFixed(1) + ' ' + (sag * 2 - 4) + ' ' + (x1 * 1000).toFixed(1) + ' 4 ';
+			for (var i = 1; i < per; i++) {
+				var t = i / per, x = x0 + (x1 - x0) * t, y = 4 + (sag - 4) * 4 * t * (1 - t);
+				var c = cols[k++ % cols.length];
+				html += '<i class="xm-bulb" style="left:' + (x * 100).toFixed(2) + '%;top:' + y.toFixed(1) + 'px;--c:' + c[0] + ';--c2:' + c[1] + ';--g:' + c[2] + ';--d:-' + (Math.random() * 3).toFixed(2) + 's;--t:' + (2.2 + Math.random() * 1.6).toFixed(2) + 's"></i>';
+			}
+		}
+		box.innerHTML = '<svg class="wire" viewBox="0 0 1000 ' + (sag * 2) + '" preserveAspectRatio="none"><path d="' + path + '" fill="none" stroke="#3b3324" stroke-width="2" vector-effect="non-scaling-stroke" opacity=".75"/></svg>' + html;
+		hero.appendChild(box);
+		place();
+		window.addEventListener('resize', place);
+		window.addEventListener('load', place);
+		setTimeout(place, 600);
+	}
+	function bank() {
+		return div('xm-bank', '<svg viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">' +
+			'<path d="M0 34 C90 14 170 30 250 22 C340 12 420 34 520 26 C620 18 700 6 800 20 C890 32 980 14 1070 22 C1130 27 1170 18 1200 20 V60 H0 Z" fill="#e9eef3" opacity=".75"/>' +
+			'<path d="M0 42 C110 26 200 44 300 34 C400 24 470 44 580 38 C690 32 760 20 870 32 C960 42 1050 28 1130 34 C1170 37 1190 33 1200 32 V60 H0 Z" fill="#fbf4e8"/></svg>');
+	}
+	function sleeps() {
+		if (today.m !== 12 && today.m !== 11) { return ''; }
+		if (today.m === 12 && today.d > 25) { return '<i></i>Gott Nytt År from all of us at Fika'; }
+		if (today.m === 12 && today.d === 25) { return '<i></i>God Jul from all of us at Fika'; }
+		if (today.m === 12 && today.d === 24) { return '<i></i>It is Christmas Eve: God Jul'; }
+		var n = today.m === 12 ? 25 - today.d : 25 + (30 - today.d);
+		return '<i></i><b>' + n + '</b> sleeps until Christmas';
+	}
+	safe(function () {
+		document.querySelectorAll('.fika-hero').forEach(function (h) {
+			if (h.querySelector('.xm-fx')) { return; }
+			var fx = div('xm-fx'); fx.setAttribute('aria-hidden', 'true');
+			var eyes = h.querySelector('.fika-eyes');
+			// under the googly eyes, so they still look around
+			var photo = h.querySelector('.fika-photo');
+			if (photo && photo.nextSibling) { h.insertBefore(fx, photo.nextSibling); } else { h.appendChild(fx); }
+			if (eyes) { eyes.style.zIndex = 2; }
+			snow(h, { max: small ? 60 : 130, big: small ? 2.2 : 2.8 });
+			lights(h);
+			h.appendChild(bank());
+			var content = h.querySelector('.fika-content') || h.querySelector('.fsh-in');
+			var title = content && (content.querySelector('.fika-title') || content.querySelector('.fsh-title'));
+			if (title && !content.querySelector('.xm-kicker')) {
+				var k = document.createElement('div');
+				k.className = 'xm-kicker';
+				// the greeting follows the calendar: Lucia on the 13th, a happy New Year after Christmas
+				var greet = 'God Jul from Fika';
+				if (today.m === 12 && today.d === 13) { greet = 'Glad Lucia from Fika'; }
+				else if (today.m === 12 && today.d > 26) { greet = 'Gott Nytt År from Fika'; }
+				else if (today.m === 1 && today.d <= 6) { greet = 'Gott Nytt År from Fika'; }
+				k.innerHTML = HOLLY.replace('xm-sprig', 'xm-sprig-k') + '<span>' + greet + '</span>';
+				var old = content.querySelector('.fsh-kicker');
+				title.parentNode.insertBefore(k, old || title);
+				var c = sleeps();
+				if (c && home) {
+					var p = content.querySelector('.fika-text, .fsh-text');
+					var cd = document.createElement('div'); cd.className = 'xm-count'; cd.innerHTML = c;
+					if (p && p.nextSibling) { p.parentNode.insertBefore(cd, p.nextSibling); } else if (p) { p.parentNode.appendChild(cd); }
+				}
+			}
+			if (home && !h.classList.contains('fika-shop-hero') && !h.querySelector('.xm-stk')) {
+				var a = document.createElement('a');
+				a.className = 'xm-stk'; a.href = '/mix-your-own/';
+				a.setAttribute('aria-label', 'Swedish Christmas candy: mix your own bag');
+				a.innerHTML = BOW + '<span class="a">Swedish</span><span class="b">Julgodis</span><span class="c">Christmas candy, mixed your way</span>';
+				h.appendChild(a);
+			}
+		});
+	});
+
+	/* ---------- a sprig of holly before each heading ---------- */
+	function sprigs() {
+		document.querySelectorAll('.fika-h2, .mx-h1, .fika-shoptitle h1').forEach(function (h) {
+			if (h.querySelector('.xm-sprig') || h.closest('.xm-cal, .xm-gift')) { return; }
+			h.insertAdjacentHTML('afterbegin', HOLLY);
+		});
+	}
+	safe(sprigs);
+
+	/* ---------- the Christmas calendar and the gift card (home page) ---------- */
+	var DAYS = [
+		['candle', 'The first candle', 'Swedish homes light the first of four Advent candles on the first Sunday of Advent, then one more each Sunday until Christmas.'],
+		['star', 'A star in every window', 'In December almost every Swedish window holds a glowing paper star or a candle bridge, a little arch of seven lights that keeps the long nights warm.'],
+		['candy', 'Julgodis', 'Christmas candy has its own word in Swedish: julgodis. Families make toffee and marzipan, and fill bowls with pick-and-mix to share.'],
+		['ginger', 'Pepparkakor', 'Thin ginger biscuits are baked all month. Make a wish, press the middle of one, and if it breaks into three pieces your wish will come true.'],
+		['cup', 'Glögg', 'Warm spiced glögg is poured into small cups with raisins and almonds. A cosy December evening often means glögg, biscuits and a bowl of sweets.'],
+		['heart', 'Lördagsgodis', 'Swedish children save their sweets for Saturday, lördagsgodis. In December the rule bends a little, and nobody minds.'],
+		['house', 'The tomte', 'The tomte is a small bearded elf who looks after the house. Leave him a bowl of rice porridge with butter on Christmas Eve, or he may play tricks.'],
+		['goat', 'The Christmas goat', 'A straw goat, the julbock, stands in Swedish homes and town squares. The giant one in Gävle has been built every December since 1966.'],
+		['tree', 'A calendar on television', 'Every December, Sweden watches the same television advent calendar: one story in 24 parts, a new door each morning until Christmas Eve.'],
+		['candy', 'The first candy cane', 'The red and white candy cane, polkagris, was first made in 1859 in the small town of Gränna, by a widow called Amalia Eriksson.'],
+		['bun', 'Saffron', 'Saffron is the taste of a Swedish December, baked into soft golden buns shaped like a curled S.'],
+		['moon', 'The night before Lucia', 'Tonight Swedish children press their white gowns and make crowns of candles. Lucia morning starts long before dawn.'],
+		['crown', 'Lucia', 'Today is Lucia. Before sunrise, a girl in white with a crown of candles leads a procession of singers, bringing light to the darkest time of the year.'],
+		['bun', 'Lussekatter', 'Lucia buns, lussekatter, are saffron buns dotted with raisins. They are eaten with coffee in the afternoon: a true Swedish fika.'],
+		['cup', 'Fika', 'Fika is the Swedish coffee break with something sweet, shared with friends or colleagues. In December it tends to last a little longer.'],
+		['bell', 'Julbord', 'The Christmas table, julbord, is eaten in rounds: herring first, then ham and cold dishes, then warm meatballs, and sweets at the very end.'],
+		['star', 'Straw and red apples', 'Swedish trees are dressed with straw stars, small red apples and paper hearts: simple things that glow under warm lights.'],
+		['heart', 'Dipping day', 'On Christmas Eve many families dip bread into the broth the ham was cooked in. That is why the day is also called dopparedagen, dipping day.'],
+		['flake', 'Ris à la Malta', 'Rice pudding with whipped cream and orange or a red berry sauce. Whoever finds the hidden almond in the Christmas porridge is said to marry next.'],
+		['gift', 'Rhymes on the gifts', 'Swedish presents often come with a short rhyme on the tag, a julklappsrim, giving a playful hint about what is inside.'],
+		['moon', 'The shortest day', 'Today is the shortest day of the year. In Stockholm the sun sets before three in the afternoon, which is why Swedes love their candles so much.'],
+		['house', 'Mys', 'Mys means cosy time together: blankets, candles, a film and something sweet. A bowl of pick-and-mix is part of it.'],
+		['tree', 'Little Christmas Eve', 'The evening before Christmas Eve is lillejulafton. The last gifts are wrapped and the candy bowls are filled.'],
+		['gift', 'God Jul', 'Christmas Eve is the big day in Sweden. At three o’clock the whole country watches Donald Duck, Kalle Anka, then come the julbord, the gifts and the julgodis. God Jul from all of us at Fika.']
+	];
+	function calendar() {
+		var c = document.createElement('section');
+		c.className = 'xm-cal';
+		c.setAttribute('aria-label', 'The Fika Christmas calendar');
+		var openUpTo = today.m === 12 ? Math.min(24, today.d) : (today.m === 1 ? 24 : 0);
+		var opened = {};
+		try { opened = JSON.parse(localStorage.getItem('fika_xm_doors') || '{}') || {}; } catch (e) { opened = {}; }
+		var doors = '';
+		for (var i = 1; i <= 24; i++) {
+			var st = i > openUpTo ? 'locked' : (i === openUpTo && today.m === 12 ? 'today' : 'past');
+			if (opened[i] && st !== 'locked') { st += ' open'; }
+			doors += '<button type="button" class="xm-door ' + st + '" data-d="' + i + '" aria-label="' + (i > openUpTo ? i + ' December: opens on ' + i + ' December' : 'Open door ' + i) + '">' +
+				'<span class="in">' + icon(DAYS[i - 1][0]) + '</span><span class="lid"><b>' + i + '</b><small>' + (i > openUpTo ? 'Dec' : (st.indexOf('today') === 0 ? 'Today' : 'Open')) + '</small></span></button>';
+		}
+		c.innerHTML = '<div class="xm-cal-in"><h2>The Fika <span>Christmas</span> calendar</h2>' +
+			'<p class="sub">One little Swedish Christmas tradition behind each door, from the 1st to the 24th of December. A new door opens every day.</p>' +
+			'<div class="xm-doors">' + doors + '</div><div class="xm-note" hidden></div></div>';
+		var note = c.querySelector('.xm-note');
+		function show(d, scroll) {
+			var x = DAYS[d - 1];
+			note.hidden = false;
+			note.innerHTML = '<div class="d">' + d + ' December</div><h3>' + x[1] + '</h3><p>' + x[2] + '</p>' +
+				(d === 3 || d === 6 || d === 22 || d === 24 ? '<a class="go" href="/mix-your-own/">Fill your own bowl</a>' : '');
+			if (scroll && note.getBoundingClientRect().bottom > window.innerHeight) { note.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); }
+		}
+		c.addEventListener('click', function (e) {
+			var btn = e.target.closest ? e.target.closest('.xm-door') : null;
+			if (!btn || btn.classList.contains('locked')) { return; }
+			var d = +btn.getAttribute('data-d');
+			btn.classList.add('open');
+			opened[d] = 1;
+			try { localStorage.setItem('fika_xm_doors', JSON.stringify(opened)); } catch (x) {}
+			show(d, true);
+		});
+		if (openUpTo) { show(openUpTo, false); }
+		snow(c, { max: small ? 50 : 110, density: 0.00008 });
+		return c;
+	}
+	function giftCard() {
+		var g = div('xm-gift');
+		g.innerHTML = '<div class="xm-gift-card"><div class="txt"><h2>Give the gift of Swedish candy</h2>' +
+			'<p>A bag of pick-and-mix is the easiest present to love. Mix one for every friend, colleague and teacher, or choose a Ready Mix bag.</p>' +
+			'<div class="btns"><a class="p" href="/mix-your-own/">Mix a gift bag</a><a class="s" href="/ready-mix/">Ready Mix bags</a></div>' +
+			'<p class="small">Order early for delivery before Christmas.</p></div>' +
+			'<div class="art"><svg viewBox="0 0 300 260" aria-hidden="true">' +
+			'<ellipse cx="150" cy="240" rx="120" ry="12" fill="#3a2414" opacity=".18"/>' +
+			'<path d="M70 90h160l-12 150H82z" fill="#fffaf3"/><path d="M70 90h160l-3 30H73z" fill="#f4e6d1"/>' +
+			'<path d="M118 90c0-40 64-40 64 0" fill="none" stroke="#b3202c" stroke-width="8" stroke-linecap="round"/>' +
+			'<rect x="186" y="90" width="22" height="150" fill="#b3202c"/>' +
+			'<text x="128" y="186" text-anchor="middle" font-family="NF Le Petit Cochon, cursive" font-size="46" fill="#1d5a42" transform="rotate(-6 128 172)">Fika</text>' +
+			'<circle cx="104" cy="216" r="9" fill="#d6a03e"/><circle cx="150" cy="222" r="7" fill="#2b7456"/><circle cx="92" cy="132" r="7" fill="#b3202c"/><circle cx="160" cy="128" r="6" fill="#d6a03e"/>' +
+			'<path d="M197 82c-18-26-46-24-44-8 2 14 28 12 44 8zM197 82c18-26 46-24 44-8-2 14-28 12-44 8z" fill="#c4202e" stroke="#8c1620" stroke-width="3"/>' +
+			'<path d="M193 86l-14 30 10-2 6 7zM201 86l14 30-10-2-6 7z" fill="#a31b26"/><circle cx="197" cy="82" r="9" fill="#d6a03e" stroke="#8c1620" stroke-width="2.5"/>' +
+			'<g transform="translate(226 124) rotate(14)"><rect x="0" y="0" width="46" height="30" rx="5" fill="#f4d892"/><circle cx="8" cy="15" r="3.2" fill="#c9a274"/><text x="27" y="20" text-anchor="middle" font-family="Outfit, Arial" font-size="10" font-weight="700" fill="#8c1620">for you</text></g>' +
+			'<path d="M227 130c-10-8-18-10-26-8" fill="none" stroke="#8c6420" stroke-width="1.5"/></svg></div></div>';
+		return g;
+	}
+	safe(function () {
+		if (!home || document.querySelector('.xm-cal')) { return; }
+		var at = document.getElementById('fkVideos') || document.querySelector('.fika-footer');
+		if (!at || !at.parentNode) { return; }
+		var k1 = div('xm-knit'), k2 = div('xm-knit'), cal = calendar();
+		at.parentNode.insertBefore(giftCard(), at);
+		at.parentNode.insertBefore(k1, at);
+		at.parentNode.insertBefore(cal, at);
+		at.parentNode.insertBefore(k2, at);
+		// full width, like the videos section (the page's own 'alignfull' blocks)
+		[k1, cal, k2].forEach(function (x) { x.classList.add('alignfull'); });
+	});
+	// snow in the videos section
+	safe(function () { var v = document.getElementById('fkVideos'); if (v && !v.querySelector('.xm-snow')) { snow(v, { max: small ? 40 : 90 }); } });
+
+	/* ---------- the footer: a snowy Swedish village at night, and a greeting ---------- */
+	function village() {
+		var W = 1200, H = 150, s = '<svg class="v" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMax slice" aria-hidden="true">';
+		s += '<path d="M0 108 C120 92 240 104 360 98 C480 90 600 110 720 102 C840 94 960 108 1080 100 C1140 96 1180 100 1200 98 V150 H0 Z" fill="#e8eef0"/>';
+		s += '<path d="M0 122 C160 112 300 128 460 120 C620 112 760 130 920 122 C1040 116 1140 126 1200 120 V150 H0 Z" fill="#fbf4e8"/>';
+		// fir trees
+		var trees = [[40, 1], [96, .75], [300, .9], [352, .62], [610, .8], [660, 1.05], [905, .7], [956, .95], [1150, .85]];
+		trees.forEach(function (t) {
+			var x = t[0], k = t[1], base = 112;
+			s += '<g transform="translate(' + x + ' ' + base + ') scale(' + k + ')"><path d="M0-80 L18-48 H9 L24-22 H12 L28 4 H-28 L-12-22 H-24 L-9-48 H-18 Z" fill="#0d2e21"/>' +
+				'<path d="M0-80 L8-64 L0-60 L-8-64 Z M-9-48 L9-48 L4-44 L-4-44 Z M-12-22 L12-22 L6-18 L-6-18 Z" fill="#fbf4e8" opacity=".85"/></g>';
+		});
+		// little falu-red cottages with warm windows
+		var houses = [[150, 1], [228, .82], [440, 1.1], [520, .86], [770, 1], [846, .8], [1040, 1.05]];
+		houses.forEach(function (h) {
+			var x = h[0], k = h[1];
+			s += '<g transform="translate(' + x + ' 114) scale(' + k + ')">' +
+				'<rect x="-30" y="-36" width="60" height="38" fill="#8f2a22"/>' +
+				'<path d="M-36-34 L0-62 L36-34 Z" fill="#5a1a14"/><path d="M-38-33 L0-64 L38-33 L33-30 L0-56 L-33-30 Z" fill="#fbf4e8"/>' +
+				'<rect x="14" y="-58" width="7" height="14" fill="#5a1a14"/><rect x="13" y="-61" width="9" height="4" fill="#fbf4e8"/>' +
+				'<rect class="xm-win" x="-21" y="-26" width="12" height="11" fill="#ffd77a"/><rect class="xm-win" x="9" y="-26" width="12" height="11" fill="#ffd77a"/>' +
+				'<path d="M-15-26v11M-21-20.5h12M15-26v11M9-20.5h12" stroke="#8f2a22" stroke-width="1.6"/>' +
+				'<rect x="-5" y="-16" width="10" height="18" fill="#3a120d"/>' +
+				'<path d="M-30-36 H30" stroke="#fffaf3" stroke-width="2" opacity=".6"/></g>';
+		});
+		s += '</svg>';
+		var v = div('xm-village');
+		v.setAttribute('aria-hidden', 'true');
+		var stars = '';
+		for (var i = 0; i < 16; i++) { stars += '<i style="left:' + (3 + Math.random() * 94).toFixed(1) + '%;top:' + (6 + Math.random() * 40).toFixed(1) + '%;animation-delay:-' + (Math.random() * 3.6).toFixed(2) + 's"></i>'; }
+		v.innerHTML = '<div class="xm-sky">' + stars + '</div>' + s;
+		snow(v, { max: small ? 30 : 70, density: 0.0003, big: 2 });
+		return v;
+	}
+	safe(function () {
+		var fb = document.querySelector('.fika-footer .fika-foot-body');
+		if (!fb || fb.querySelector('.xm-village')) { return; }
+		var g = div('xm-greet', '<b>God Jul &amp; Gott Nytt År</b><span>Merry Christmas and a happy New Year, from all of us at Fika</span>');
+		fb.insertBefore(g, fb.firstChild);
+		var v = village();
+		fb.insertBefore(v, fb.firstChild);
+		bleed(v);
+	});
+
+	/* ---------- the rewards fish wears a Santa hat (also fish drawn later) ---------- */
+	var FHAT = '<g class="xm-fhat"><path d="M15 33 C18 20 30 12 44 11 C50 11 54 13 55 16 C47 15 41 19 39 28 Z" fill="#c4202e" stroke="#8c1620" stroke-width="1.6" stroke-linejoin="round"/>' +
+		'<path d="M11 35 Q27 27 43 27 Q45 30 44 33 Q28 33 13 40 Q10 38 11 35 Z" fill="#fffaf3" stroke="#d9cbb5" stroke-width="1"/><circle cx="55.5" cy="16" r="4.6" fill="#fffaf3" stroke="#d9cbb5" stroke-width="1"/></g>';
+	function fishHats() {
+		var svgs = document.querySelectorAll('svg:not([data-xm])');
+		for (var i = 0; i < svgs.length; i++) {
+			if (svgs[i].innerHTML.indexOf('M62 38 L90 22') === -1) { continue; }
+			svgs[i].setAttribute('data-xm', '1');
+			svgs[i].style.overflow = 'visible';
+			svgs[i].insertAdjacentHTML('beforeend', FHAT);
+		}
+	}
+	safe(fishHats);
+	var mt = null;
+	safe(function () {
+		new MutationObserver(function () { clearTimeout(mt); mt = setTimeout(function () { safe(fishHats); safe(sprigs); }, 150); }).observe(document.body, { childList: true, subtree: true });
+	});
+
+	/* ---------- a click: a soft gold ring and a few snowflakes ---------- */
+	safe(function () {
+		if (reduce) { return; }
+		document.addEventListener('pointerdown', function (e) {
+			if (e.pointerType !== 'mouse' || e.button !== 0) { return; }
+			var p = document.createElement('span');
+			p.className = 'xm-pop'; p.setAttribute('aria-hidden', 'true');
+			p.style.left = (e.clientX + 8) + 'px'; p.style.top = (e.clientY + 8) + 'px';
+			var html = '';
+			for (var k = 0; k < 5; k++) {
+				var a = Math.random() * Math.PI * 2, r = 22 + Math.random() * 16;
+				html += '<i style="--x:' + Math.round(Math.cos(a) * r) + 'px;--y:' + Math.round(Math.sin(a) * r - 10) + 'px;--d:' + (k * 35) + 'ms"></i>';
+			}
+			p.innerHTML = html;
+			document.body.appendChild(p);
+			setTimeout(function () { if (p.parentNode) { p.parentNode.removeChild(p); } }, 950);
+		}, { passive: true });
+	});
+})();
