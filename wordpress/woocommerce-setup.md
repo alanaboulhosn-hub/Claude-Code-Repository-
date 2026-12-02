@@ -3202,3 +3202,8 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - Invoices (2 Dec, owner): Ministry of Finance tax no. 4093529 (شهادة تسجيل شركة, Ministry of Finance, 9 Dec 2025;
   same certificate lists the form as توصية بسيطة, owner keeps "S.A.R.L."). All placeholders filled: a full run now works
   without --draft (the VAT no. is only required with --vat). Still to decide: numbering, invoice date, which orders, #1056.
+- 2 Dec, owner: order #1818 (id 1990) placed for customer account 125 at her request, through the WooCommerce REST API
+  (the two BUBS candies are hidden / out of stock, so the shop checkout could not take them): 200 g BUBS Bubblegum
+  Skull, 200 g BUBS Wild Berry Pomegranate Oval, 100 g BUBS Cola Skull, $14.00 + $5.00 Delivery in Beirut = $19.00,
+  cash on delivery, details copied from #1778. Created Pending, note added, then Processing: one "Processing order"
+  email to her, one "New order" email to the owner, sent to RT (RTL98883065). Counts in her Fika Club when delivered.
