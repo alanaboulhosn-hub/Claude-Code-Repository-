@@ -512,7 +512,7 @@ if __name__ == '__main__':
         d = invoice_data(o, vat)
         if series:
             d['inv'] = f'INV-{seq:04d}'
-            reg.append([d['inv'], d['order'], d['name'], f"{d['total']:.2f}", ''])
+            reg.append([d['inv'], d['order'], o['status'], d['name'], f"{d['total']:.2f}", ''])
         with open(os.path.join(out, f"{d['inv']}{'-VAT' if vat else ''}.html"), 'w', encoding='utf-8') as f:
             f.write(render(d))
         n += 1
@@ -521,7 +521,7 @@ if __name__ == '__main__':
     if series:
         import csv
         with open(os.path.join(out, 'register.csv'), 'w', newline='', encoding='utf-8-sig') as f:
-            w = csv.writer(f); w.writerow(['Invoice no.', 'Order no.', 'Customer', 'Total (USD)', 'Invoice date'])
+            w = csv.writer(f); w.writerow(['Invoice no.', 'Order no.', 'Order status', 'Customer', 'Total (USD)', 'Invoice date'])
             w.writerows(reg)
         nums = [int(r[0][4:]) for r in reg]
         assert nums == list(range(1, len(nums) + 1)), 'invoice numbers are not 1..n without gaps'
