@@ -14,6 +14,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
   const browser = await chromium.launch();
   const page = await browser.newPage();
   let n = 0;
+  const fields = {};
   for (const f of files) {
     await page.goto('file://' + path.join(dir, f), { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
@@ -37,6 +38,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
       t.after(cont);
       cont.after(t2);
     });
+    // a fillable date box (make_invoice.py --fillable): where its line sits on page 1, for add_fields.py
+    const box = await page.evaluate(() => { const e = document.getElementById('datefill'); if (!e) return null;
+      const r = e.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; });
+    if (box) fields[f.replace(/\.html$/, '.pdf')] = box;
     const [inv, company] = await page.evaluate(() => ['fika-invoice', 'fika-company']
       .map(k => (document.querySelector(`meta[name="${k}"]`) || {}).content || ''));
     await page.pdf({
@@ -52,5 +57,6 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
     n++;
   }
   await browser.close();
+  if (Object.keys(fields).length) fs.writeFileSync(path.join(dir, 'fields.json'), JSON.stringify(fields));
   console.log(`rendered ${n} PDF(s) in ${dir}`);
 })();

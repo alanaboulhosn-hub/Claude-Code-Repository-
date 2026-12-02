@@ -10,6 +10,9 @@ Customer data: the order JSON and the invoices made from it stay out of git.
       --draft  allow the [placeholders] still in COMPANY (samples only)
       --preview  mark every page PREVIEW, NOT FOR SUBMISSION (test runs of the full set)
       --blank-date  leave the invoice date as a line to write on by hand (owner, 2 Dec 2026: real dates kept on paper)
+      --fillable  the date line becomes a box to type into in the PDF (add_fields.py adds the box after render_pdf.js)
+      --series  number the invoices INV-0001, INV-0002 ... with no gaps, in order date order (oldest first), and write
+               register.csv (invoice no., order no., customer, total, date column left empty)
   node render_pdf.js out_dir       every INV-*.html in out_dir -> A4 PDF (Chromium, via Playwright)
   node check_invoices.js out_dir   layout check: no field wraps, overflows or overlaps; pages per invoice
 
@@ -223,6 +226,7 @@ def invoice_data(o, vat=False):
 
 CSS = """
 .fill { display: inline-block; width: 30mm; border-bottom: .3mm solid #16213e; font-size: 6pt; line-height: 1; padding-top: 2.6mm; color: #c3c9d4; text-align: right; letter-spacing: .04em; }
+#datefill { width: 30mm; height: 1.7em; padding: 0; border: 0; vertical-align: top; }   /* the typing box: no line, nothing printed */
 
 .pv { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-30deg); font: 700 54pt/1 Inter, sans-serif; color: rgba(200, 30, 40, .13); white-space: nowrap; pointer-events: none; z-index: 9; }
 
@@ -388,6 +392,7 @@ def ar(s, cls='ar'):
 
 PREVIEW = False
 BLANK_DATE = False
+FILLABLE = False
 
 
 def render(d):
@@ -408,7 +413,7 @@ def render(d):
         (lab('Phone', 'الهاتف'), d['phone'], 'one'), (lab('Email', 'البريد الإلكتروني'), d['email'], 'wrap')) if v)
     pay_en, pay_ar = ('Cash on delivery', 'نقداً عند التسليم') if d['cod'] else (d['pay_title'] or 'Paid', '')
     # owner, 30 Nov: no order no., payment or currency rows
-    details = [(lab('Invoice no.', 'رقم الفاتورة'), esc(d['inv'])), (lab('Invoice date', 'تاريخ الفاتورة'), '<span class="fill">DD / MM / YYYY</span>' if BLANK_DATE else day(d['date']))]
+    details = [(lab('Invoice no.', 'رقم الفاتورة'), esc(d['inv'])), (lab('Invoice date', 'تاريخ الفاتورة'), ('<span class="fill" id="datefill"></span>' if FILLABLE else '<span class="fill">DD / MM / YYYY</span>') if BLANK_DATE else day(d['date']))]
     details_html = ''.join(f'<dt>{l}</dt><dd class="one">{v}</dd>' for l, v in details)
     units = {}
     rows = []
@@ -487,7 +492,9 @@ if __name__ == '__main__':
     src, out = args[0], args[1]
     vat, draft = '--vat' in args, '--draft' in args
     PREVIEW = '--preview' in args
-    BLANK_DATE = '--blank-date' in args
+    FILLABLE = '--fillable' in args
+    BLANK_DATE = '--blank-date' in args or FILLABLE
+    series = '--series' in args
     ids = {int(x) for x in args[args.index('--ids') + 1].split(',')} if '--ids' in args else None
     if placeholders(vat) and not draft:
         sys.exit('Company details still missing: ' + ', '.join(placeholders(vat)) +
@@ -496,14 +503,28 @@ if __name__ == '__main__':
     orders = orders if isinstance(orders, list) else [orders]
     os.makedirs(out, exist_ok=True)
     n, flagged = 0, []
-    for o in orders:
-        if (ids and o['id'] not in ids) or (not ids and o['status'] != 'completed'):
-            continue
+    pick = [o for o in orders if not ((ids and o['id'] not in ids) or (not ids and o['status'] != 'completed'))
+            and not re.search(r'@example\.(com|org|net)$', (o['billing'].get('email') or '').lower())]
+    if series:
+        pick.sort(key=lambda o: (o['date_created_gmt'], o['id']))   # oldest first; ties by order id
+    reg = []
+    for seq, o in enumerate(pick, 1):
         d = invoice_data(o, vat)
+        if series:
+            d['inv'] = f'INV-{seq:04d}'
+            reg.append([d['inv'], d['order'], d['name'], f"{d['total']:.2f}", ''])
         with open(os.path.join(out, f"{d['inv']}{'-VAT' if vat else ''}.html"), 'w', encoding='utf-8') as f:
             f.write(render(d))
         n += 1
         flagged += [f"{d['inv']}: {p}" for p in d['problems']]
     print('wrote', n, 'invoice(s) to', out)
+    if series:
+        import csv
+        with open(os.path.join(out, 'register.csv'), 'w', newline='', encoding='utf-8-sig') as f:
+            w = csv.writer(f); w.writerow(['Invoice no.', 'Order no.', 'Customer', 'Total (USD)', 'Invoice date'])
+            w.writerows(reg)
+        nums = [int(r[0][4:]) for r in reg]
+        assert nums == list(range(1, len(nums) + 1)), 'invoice numbers are not 1..n without gaps'
+        print('register.csv:', len(reg), 'invoices, INV-0001 to', reg[-1][0] if reg else '-')
     for p in flagged:
         print('CHECK', p)
