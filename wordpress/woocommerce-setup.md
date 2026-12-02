@@ -3207,3 +3207,10 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   Skull, 200 g BUBS Wild Berry Pomegranate Oval, 100 g BUBS Cola Skull, $14.00 + $5.00 Delivery in Beirut = $19.00,
   cash on delivery, details copied from #1778. Created Pending, note added, then Processing: one "Processing order"
   email to her, one "New order" email to the owner, sent to RT (RTL98883065). Counts in her Fika Club when delivered.
+- Invoices made (2 Dec, owner): every order (801: 740 completed, 32 failed, 15 cancelled, 14 processing), oldest first,
+  INV-0001 to INV-0801 with no gaps (make_invoice.py --ids <all> --fillable --series; render_pdf.js; add_fields.py),
+  each with a typeable date box (owner fills in the real dates from their records), 0 layout problems (794 one page, 7
+  two). Owner will filter out the orders not needed; then the set is renumbered so it stays gapless. Uploaded to the
+  Google Drive folder "Swedish Mums – Invoices" (Drive of the connected account): register spreadsheet (with order status
+  and an empty date column), INV-0001..0010 as single PDFs, and 11 ZIPs of 72 / 81 invoices (connector limit ~7.5 MB per
+  file). Customer data and the invoices stay out of git.
