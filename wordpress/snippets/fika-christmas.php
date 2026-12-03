@@ -16,7 +16,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', '467bb7951a' );
+	define( 'FIKA_XM_VERSION', 'e1ae502aef' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -792,11 +792,6 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
 @keyframes xmTrail { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 @media (max-width: 760px) { .xm-ride { height: 74px; } .xm-santa { width: 180px; animation-duration: 22s; } }
 @media (prefers-reduced-motion: reduce) { .xm-ride { display: none; } }
-
-/* Santa hats on the googly-eyed skulls in the home photo */
-.xm-skhats { position: absolute; inset: 0; pointer-events: none; }
-.xm-skhats i { position: absolute; display: block; filter: drop-shadow(0 2px 2px rgba(60, 20, 10, .25)); }
-.xm-skhats svg { display: block; width: 100%; height: 100%; }
 FIKA_XM_CSS
 	. "\n</style>\n";
 }, 99 );
@@ -894,21 +889,42 @@ add_action( 'wp_footer', function () {
 		}
 		function make(any) {
 			var r = Math.random() * (opt.big || 2.6) + 0.9;
-			return { x: Math.random() * W, y: any ? Math.random() * H : -6, r: r, v: 0.25 + r * 0.18 + Math.random() * 0.25, w: Math.random() * Math.PI * 2, a: 0.55 + Math.random() * 0.4 };
+			return { x: Math.random() * W, y: any ? Math.random() * H : -6, r: r, v: 0.25 + r * 0.14 + Math.random() * 0.25, w: Math.random() * Math.PI * 2, a: 0.75 + Math.random() * 0.25, rot: Math.random() * Math.PI, spin: (Math.random() - 0.5) * 0.02 };
 		}
 		function draw() {
 			ctx.clearRect(0, 0, W, H);
 			for (var i = 0; i < flakes.length; i++) {
 				var f = flakes[i];
-				ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-				ctx.fillStyle = 'rgba(' + tint + ',' + f.a + ')'; ctx.fill();
-				if (opt.ring) { ctx.lineWidth = 0.7; ctx.strokeStyle = 'rgba(150,130,110,' + (f.a * 0.35) + ')'; ctx.stroke(); }
+				if (opt.crystal && f.r > 2.6) {
+					// a real six-armed snowflake, with a soft blue-grey edge so it shows on the pale photos
+					var L = f.r * 1.9;
+					ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+					for (var pass = 0; pass < 2; pass++) {
+						ctx.beginPath();
+						for (var k = 0; k < 6; k++) {
+							var an = k * Math.PI / 3, cx = Math.cos(an), sy = Math.sin(an);
+							ctx.moveTo(0, 0); ctx.lineTo(cx * L, sy * L);
+							var m = L * 0.55, bx = cx * m, by = sy * m, bl = L * 0.32;
+							ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(an + 0.7) * bl, by + Math.sin(an + 0.7) * bl);
+							ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(an - 0.7) * bl, by + Math.sin(an - 0.7) * bl);
+						}
+						ctx.lineCap = 'round';
+						if (pass === 0) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(95,120,155,' + (f.a * 0.45) + ')'; }
+						else { ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(' + tint + ',' + f.a + ')'; }
+						ctx.stroke();
+					}
+					ctx.restore();
+				} else {
+					ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+					ctx.fillStyle = 'rgba(' + tint + ',' + f.a + ')'; ctx.fill();
+					if (opt.ring || opt.crystal) { ctx.lineWidth = 0.9; ctx.strokeStyle = 'rgba(95,120,155,' + (f.a * 0.45) + ')'; ctx.stroke(); }
+				}
 			}
 		}
 		function step() {
 			for (var i = 0; i < flakes.length; i++) {
 				var f = flakes[i];
-				f.w += 0.012; f.y += f.v; f.x += Math.sin(f.w) * 0.35 + (opt.wind || 0.08);
+				f.w += 0.012; f.rot += f.spin || 0; f.y += f.v; f.x += Math.sin(f.w) * 0.35 + (opt.wind || 0.08);
 				if (f.y > H + 6 || f.x > W + 8 || f.x < -8) { flakes[i] = make(false); flakes[i].x = Math.random() * W; }
 			}
 			draw();
@@ -957,36 +973,6 @@ add_action( 'wp_footer', function () {
 		});
 	});
 
-	/* the googly-eyed skulls in the home photo get Santa hats (they follow the eyes when the photo resizes) */
-	safe(function () {
-		var eyes = document.querySelector('.fika-hero .fika-eyes');
-		if (!eyes || eyes.querySelector('.xm-skhats')) { return; }
-		var box = document.createElement('div'); box.className = 'xm-skhats'; box.setAttribute('aria-hidden', 'true');
-		eyes.appendChild(box);
-		var tilt = [-16, 10, -6, 14, -12, 6, -18, 12, -4, 16, -10, 8];
-		function place() {
-			var e = [].slice.call(eyes.querySelectorAll('.fika-eye')), html = '', hd = document.querySelector('.fika-header');
-			var er = eyes.getBoundingClientRect(), minTop = hd ? hd.getBoundingClientRect().bottom - er.top + 6 : 0;
-			for (var i = 0; i + 1 < e.length; i += 2) {
-				var a = e[i], b = e[i + 1], ew = a.offsetWidth;
-				var ax = a.offsetLeft + ew / 2, ay = a.offsetTop + ew / 2, bx = b.offsetLeft + ew / 2, by = b.offsetTop + ew / 2;
-				var gap = Math.hypot(bx - ax, by - ay);
-				if (gap > ew * 4) { continue; }
-				var d = Math.max(ew * 1.5, gap), w = d * 1.75, h = w * 54 / 64;
-				var cx = (ax + bx) / 2, top = Math.min(ay, by) - ew / 2 - d * 0.18 - h * 0.86;
-				if (top < minTop - h * 0.5) { continue; }
-				var slope = Math.max(-14, Math.min(14, Math.atan2(by - ay, bx - ax) * 57.3));
-				var t = Math.max(-16, Math.min(16, tilt[(i / 2) % tilt.length] * 0.6 + slope)), flip = (i / 2) % 2 ? 1 : -1;
-				html += '<i style="left:' + (cx - w / 2).toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px;transform:rotate(' + t.toFixed(1) + 'deg) scaleX(' + flip + ')">' + HAT.replace('class="xm-hat"', '') + '</i>';
-			}
-			box.innerHTML = html;
-		}
-		place();
-		var pend = 0, mo = new MutationObserver(function () { if (!pend) { pend = requestAnimationFrame(function () { pend = 0; place(); }); } });
-		[].forEach.call(eyes.querySelectorAll('.fika-eye'), function (x) { mo.observe(x, { attributes: true, attributeFilter: ['style'] }); });
-		window.addEventListener('resize', place);
-		setTimeout(place, 800); setTimeout(place, 2500);
-	});
 	/* ---------- heroes: candlelight, fairy lights, snow, a snow bank, the greeting and the countdown ---------- */
 	function lights(hero) {
 		var box = div('xm-lights'), hd = document.querySelector('.fika-header');
@@ -1071,7 +1057,7 @@ add_action( 'wp_footer', function () {
 			var photo = h.querySelector('.fika-photo');
 			if (photo && photo.nextSibling) { h.insertBefore(fx, photo.nextSibling); } else { h.appendChild(fx); }
 			if (eyes) { eyes.style.zIndex = 2; }
-			snow(h, { max: small ? 60 : 130, big: small ? 2.2 : 2.8 });
+			snow(h, { max: small ? 80 : 160, big: small ? 3.6 : 4.6, crystal: true, density: small ? 0.00024 : 0.00012 });
 			lights(h);
 			if (!h.querySelector('.xm-ride')) { santa(h); }
 			h.appendChild(bank());
