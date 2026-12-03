@@ -16,7 +16,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', 'e1ae502aef' );
+	define( 'FIKA_XM_VERSION', '59f1a76861' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -792,6 +792,16 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
 @keyframes xmTrail { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 @media (max-width: 760px) { .xm-ride { height: 74px; } .xm-santa { width: 180px; animation-duration: 22s; } }
 @media (prefers-reduced-motion: reduce) { .xm-ride { display: none; } }
+
+
+/* a click: little wrapped presents pop out around the candy cane */
+.xm-pop b { position: absolute; left: 0; top: 0; margin: -8px 0 0 -8px; opacity: 0; filter: drop-shadow(0 2px 2px rgba(40, 20, 10, .25));
+  animation: xmGift 1.05s cubic-bezier(.2, .8, .3, 1) var(--d, 0ms) forwards; }
+.xm-pop b svg { display: block; width: 100%; height: 100%; }
+@keyframes xmGift { 0% { transform: translate(0, 0) scale(.2) rotate(0); opacity: 0; } 18% { opacity: 1; }
+  55% { transform: translate(var(--x), var(--y)) scale(1.08) rotate(var(--r)); opacity: 1; }
+  100% { transform: translate(var(--x), calc(var(--y) + 16px)) scale(.9) rotate(var(--r)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .xm-pop b { display: none; } }
 FIKA_XM_CSS
 	. "\n</style>\n";
 }, 99 );
@@ -1270,13 +1280,21 @@ add_action( 'wp_footer', function () {
 			p.className = 'xm-pop'; p.setAttribute('aria-hidden', 'true');
 			p.style.left = (e.clientX + 8) + 'px'; p.style.top = (e.clientY + 8) + 'px';
 			var html = '';
-			for (var k = 0; k < 5; k++) {
-				var a = Math.random() * Math.PI * 2, r = 22 + Math.random() * 16;
-				html += '<i style="--x:' + Math.round(Math.cos(a) * r) + 'px;--y:' + Math.round(Math.sin(a) * r - 10) + 'px;--d:' + (k * 35) + 'ms"></i>';
+			// little wrapped presents burst out around the candy cane, each a different paper and ribbon
+			var PAPER = [['#c4202e', '#f4d892'], ['#1d5a42', '#f4d892'], ['#d6a03e', '#b3202c'], ['#fffaf3', '#c4202e'], ['#2b7456', '#fffaf3'], ['#b3202c', '#fffaf3']];
+			var n = 6, off = Math.random() * Math.PI * 2;
+			for (var k = 0; k < n; k++) {
+				var a = off + k * (Math.PI * 2 / n) + (Math.random() - 0.5) * 0.5, r = 30 + Math.random() * 18, c = PAPER[(k + Math.floor(Math.random() * 6)) % 6];
+				var sz = 13 + Math.round(Math.random() * 6), rot = Math.round((Math.random() - 0.5) * 70);
+				html += '<b style="--x:' + Math.round(Math.cos(a) * r) + 'px;--y:' + Math.round(Math.sin(a) * r - 12) + 'px;--d:' + (k * 30) + 'ms;--r:' + rot + 'deg;width:' + sz + 'px;height:' + sz + 'px">' +
+					'<svg viewBox="0 0 20 20"><rect x="2" y="7" width="16" height="12" rx="1.5" fill="' + c[0] + '" stroke="rgba(0,0,0,.18)" stroke-width=".8"/>' +
+					'<rect x="1" y="5" width="18" height="4" rx="1" fill="' + c[0] + '" stroke="rgba(0,0,0,.18)" stroke-width=".8"/>' +
+					'<rect x="8.6" y="5" width="2.8" height="14" fill="' + c[1] + '"/><rect x="1" y="6.2" width="18" height="1.6" fill="' + c[1] + '"/>' +
+					'<path d="M10 5C8 1 4.5 1.2 5 3.4 5.4 5 8 5 10 5zM10 5c2-4 5.5-3.8 5-1.6C14.6 5 12 5 10 5z" fill="' + c[1] + '" stroke="rgba(0,0,0,.2)" stroke-width=".6"/></svg></b>';
 			}
 			p.innerHTML = html;
 			document.body.appendChild(p);
-			setTimeout(function () { if (p.parentNode) { p.parentNode.removeChild(p); } }, 950);
+			setTimeout(function () { if (p.parentNode) { p.parentNode.removeChild(p); } }, 1250);
 		}, { passive: true });
 	});
 })();
