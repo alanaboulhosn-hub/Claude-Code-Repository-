@@ -3220,3 +3220,18 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   (built by build-christmas.py from fika-christmas.css/.js + christmas_recolour.py). Active, but option fika_xm_on is
   unset, so customers see nothing. Private preview: https://swedishfikalb.com/?fika_xm_preview=7c2e94b1d8
 - Switch on/off: "Christmas look" in the WP admin top bar (clears LiteSpeed cache). Site check OK 48/48 after install.
+
+## 3 Dec 2026: Christmas click presents; overview of every email (nothing sent)
+- Christmas look (snippet 346, still switched off): a click with the candy-cane cursor now pops six little wrapped
+  presents (red, green, gold, cream papers with ribbon and bow) around it instead of snowflakes; off under reduced motion.
+  Site check OK 48/48.
+- Owner asked to see every email the shop sends, to plan Christmas changes. Rendered from the live code through
+  temporary staff-only route snippet 347 (WooCommerce's mail function replaced by a capture, wp_mail short-circuited,
+  order saves blocked, a made-up customer on a copy of order #1807 that was never saved); 347 deactivated and deleted
+  right after (route 404). Win-back 1/2 and the bag reminder came from their existing preview routes (fake code
+  IOU5-PREVIEW, no real code). Site check OK 48/48. Artifact "Fika Emails Today":
+  https://claude.ai/artifact/BAjqy9wcNHUALWEdPzSuZk
+- Sent today: order confirmed, customer note, Email 0, invoice (by hand only), Fika Club confirm email, Fika Club code,
+  reset password, bag reminder, win-back 1 and 2; to the shop: new order, cancelled, failed, payment method enabled,
+  guard alerts (plain text). Off: WooCommerce completed, on-hold, refunded, customer cancelled/failed, new account,
+  verify email, POS.
