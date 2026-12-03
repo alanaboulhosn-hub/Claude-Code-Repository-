@@ -411,3 +411,19 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
   body.fika-xm .fika-hero .fika-text { margin-bottom: 12px; }
 }
 @media (min-width: 761px) { .xm-bulb { transform: scale(1.25); } }
+
+/* Santa and his sleigh drift across the top of the big photo every half minute or so (behind the words, never in the way) */
+.xm-ride { position: absolute; left: 0; right: 0; height: 124px; z-index: 2; pointer-events: none; overflow: hidden; }
+.xm-santa { position: absolute; left: 0; top: 0; width: 300px; transform: translateX(-330px); animation: xmRide 30s linear 2s infinite; }
+.xm-santa .b { animation: xmBob 2.4s ease-in-out infinite; }
+.xm-santa svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 2px #fffaf3) drop-shadow(0 0 10px rgba(255, 250, 243, .9)) drop-shadow(0 6px 8px rgba(40, 20, 10, .25)); }
+.xm-santa .rd { animation: xmGallop .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 50%; }
+.xm-santa .r2 { animation-delay: -.25s; }
+.xm-santa .nose { animation: xmTwinkle 1.4s ease-in-out infinite; }
+.xm-santa .tr { animation: xmTrail 1.2s ease-in-out infinite; }
+@keyframes xmRide { 0% { transform: translateX(-330px); } 62% { transform: translateX(calc(100vw + 40px)); } 100% { transform: translateX(calc(100vw + 40px)); } }
+@keyframes xmBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(1deg); } }
+@keyframes xmGallop { from { transform: translateY(1px) rotate(2deg); } to { transform: translateY(-2px) rotate(-3deg); } }
+@keyframes xmTrail { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+@media (max-width: 760px) { .xm-ride { height: 74px; } .xm-santa { width: 180px; animation-duration: 22s; } }
+@media (prefers-reduced-motion: reduce) { .xm-ride { display: none; } }

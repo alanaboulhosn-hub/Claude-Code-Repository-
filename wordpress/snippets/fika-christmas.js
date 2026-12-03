@@ -177,6 +177,40 @@
 		window.addEventListener('load', place);
 		setTimeout(place, 600);
 	}
+	/* Santa and his sleigh, drifting across the top of the hero now and then */
+	var SLEIGH = '<svg viewBox="0 0 300 96" aria-hidden="true">' +
+		'<g class="tr" fill="#f4d892"><circle cx="8" cy="66" r="1.6" opacity=".35"/><circle cx="22" cy="60" r="2" opacity=".5"/><circle cx="36" cy="66" r="1.4" opacity=".45"/><circle cx="50" cy="58" r="2.2" opacity=".7"/><path d="M64 60l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z"/></g>' +
+		// the sack and Santa
+		'<path d="M86 44c-4-10 2-20 12-20s14 9 11 19z" fill="#2b7456" stroke="#123d2c" stroke-width="1.5"/><path d="M95 25c2-4 7-4 8 0" fill="none" stroke="#d6a03e" stroke-width="2"/>' +
+		'<path d="M108 48c-2-12 3-22 13-22s15 10 13 22z" fill="#c4202e" stroke="#8c1620" stroke-width="1.5"/>' +
+		'<circle cx="124" cy="22" r="8" fill="#f6d2b8"/><path d="M116 22c0 9 3 15 8 15s9-6 9-15c-3 3-6 4-9 4s-6-1-8-4z" fill="#fff"/>' +
+		'<path d="M115 19c1-9 8-13 15-10l9 6-5 2c-4-3-11-3-19 2z" fill="#c4202e"/><path d="M114 19c5-3 13-4 20-1" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="140" cy="15" r="3.2" fill="#fff"/>' +
+		'<circle cx="127" cy="21" r="1.1" fill="#3a2a1f"/><path d="M131 33c4 2 8 1 12-2" stroke="#c4202e" stroke-width="4" stroke-linecap="round" fill="none"/>' +
+		// the sleigh
+		'<path d="M78 46h78c6 0 8 4 6 10l-4 10c-2 5-6 7-12 7H96c-10 0-16-6-18-14z" fill="#b3202c" stroke="#8c1620" stroke-width="1.8"/>' +
+		'<path d="M84 52h70" stroke="#d6a03e" stroke-width="2"/><path d="M86 82h76c8 0 12-4 12-10" fill="none" stroke="#d6a03e" stroke-width="3" stroke-linecap="round"/>' +
+		'<path d="M100 73v9M146 73v9" stroke="#d6a03e" stroke-width="2.4"/>' +
+		// reins
+		'<path d="M150 40C190 30 215 44 248 40" fill="none" stroke="#d6a03e" stroke-width="1.4"/>' +
+		// two reindeer
+		'<g class="rd"><path d="M188 46c0-7 8-10 20-10s20 3 20 9-8 9-20 9-20-1-20-8z" fill="#8a5a34"/><path d="M194 52l-8 12M200 53l-3 14M216 53l6 12M222 51l10 9" stroke="#6b4426" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+		'<path d="M224 40l6-12c2-3 6-3 8 0l4 8-6 4z" fill="#8a5a34"/><path d="M231 27l-3-9m3 9 4-8m-6 1-5-2" stroke="#6b4426" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="236" cy="31" r="1" fill="#2a1d12"/></g>' +
+		'<g class="rd r2"><path d="M238 42c0-7 8-10 20-10s20 3 20 9-8 9-20 9-20-1-20-8z" fill="#9a6640"/><path d="M244 48l-8 12M250 49l-3 14M266 49l6 12M272 47l10 9" stroke="#6b4426" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+		'<path d="M274 36l6-12c2-3 6-3 8 0l4 8-6 4z" fill="#9a6640"/><path d="M281 23l-3-9m3 9 4-8m-6 1-5-2" stroke="#6b4426" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="286" cy="27" r="1" fill="#2a1d12"/><circle cx="292" cy="33" r="3" fill="#e0242f" class="nose"/></g>' +
+		'</svg>';
+	function santa(hero) {
+		var lane = div('xm-ride', '<div class="xm-santa"><div class="b">' + SLEIGH + '</div></div>'), hd = document.querySelector('.fika-header');
+		lane.setAttribute('aria-hidden', 'true');
+		function place() {
+			var top = 0;
+			if (hd) { var hr = hero.getBoundingClientRect(), r = hd.getBoundingClientRect(); top = Math.max(0, r.bottom - hr.top); }
+			lane.style.top = (top + (small ? 52 : 70)) + 'px';
+		}
+		hero.appendChild(lane);
+		place();
+		window.addEventListener('resize', place);
+		setTimeout(place, 600);
+	}
 	function bank() {
 		return div('xm-bank', '<svg viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">' +
 			'<path d="M0 34 C90 14 170 30 250 22 C340 12 420 34 520 26 C620 18 700 6 800 20 C890 32 980 14 1070 22 C1130 27 1170 18 1200 20 V60 H0 Z" fill="#e9eef3" opacity=".75"/>' +
@@ -201,6 +235,7 @@
 			if (eyes) { eyes.style.zIndex = 2; }
 			snow(h, { max: small ? 60 : 130, big: small ? 2.2 : 2.8 });
 			lights(h);
+			if (!h.querySelector('.xm-ride')) { santa(h); }
 			h.appendChild(bank());
 			var content = h.querySelector('.fika-content') || h.querySelector('.fsh-in');
 			var title = content && (content.querySelector('.fika-title') || content.querySelector('.fsh-title'));
