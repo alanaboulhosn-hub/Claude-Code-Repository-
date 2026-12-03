@@ -427,3 +427,8 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
 @keyframes xmTrail { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 @media (max-width: 760px) { .xm-ride { height: 74px; } .xm-santa { width: 180px; animation-duration: 22s; } }
 @media (prefers-reduced-motion: reduce) { .xm-ride { display: none; } }
+
+/* Santa hats on the googly-eyed skulls in the home photo */
+.xm-skhats { position: absolute; inset: 0; pointer-events: none; }
+.xm-skhats i { position: absolute; display: block; filter: drop-shadow(0 2px 2px rgba(60, 20, 10, .25)); }
+.xm-skhats svg { display: block; width: 100%; height: 100%; }

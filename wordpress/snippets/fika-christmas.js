@@ -149,6 +149,36 @@
 		});
 	});
 
+	/* the googly-eyed skulls in the home photo get Santa hats (they follow the eyes when the photo resizes) */
+	safe(function () {
+		var eyes = document.querySelector('.fika-hero .fika-eyes');
+		if (!eyes || eyes.querySelector('.xm-skhats')) { return; }
+		var box = document.createElement('div'); box.className = 'xm-skhats'; box.setAttribute('aria-hidden', 'true');
+		eyes.appendChild(box);
+		var tilt = [-16, 10, -6, 14, -12, 6, -18, 12, -4, 16, -10, 8];
+		function place() {
+			var e = [].slice.call(eyes.querySelectorAll('.fika-eye')), html = '', hd = document.querySelector('.fika-header');
+			var er = eyes.getBoundingClientRect(), minTop = hd ? hd.getBoundingClientRect().bottom - er.top + 6 : 0;
+			for (var i = 0; i + 1 < e.length; i += 2) {
+				var a = e[i], b = e[i + 1], ew = a.offsetWidth;
+				var ax = a.offsetLeft + ew / 2, ay = a.offsetTop + ew / 2, bx = b.offsetLeft + ew / 2, by = b.offsetTop + ew / 2;
+				var gap = Math.hypot(bx - ax, by - ay);
+				if (gap > ew * 4) { continue; }
+				var d = Math.max(ew * 1.5, gap), w = d * 1.75, h = w * 54 / 64;
+				var cx = (ax + bx) / 2, top = Math.min(ay, by) - ew / 2 - d * 0.18 - h * 0.86;
+				if (top < minTop - h * 0.5) { continue; }
+				var slope = Math.max(-14, Math.min(14, Math.atan2(by - ay, bx - ax) * 57.3));
+				var t = Math.max(-16, Math.min(16, tilt[(i / 2) % tilt.length] * 0.6 + slope)), flip = (i / 2) % 2 ? 1 : -1;
+				html += '<i style="left:' + (cx - w / 2).toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px;transform:rotate(' + t.toFixed(1) + 'deg) scaleX(' + flip + ')">' + HAT.replace('class="xm-hat"', '') + '</i>';
+			}
+			box.innerHTML = html;
+		}
+		place();
+		var pend = 0, mo = new MutationObserver(function () { if (!pend) { pend = requestAnimationFrame(function () { pend = 0; place(); }); } });
+		[].forEach.call(eyes.querySelectorAll('.fika-eye'), function (x) { mo.observe(x, { attributes: true, attributeFilter: ['style'] }); });
+		window.addEventListener('resize', place);
+		setTimeout(place, 800); setTimeout(place, 2500);
+	});
 	/* ---------- heroes: candlelight, fairy lights, snow, a snow bank, the greeting and the countdown ---------- */
 	function lights(hero) {
 		var box = div('xm-lights'), hd = document.querySelector('.fika-header');
