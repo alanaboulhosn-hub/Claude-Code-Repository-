@@ -16,7 +16,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', '6cfb337c56' );
+	define( 'FIKA_XM_VERSION', '7988f460be' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -417,7 +417,7 @@ body.fika-xm .fika-cart .fk-count { background: var(--xm-red) !important; color:
   body.fika-xm .fika-nav .fika-nav-links a:hover, body.fika-xm .fika-nav .fika-nav-links a.on { background: var(--xm-cream-2) !important; }
 }
 @media (min-width: 761px) { body.fika-xm .fika-nav .fika-nav-links { background: none !important; } }
-.xm-hat { position: absolute; left: -.16em; top: -.34em; width: .62em; height: .52em; pointer-events: none; transform: scaleX(-1) rotate(-14deg); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18)); }
+.xm-hat { position: absolute; left: -.12em; top: -.33em; width: .56em; height: .47em; pointer-events: none; transform: scaleX(-1) rotate(4deg); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18)); }
 
 /* ---------- heroes: the same photos in warm candlelight, fairy lights and a snow bank ---------- */
 body.fika-xm .fika-hero { position: relative; }

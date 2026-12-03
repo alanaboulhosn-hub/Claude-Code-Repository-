@@ -52,7 +52,7 @@ body.fika-xm .fika-cart .fk-count { background: var(--xm-red) !important; color:
   body.fika-xm .fika-nav .fika-nav-links a:hover, body.fika-xm .fika-nav .fika-nav-links a.on { background: var(--xm-cream-2) !important; }
 }
 @media (min-width: 761px) { body.fika-xm .fika-nav .fika-nav-links { background: none !important; } }
-.xm-hat { position: absolute; left: -.16em; top: -.34em; width: .62em; height: .52em; pointer-events: none; transform: scaleX(-1) rotate(-14deg); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18)); }
+.xm-hat { position: absolute; left: -.12em; top: -.33em; width: .56em; height: .47em; pointer-events: none; transform: scaleX(-1) rotate(4deg); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18)); }
 
 /* ---------- heroes: the same photos in warm candlelight, fairy lights and a snow bank ---------- */
 body.fika-xm .fika-hero { position: relative; }
