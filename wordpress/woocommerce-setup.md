@@ -3214,3 +3214,9 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   Google Drive folder "Swedish Mums – Invoices" (Drive of the connected account): register spreadsheet (with order status
   and an empty date column), INV-0001..0010 as single PDFs, and 11 ZIPs of 72 / 81 invoices (connector limit ~7.5 MB per
   file). Customer data and the invoices stay out of git.
+
+## Christmas look installed switched off (3 Dec 2026)
+- Snippet 346 "Fika: Christmas look (switched off; preview link only)", source wordpress/snippets/fika-christmas.php
+  (built by build-christmas.py from fika-christmas.css/.js + christmas_recolour.py). Active, but option fika_xm_on is
+  unset, so customers see nothing. Private preview: https://swedishfikalb.com/?fika_xm_preview=7c2e94b1d8
+- Switch on/off: "Christmas look" in the WP admin top bar (clears LiteSpeed cache). Site check OK 48/48 after install.
