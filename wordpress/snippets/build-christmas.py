@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds fika-christmas.php (the Code Snippets snippet) from fika-christmas.css and fika-christmas.js."""
+"""Builds fika-christmas.php (the Code Snippets snippet) from fika-christmas.css, fika-christmas.js and
+fika-christmas-emails.php (with the pictures in wordpress/email-assets/christmas)."""
 import base64, hashlib, pathlib
 d = pathlib.Path(__file__).parent
 import christmas_recolour  # the pop-ups' and members' parts in Christmas colours (fika-christmas-extras.css)
@@ -12,7 +13,22 @@ assert '{{' not in css
 js = (d / 'fika-christmas.js').read_text().strip()
 for t, tag in ((css, 'FIKA_XM_CSS'), (js, 'FIKA_XM_JS')):
     assert tag not in t and '</script' not in t and '</style' not in t
-ver = hashlib.sha1((css + js).encode()).hexdigest()[:10]
+# the Christmas emails (fika-christmas-emails.php) with their pictures (wordpress/email-assets/christmas), made
+# smaller (64-colour palettes, 192 for the logo) and carried inside the snippet as base64
+import io, json
+from PIL import Image
+imgs = {}
+for f in sorted((d.parent / 'email-assets' / 'christmas').glob('fika-email-xm-*.png')):
+    name = f.stem.replace('fika-email-xm-', '')
+    if name == 'logo-base':
+        continue
+    q = Image.open(f).convert('RGBA').quantize(colors=192 if name == 'logo' else 64, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+    buf = io.BytesIO(); q.save(buf, 'PNG', optimize=True)
+    imgs[name] = base64.b64encode(buf.getvalue()).decode()
+mail = (d / 'fika-christmas-emails.php').read_text().replace('<?php', '', 1).strip()
+mail = mail.replace('%IMGS%', json.dumps(imgs, sort_keys=True))
+assert 'FIKA_XM_IMGS' not in json.dumps(imgs)
+ver = hashlib.sha1((css + js + mail).encode()).hexdigest()[:10]
 php = r"""<?php
 /**
  * Fika: Christmas look. A warm, cosy Swedish Christmas over the normal site: cream paper, pine green, cranberry and
@@ -26,7 +42,10 @@ php = r"""<?php
  * - The page cache (LiteSpeed) is cleared at each click, so no visitor gets a stale look.
  * - Private preview while it is off: any shop page with ?fika_xm_preview=<FIKA_XM_PREVIEW_KEY> shows the look to
  *   whoever opens that link (no login needed), nobody else; links on the page keep the key, a small note says so.
- * - Built from wordpress/snippets/fika-christmas.css and fika-christmas.js by build-christmas.py (edit those, rebuild).
+ * - Emails to customers get a Christmas look too, but only while it is on for everyone (not with the preview link):
+ *   colours, red logo with the Santa hat, pine footer, "God Jul!", a 🎄 in some subjects (see the end of this file).
+ * - Built from wordpress/snippets/fika-christmas.css, fika-christmas.js and fika-christmas-emails.php by
+ *   build-christmas.py (edit those, rebuild).
  * Installed with the Code Snippets plugin. Source: wordpress/snippets/fika-christmas.php
  */
 
@@ -132,6 +151,6 @@ FIKA_XM_JS
 	. "\n</script>\n";
 }, 98 );
 """
-php = php.replace('%VER%', ver).replace('%CSS%', css).replace('%JS%', js)
+php = php.replace('%VER%', ver).replace('%CSS%', css).replace('%JS%', js) + '\n' + mail + '\n'
 (d / 'fika-christmas.php').write_text(php)
 print('fika-christmas.php', ver, len(php), 'bytes')

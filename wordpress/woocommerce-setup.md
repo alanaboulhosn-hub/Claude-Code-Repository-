@@ -3235,3 +3235,22 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   reset password, bag reminder, win-back 1 and 2; to the shop: new order, cancelled, failed, payment method enabled,
   guard alerts (plain text). Off: WooCommerce completed, on-hold, refunded, customer cancelled/failed, new account,
   verify email, POS.
+- Owner (3 Dec): a Christmas version of every customer email, built into the Christmas snippet (346), active only
+  when the look is switched on ("UNTIL THEN DONT TOUCH ANYTHING WITHIN THE EXISTING WEBSITE"). New source
+  wordpress/snippets/fika-christmas-emails.php, appended by build-christmas.py (version 98fd3c6a61, live = git):
+  - Only while option fika_xm_on is set (the preview link does not count) and only for customer emails (WooCommerce
+    customer emails and the shop's own: Email 0, win-back 1/2, bag reminder, Fika Club confirm and code); the shop's
+    own emails (new order, cancelled, failed, payment method) are untouched. Hooks: woocommerce_email_styles (notes
+    whether the email is for a customer), woocommerce_mail_content (colours, pictures, "God Jul!" line above the
+    footer), woocommerce_mail_callback_params (🎄 in the subject of the order confirmation, Email 0, bag reminder
+    "…waiting under the tree 🎄", win-back 1 and 2).
+  - Pictures (red logo with the Santa hat, pine footer, red headings and reward labels; same sizes as the normal
+    ones) from wordpress/email-assets/christmas (make-xm-images.py, hat-logo.js), carried in the snippet as base64
+    and written to uploads/fika-xm-email/ the first time a Christmas email needs one. Uploading them to the media
+    library now was refused (no changes to the site before Christmas goes on), so nothing is written while it is off.
+  - Checked: with the look off the live preview routes still give the normal emails (blue, no "God Jul", no
+    Christmas pictures); locally, the built code changes all 10 customer emails with it on, none of the 4 shop emails,
+    and nothing with it off. Site check OK 48/48.
+  - Preview: "Fika Win-back Email" artifact, version 50 (Christmas / as today, phone / computer). Email 0 there is
+    shown in the order email's wrapper (its capture had no inlined styles).
+  - Not recoloured (pictures): sweets photos, the $5 voucher, the Fika Club lane and the inbox picture.
