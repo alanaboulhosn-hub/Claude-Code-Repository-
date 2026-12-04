@@ -3254,3 +3254,10 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   - Preview: "Fika Win-back Email" artifact, version 50 (Christmas / as today, phone / computer). Email 0 there is
     shown in the order email's wrapper (its capture had no inlined styles).
   - Not recoloured (pictures): sweets photos, the $5 voucher, the Fika Club lane and the inbox picture.
+
+## 4 Dec 2026: one "Seasonal looks" drop-down in the admin top bar (live)
+- Owner: the three top-bar switches (Halloween look, Christmas look, Black Friday deal) in one drop-down. New snippet
+  348 "Fika: Seasonal looks drop-down (admin top bar)" (wordpress/snippets/fika-seasons-menu.php): at admin_bar_menu
+  priority 200 it moves the nodes fika-hw, fika-xm and fika-bf under a new menu "✨ Seasonal looks: all off" (or
+  "Christmas ON" etc.). The switches stay in their own snippets, unchanged; staff only, nothing for customers.
+  Tested locally with a stub admin bar; site check OK (Code Snippets had updated itself to 4.1.1, recorded).
