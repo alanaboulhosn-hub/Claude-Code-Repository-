@@ -35,6 +35,13 @@
  *   carries the id, so clicks and orders show per email in WooCommerce > Email results.
  * - Ordering again starts the cycle over. Every email has an unsubscribe link, and unsubscribed addresses never get
  *   these emails again. Shop staff accounts and test addresses (@example.com/.org/.net) are left out.
+ * - One-click unsubscribe (owner, 5 Dec 2026): emails 0, 1 and 2 carry the List-Unsubscribe and List-Unsubscribe-Post
+ *   headers (Gmail / Yahoo / Apple show an "Unsubscribe" button next to the sender). The button POSTs to the same
+ *   unsubscribe link, which unsubscribes at once; opening the link in a browser still only asks first.
+ * - Bounced addresses (owner, 5 Dec 2026): addresses whose mail bounced for good (no such mailbox, refused) are on
+ *   the option fika_email_bounced and get no win-back, thank-you or bag-reminder email (order emails still go).
+ *   Shop managers: GET /wp-json/fika/v1/email-bounced lists them; POST {"emails":[{"email","code","why"}]} adds;
+ *   DELETE ?email=... removes one (for a test address it also clears its unsubscribe and "no more reminders" entries).
  * - Sends in small batches (10 emails, a few seconds apart, one batch an hour, 10:00-20:00 Beirut, at most 50 in any
  *   24 hours, within the hello@ mailbox's limit of about 100), so a big list goes out over a few days.
  * - Mode: "Test" sends only to the addresses listed in WP Admin; "Live" sends to everyone due; "Off" sends nothing.
@@ -164,8 +171,24 @@ if ( ! function_exists( 'fika_wb_settings' ) ) {
 		update_option( 'fika_wb_owe_got_v', 1, false );
 	}
 	function fika_wb_stopped( $email ) {
+		if ( fika_wb_bounced( $email ) ) {
+			return true;
+		}
 		$stop = get_option( 'fika_marketing_stop', array() );
 		return is_array( $stop ) ? in_array( md5( strtolower( $email ) ), $stop, true ) : false;
+	}
+	// mail to this address bounced for good (option fika_email_bounced: email => [ time, code, why ])
+	function fika_wb_bounced( $email ) {
+		$b = get_option( 'fika_email_bounced', array() );
+		return is_array( $b ) && isset( $b[ strtolower( trim( (string) $email ) ) ] );
+	}
+	// the mail headers of a marketing email: HTML, plus one-click unsubscribe (RFC 8058) to the given link
+	function fika_wb_list_headers( $unsub_url ) {
+		$h = "Content-Type: text/html\r\n";
+		if ( $unsub_url ) {
+			$h .= 'List-Unsubscribe: <' . esc_url_raw( $unsub_url ) . ">\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n";
+		}
+		return $h;
 	}
 	// the name to greet: the first word only, with a capital letter ("galia" -> "Galia", "SARA" -> "Sara",
 	// "Henriette rawady" -> "Henriette", "jean-paul" -> "Jean-Paul"); '' if nothing usable is left
@@ -851,7 +874,7 @@ if ( ! function_exists( 'fika_wb_settings' ) ) {
 			};
 		};
 		add_action( 'phpmailer_init', $short, 999 );
-		$ok = WC()->mailer()->send( $email, $subject, $html );
+		$ok = WC()->mailer()->send( $email, $subject, $html, fika_wb_list_headers( fika_wb_unsub_link( $email ) ) );
 		remove_action( 'phpmailer_init', $short, 999 );
 		fika_wb_trace( '', $ok ? 'done: sent' : 'done: mail error' );
 		return $ok ? ( isset( $code ) ? $code : true ) : false;
@@ -1597,6 +1620,57 @@ if ( ! function_exists( 'fika_wb_admin' ) ) {
 	}
 }
 
+// ---------- shop managers: bounced addresses (no marketing email to them) ----------
+add_action( 'rest_api_init', function () {
+	$can = function () { return current_user_can( 'manage_woocommerce' ); };
+	register_rest_route( 'fika/v1', '/email-bounced', array(
+		array( 'methods' => 'GET', 'permission_callback' => $can, 'callback' => function () {
+			$b = get_option( 'fika_email_bounced', array() );
+			return is_array( $b ) ? $b : array();
+		} ),
+		array( 'methods' => 'POST', 'permission_callback' => $can, 'callback' => function ( $req ) {
+			$b = get_option( 'fika_email_bounced', array() );
+			$b = is_array( $b ) ? $b : array();
+			$n = 0;
+			foreach ( (array) $req->get_param( 'emails' ) as $row ) {
+				$e = strtolower( sanitize_email( is_array( $row ) && isset( $row['email'] ) ? $row['email'] : '' ) );
+				if ( ! $e ) {
+					continue;
+				}
+				if ( ! isset( $b[ $e ] ) ) {
+					$n++;
+				}
+				$b[ $e ] = array(
+					't'    => isset( $row['t'] ) ? (int) $row['t'] : time(),
+					'code' => substr( sanitize_text_field( isset( $row['code'] ) ? $row['code'] : '' ), 0, 20 ),
+					'why'  => substr( sanitize_text_field( isset( $row['why'] ) ? $row['why'] : '' ), 0, 160 ),
+				);
+			}
+			update_option( 'fika_email_bounced', $b, false );
+			return array( 'added' => $n, 'total' => count( $b ) );
+		} ),
+		array( 'methods' => 'DELETE', 'permission_callback' => $can, 'callback' => function ( $req ) {
+			$e = strtolower( sanitize_email( (string) $req->get_param( 'email' ) ) );
+			$b = get_option( 'fika_email_bounced', array() );
+			$b = is_array( $b ) ? $b : array();
+			unset( $b[ $e ] );
+			update_option( 'fika_email_bounced', $b, false );
+			$cleared = false;
+			// a test address: also take it off the unsubscribe and "no more reminders" lists (left by tests)
+			if ( $e && preg_match( '/@example\.(com|org|net)$/i', $e ) ) {
+				foreach ( array( 'fika_marketing_stop', 'fika_bag_stop' ) as $opt ) {
+					$stop = get_option( $opt, array() );
+					if ( is_array( $stop ) && in_array( md5( $e ), $stop, true ) ) {
+						update_option( $opt, array_values( array_diff( $stop, array( md5( $e ) ) ) ), false );
+						$cleared = true;
+					}
+				}
+			}
+			return array( 'total' => count( $b ), 'test_cleared' => $cleared );
+		} ),
+	) );
+} );
+
 // ---------- shop managers: preview without sending ----------
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'fika/v1', '/winback-preview', array( 'methods' => 'GET', 'permission_callback' => function () { return current_user_can( 'manage_woocommerce' ); }, 'callback' => function ( $req ) {
@@ -1906,7 +1980,7 @@ if ( ! function_exists( 'fika_fu_settings' ) ) {
 			$order->update_meta_data( '_fika_fu_send', $sid );
 			$order->save();
 		}
-		$ok = WC()->mailer()->send( $email, $subject, $html );
+		$ok = WC()->mailer()->send( $email, $subject, $html, fika_wb_list_headers( fika_wb_unsub_link( $email ) ) );
 		fika_fu_log( $email, ( $ok ? 'Sent' : 'Not sent (mail error), not retried' ) . ' (order #' . $order->get_order_number() . ')' );
 		return $ok;
 	}

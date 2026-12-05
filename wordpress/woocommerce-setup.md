@@ -3261,3 +3261,25 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   priority 200 it moves the nodes fika-hw, fika-xm and fika-bf under a new menu "✨ Seasonal looks: all off" (or
   "Christmas ON" etc.). The switches stay in their own snippets, unchanged; staff only, nothing for customers.
   Tested locally with a stub admin bar; site check OK (Code Snippets had updated itself to 4.1.1, recorded).
+
+## Email deliverability: one-click unsubscribe and bounced addresses (5 Dec 2026)
+
+- Why: the owner felt the emails were "not opened at all". Click rates say otherwise (win-back 2 7.4%, bag reminder
+  5.9%, win-back 1 3.8%, Email 0 1.1%); the shop's own Gmail files Fika emails in the Inbox (Primary / Updates, marked
+  Important), not spam. Two real problems: no List-Unsubscribe header (Gmail / Yahoo bulk-sender requirement, so
+  people press "Report spam" instead), and 82 bounces since 12 Oct to 31 addresses the shop kept mailing.
+- One-click unsubscribe: win-back emails 1 and 2 and Email 0 (snippet 35) and the bag reminder (snippet 25) now send
+  `List-Unsubscribe: <link>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. The links are the emails' own
+  unsubscribe / "No more reminders" links. Tested live with sara@example.com: a GET (browser, link scanner) only shows
+  the "Unsubscribe from Fika emails?" question; the one-click POST unsubscribes. Test entry removed afterwards (a
+  "sara@example.com Unsubscribed" line stays in the win-back activity log).
+- Bounced addresses: option `fika_email_bounced` (email => t, code, why). fika_wb_stopped() and fika_bag_stopped()
+  skip them, so no win-back, Email 0 or bag reminder goes to them; order emails still go. Shop managers:
+  GET / POST {"emails":[{email,code,why}]} / DELETE ?email= on /wp-json/fika/v1/email-bounced (DELETE of an
+  @example address also clears it from fika_marketing_stop and fika_bag_stop, for tests).
+- Loaded 5 Dec: 28 addresses from the bounce notices in the hello@ inbox (read only, nothing moved or deleted):
+  every permanent failure (no such user, mailbox disabled / unavailable, refused, typo domains gmail.con / icloud.con
+  / hot.com), plus "mailbox full" addresses that bounced 2+ times. Three "mailbox full" addresses that bounced once are
+  not blocked. The list itself (customer addresses) is not in git.
+- Not automatic yet: new bounces are not read by the shop (it has no access to the mailbox). Add them with the POST
+  above after reading new "Undelivered Mail Returned to Sender" notices.
