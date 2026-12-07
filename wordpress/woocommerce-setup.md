@@ -3283,3 +3283,15 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   not blocked. The list itself (customer addresses) is not in git.
 - Not automatic yet: new bounces are not read by the shop (it has no access to the mailbox). Add them with the POST
   above after reading new "Undelivered Mail Returned to Sender" notices.
+
+## 7 Dec 2026: Christmas game "The Fika bag hunt" (preview only, not on the site)
+- Owner's idea: a game for customers who create an account. 4 × 4 board (16 cards, 3 Fika bags, 13 Christmas
+  pictures), 3 tries of 3 cards; all three Fika bags in one try wins a Christmas mystery treat packed with the next
+  order (no code, no discount). Bags stay put between tries (memory helps): about 1 in 21 wins (simulated).
+- Three of a kind that is not a bag: its own animation and line (trees twinkle, gingerbread men dance, candy canes
+  spin, presents pop, stars shine, baubles swing, mittens wave with snow, candles flicker); no prize.
+- Bags drawn as the shop's pink paper bag with "Fika" in NF Le Petit Cochon (font embedded from the live site).
+- Playable preview: wordpress/snippets/fika-christmas-game-preview.html, artifact
+  https://claude.ai/artifact/2hudHmFG1yFhXqrP7SyeYE (preview controls: board size, always win, three of a kind).
+- Not built into the shop yet. To do when the owner comes back: put it in the Christmas snippet (346, only while the
+  look is on), board dealt by the server, one game per account, win saved on the account and shown on the order.
