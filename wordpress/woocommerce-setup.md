@@ -3316,3 +3316,8 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   rewrites the last 30 days. Menu "Fika Books": refresh last 30 days / all. Tested offline (wordpress/google-sheet/
   test/books). Delivery fees are not income (the courier keeps them).
 - Not live until the owner pastes the script; Claude cannot edit the FIKA sheet (Drive connector: canEdit false).
+- Monthly CFO report (owner, 7 Dec 2026): scheduled task "Fika monthly CFO report" (trig_01YM5YEM3An1PhMRHh4tq19b),
+  1st of each month 11:13 Beirut, fresh session, push notification. Read-only: website money from /fika/v1/books and
+  wc/v3 orders, books from the FIKA sheet (Drive export as xlsx), report saved to wordpress/reports/cfo/YYYY-MM.md.
+  Created without connectors (not passable from this session): Google Drive must be added to the task in the
+  claude.ai scheduled tasks page, otherwise the report covers website money only and says so.
