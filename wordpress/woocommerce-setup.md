@@ -3295,3 +3295,24 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   https://claude.ai/artifact/2hudHmFG1yFhXqrP7SyeYE (preview controls: board size, always win, three of a kind).
 - Not built into the shop yet. To do when the owner comes back: put it in the Christmas snippet (346, only while the
   look is on), board dealt by the server, one game per account, win saved on the account and shown on the order.
+
+## 7 Dec 2026: Fika Books (the money tabs in the FIKA sheet)
+
+- Owner asked for a "CFO": every expense and all revenue in one place. Chose the FIKA Google Sheet; past expenses
+  the owner tells Claude (no records elsewhere).
+- Shop side: snippet 349 "Fika: shop money for the FIKA sheet" (wordpress/snippets/fika-books.php), active, in
+  _active_snippets. GET /wp-json/fika/v1/books?from=&to= (header X-Fika-Key, option fika_books_key; admins read it
+  at /fika/v1/books-key; never commit it): per Beirut day orders, sweets at full price, discounts, sweets sold
+  (total - delivery - refunds), delivery fees, kg, delivered / still with the courier / cancelled-refused-undelivered.
+  Live check 7 Dec: 104 days, $17,224.71, 667.05 kg = the offline run on the orders API, no key = 401.
+  Site check after install: OK (47 pass, 0 fail, 1 warn).
+- Sheet side: wordpress/google-sheet/fika-books.gs (owner pastes it as Books.gs; steps in BOOKS.md). booksSetup makes
+  Money Out (Paid / Due, 12 cost categories + Owner took out / Loan repaid, dropdowns; batch 3 arrival payments
+  pre-filled as Due: $432 BUBS, $300 documents, $2,750 transport), Money In (Received / Expected; Owner put in and
+  Loan received are not income), Shop Sales (from 1 Aug 2026), Money Summary (formulas: headline this / last month /
+  since start; month table Aug 2026 - Dec 2027; profit = income - kg sold x landing cost (B3, default $16) - running
+  costs, i.e. costs other than Stock: candy and Stock: shipping & customs; cash result = income - costs paid; where
+  the money goes; due / expected / still with the courier; Due list). Nightly trigger booksNightly ~01:00 Beirut
+  rewrites the last 30 days. Menu "Fika Books": refresh last 30 days / all. Tested offline (wordpress/google-sheet/
+  test/books). Delivery fees are not income (the courier keeps them).
+- Not live until the owner pastes the script; Claude cannot edit the FIKA sheet (Drive connector: canEdit false).
