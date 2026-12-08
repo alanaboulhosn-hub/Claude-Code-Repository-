@@ -3337,3 +3337,18 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   won above kg; SWIM3-MGZND6 at 2.9 kg = 3 kg less the 100 g it paid, like SWIM3-28BXGY; SWIM3-82UQ5D known). Member
   test (user 360, @example.com, made through wp/v2 so no email): unconfirmed login refused with the confirm-email
   message; confirmed login lands on home with the rewards lane; deleted after.
+
+## 8 Dec 2026: customer avatar and cold-to-loyal marketing plan (owner asked)
+- Page (private to the owner): https://claude.ai/artifact/E71dKY2TxnVPw6oXwGLKiE "Fika Customer Avatar". Built from
+  the shop's orders 16 Aug to 8 Dec 2026 (paid or on the way; TEST ORDERs left out; source and device from 9 Oct, when
+  the new shop went live) plus research on Lebanon's market. Totals only, no customer named.
+- Holds: the "Customer facts" label, what to act on first (stock-outs of the best sellers, spike-and-fade new
+  customers, Fika Club accounts and repeat orders, the day-30 return window, gifting), weekly orders chart, the avatar
+  ("the sour sharer"), six more customer types, the stranger-to-fan journey, two always-on Meta campaigns with a
+  "what can you pay for a new customer" calculator, five content pillars and a weekly rhythm, the retention ladder
+  (live pieces and ideas), the 2027 calendar, competitors, a 30-day checklist and the Monday numbers.
+- Not in git on purpose: this repo is public and the page carries sales, profit and cost figures. Customer-level data
+  used for it stayed in the session scratchpad. Age and gender are not recorded at checkout: the page treats 18 to 30
+  as likely until the owner's Instagram Insights confirm it.
+- Ideas on the page (day-21 note, restock email, "tell me when it's back", "give a friend a taste" card) are not built;
+  each needs the owner's go-ahead, and any new email is shown in full first.
