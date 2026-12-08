@@ -3321,3 +3321,19 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   wc/v3 orders, books from the FIKA sheet (Drive export as xlsx), report saved to wordpress/reports/cfo/YYYY-MM.md.
   Created without connectors (not passable from this session): Google Drive must be added to the task in the
   claude.ai scheduled tasks page, otherwise the report covers website money only and says so.
+
+## RT export of 8 Dec applied (owner) + full check
+- 785 parcels, 727 matched by tracking. Dry run (rt8 plan.py, scratch) then fika_rtd_apply through temporary route 350
+  (deleted); snippet 94 live = git; each order re-checked against the dry run before it changed; all 21 re-read after:
+  match. Note "from the RT export of 8 Dec" (RT time 8 Dec 12:03 Beirut). No emails.
+- 10 Completed (Delivered): #1809, #1813, #1815-#1820, #1822, #1824. 1 Failed: #1811 (RT: Cancel). RT step only:
+  #1754 (failed; now Return received by merchant), picked up by driver #1821, #1823; at RT warehouse #1825, #1826;
+  pickup assigned #1827-#1830; parcel created #1831. #1545 / #1757 unchanged. #1777 still not in RT.
+- RT cash: #1823 RT $0.00 vs order $39.60 (owner to fix in RT). After: 750 completed, 16 processing, 33 failed,
+  15 cancelled. Still at pickup since November: #1725, #1743, #1770, #1788, #1789, #1810.
+- Full check (owner): site-check OK 47 pass (WooCommerce 11.3.0 -> 11.3.1 recorded); every page + My account, lost
+  password, cart, Christmas preview on phone and computer: 200, no script errors, no sideways scroll; loyalty audit
+  (254 accounts, 206 confirmed, 150 with delivered kg): stored totals match, codes locked; only expected items (33 tastes
+  won above kg; SWIM3-MGZND6 at 2.9 kg = 3 kg less the 100 g it paid, like SWIM3-28BXGY; SWIM3-82UQ5D known). Member
+  test (user 360, @example.com, made through wp/v2 so no email): unconfirmed login refused with the confirm-email
+  message; confirmed login lands on home with the rewards lane; deleted after.
