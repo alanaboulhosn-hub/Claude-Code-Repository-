@@ -81,11 +81,29 @@ Paths are relative to the plan file. Times are seconds in the source clip.
   speech. Words outside the kept parts are dropped and the rest move to the new timeline by themselves.
   `y` 0.64 keeps captions below faces and above Instagram's buttons; move them (0.55-0.72) when they cover
   something. Leave out `captions` for a video without speech.
-- `texts`: times are on the finished video. Bebas Neue by default (`"font": "outfit"` for Outfit ExtraBold).
-  Long lines shrink to fit. Keep text out of the top 250 px and bottom 350 px (Instagram's own buttons cover them).
+- `texts`: times are on the finished video. Bebas Neue by default (`"font": "outfit"` for Outfit ExtraBold,
+  `"outfit-regular"`, or a font file path to match a reference, e.g. `/usr/share/fonts/opentype/inter/Inter-SemiBold.otf`,
+  close to Instagram's own "Classic" text). `"shadow": 2` adds a small drop shadow (like Instagram's text) so a light
+  colour still reads on a light wall. Long lines shrink to fit. Keep text out of the top 250 px and bottom 350 px
+  (Instagram's own buttons cover them).
 - `logo.where`: `none`, `corner` (whole video), `start-end`, `start` or `end`; `corner`: top-left, top-right,
   bottom-left, bottom-right, top-center; `color`: white or blue; `width` in px (about 170).
 - `audio.music.duck` (default true) lowers the music under speech. `original_volume` 0 removes the original sound.
+  `audio.cut_fade` (default 0.01 s) is a tiny sound fade at every cut so hard cuts don't click.
+- Each clip lasts exactly `end - start` (at 30 fps): for frame-exact cuts give start/end in steps of 1/30 s.
+
+## Copying a trend (the owner sends a reference video)
+
+When the owner sends a video to copy ("the same type of video, with my candy"), the reference's pace wins over the
+calm style above. First measure it: `look` the reference (or `ffmpeg ... select='gt(scene,0.15)',showinfo`) for the cut
+times, then take frames either side of each cut to see what each shot does (where the action is, how long it holds).
+Then find the matching moments in the owner's clips with frame sheets every 0.1 s, and give every shot the reference's
+length to the frame. Enter each shot mid-action and skip at least half a second between shots of the same take (less
+looks like a stutter); keep the framing steady across cuts; end on a shot that matches the first frame when the
+reference loops. Text in the reference's style (font, colour, place). Check the cut frames of the render (the frame
+before and after each cut and the loop join) against the reference, and send a copy without text too, so the owner
+can add Instagram's own text and the trending sound in the app.
+First trend copy (9 Dec 2026): the "peeling my favourite fruit" foil reel, 7 cuts in 9.8 s, from the owner's foil-peel clip.
 
 ## When the speech model is missing
 

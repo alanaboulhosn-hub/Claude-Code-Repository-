@@ -164,6 +164,7 @@ def render(plan_path):
     os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
     tmp = tempfile.mkdtemp()
     clips = plan['clips']
+    cut_fade = float(plan.get('audio', {}).get('cut_fade', 0.01))  # a tiny sound fade at each hard cut, so cuts don't click
     # 1) each clip: cut, speed, frame for 9:16 (crop centre or at "x" 0..1, or blurred fill), constant 30 fps
     parts, timeline, t_out = [], [], 0.0
     for i, c in enumerate(clips):
@@ -190,18 +191,21 @@ def render(plan_path):
             af = f'atempo={sp},aresample=48000,aformat=channel_layouts=stereo'
         else:
             af = None
+        if af and cut_fade > 0:
+            af += f',afade=t=in:st=0:d={cut_fade},afade=t=out:st={max(0, dur - cut_fade):.3f}:d={cut_fade}'
         if af:
             cmd += ['-filter_complex', f'[0:v]{vf}[v];[0:a]{af}[a]', '-map', '[v]', '-map', '[a]']
         else:
             cmd += ['-f', 'lavfi', '-t', str(dur), '-i', 'anullsrc=r=48000:cl=stereo',
                     '-filter_complex', f'[0:v]{vf}[v]', '-map', '[v]', '-map', '1:a']
-        p = os.path.join(tmp, f'part{i:02d}.mp4')
-        cmd += ['-t', str(dur), '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', p]
+        # parts keep their sound as PCM: AAC padding would push every later cut a frame late when they are joined
+        p = os.path.join(tmp, f'part{i:02d}.mov')
+        cmd += ['-t', str(dur), '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-c:a', 'pcm_s16le', p]
         run(cmd)
         parts.append(p); timeline.append({'src': c['src'], 'in': a, 'out': b, 'speed': sp, 'at': t_out}); t_out += dur
     # 2) join
     lst = os.path.join(tmp, 'list.txt'); open(lst, 'w').write(''.join(f"file '{p}'\n" for p in parts))
-    joined = os.path.join(tmp, 'joined.mp4')
+    joined = os.path.join(tmp, 'joined.mov')
     run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', joined])
     total = t_out
     # 3) captions: words from the transcript of each source, moved onto the new timeline
@@ -227,11 +231,20 @@ def render(plan_path):
         assf = os.path.join(tmp, 'caps.ass'); n = captions_ass(words, assf, cap)
         vfx.append(f"subtitles='{esc(assf)}':fontsdir='{esc(FONTS)}'")
         print('captions:', n, 'lines')
-    # 4) text overlays (e.g. the offer) in Bebas Neue / Outfit, and the logo
+    # 4) text overlays (e.g. the offer) in Bebas Neue / Outfit (or a font file), and the logo
+    named = {'bebas': 'BebasNeue-Regular.ttf', 'outfit': 'Outfit-ExtraBold.ttf', 'outfit-regular': 'Outfit-Regular.ttf'}
     for t in plan.get('texts', []):
-        font = os.path.join(FONTS, 'BebasNeue-Regular.ttf' if t.get('font', 'bebas') == 'bebas' else 'Outfit-ExtraBold.ttf')
+        fn = t.get('font', 'bebas')
+        if fn in named:
+            font = os.path.join(FONTS, named[fn])
+        elif fn.lower().endswith(('.ttf', '.otf')):
+            font = P(fn)  # a font file, e.g. to match the look of a reference video
+        else:
+            font = os.path.join(FONTS, 'Outfit-ExtraBold.ttf')
         col = t.get('color', 'white'); y = t.get('y', 0.18)
         box = f":box=1:boxcolor={t['box']}:boxborderw=24" if t.get('box') else ''
+        if t.get('shadow'):  # a small drop shadow, like Instagram's own text
+            box += f":shadowx=0:shadowy={int(t['shadow'])}:shadowcolor={t.get('shadow_color', 'black@0.55')}"
         tf = os.path.join(tmp, f'text{len(vfx)}.txt')
         open(tf, 'w', encoding='utf-8').write(t['text'])  # read from a file: any character works, incl. % ' :
         from PIL import ImageFont
@@ -244,7 +257,7 @@ def render(plan_path):
     inputs = ['-i', joined]
     logo = plan.get('logo')
     fc = None
-    vchain = ','.join(vfx) if vfx else 'null'
+    vchain = ','.join(['setpts=PTS-STARTPTS'] + vfx)  # start at 0, so no frame is doubled at the start
     if logo and logo.get('where', 'none') != 'none':
         lf = os.path.join(ASSETS, 'fika-wordmark-white.png' if logo.get('color', 'white') == 'white' else 'fika-wordmark-blue.png')
         inputs += ['-i', lf]
@@ -270,14 +283,14 @@ def render(plan_path):
         inputs += ['-stream_loop', '-1', '-i', P(music['file'])]
         mv = music.get('volume', 0.25); ms = music.get('start', 0)
         fade = music.get('fade_out', 2.0)
-        fc += (f";[0:a]volume={orig_vol}[o];[{ai}:a]atrim=start={ms},asetpts=PTS-STARTPTS,volume={mv},"
+        fc += (f";[0:a]asetpts=PTS-STARTPTS,volume={orig_vol}[o];[{ai}:a]atrim=start={ms},asetpts=PTS-STARTPTS,volume={mv},"
                f"afade=t=out:st={max(0, total - fade)}:d={fade}[m0]")
         if music.get('duck', True) and orig_vol > 0:
             fc += ";[o]asplit[o1][o2];[m0][o2]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[m];[o1][m]amix=inputs=2:duration=first:normalize=0[am]"
         else:
             fc += ";[o][m0]amix=inputs=2:duration=first:normalize=0[am]"
     else:
-        fc += f";[0:a]volume={orig_vol}[am]"
+        fc += f";[0:a]asetpts=PTS-STARTPTS,volume={orig_vol}[am]"
     fc += f";[am]loudnorm=I={au.get('lufs', -14)}:TP=-1.5:LRA=11[a]"
     run(['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', fc, '-map', '[v]', '-map', '[a]', '-t', f'{total:.3f}',
          '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-r', '30',
