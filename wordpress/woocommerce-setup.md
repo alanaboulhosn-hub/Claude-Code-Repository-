@@ -3352,3 +3352,34 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   as likely until the owner's Instagram Insights confirm it.
 - Ideas on the page (day-21 note, restock email, "tell me when it's back", "give a friend a taste" card) are not built;
   each needs the owner's go-ahead, and any new email is shown in full first.
+
+## 14 Dec 2026: Fika money, the shop's money book (owner asked)
+- Page (private to the owner): https://claude.ai/artifact/KTuHTKKZ93UvYQ2mbzpa9r "Fika money". The owner could not keep
+  track of the cash; the sheet side of Fika Books (fika-books.gs, BOOKS.md) was never installed, and the FIKA sheet's
+  "Cash Flow" tab is an empty template. This page replaces both, made for logging on a phone.
+- How it works: places where the money sits (Cash box, Bank account, RT (courier), Own pocket; more in Settings), each
+  counted every Sunday. The latest count is the anchor and everything logged after it moves the balance; a count
+  that differs shows as short or over. Money in, Money out (paid now, or a bill "to pay later"), Move between
+  places, Count. RT between counts = the last count from RT's app + sweets delivered since (from the shop; RT keeps
+  the delivery fee) - what RT paid. Own pocket = what Fika owes an owner who paid a cost themselves. Free to spend =
+  counted money - bills to pay - owed to owners - the next batch (kilograms sold since the last candy order was
+  logged x the landed cost per kilogram, a setting). A month view: website sales (delivered), other income, costs
+  by category, estimated profit. Every entry can be edited, deleted or undone; each shows who logged it.
+- Database (the page's own; Claude reads and writes it with ArtifactData): `pots/{id}` {name, kind: cash | bank |
+  wallet | courier | person | owner, order, archived}; `entries/{id}` {kind: in | out | move | count, amount (USD),
+  cur, orig (LBP), status: done | due | expected, pot or from + to, cat, party, what, note, at (local
+  YYYY-MM-DDTHH:MM:SS), due, created, by and settled_by (user ids), shop_delivered (RT counts), source: app |
+  claude}; `meta/settings` {start, landing_cost, lbp_rate}; `meta/shop` {synced_at, first_day, delivered_total,
+  open_total, open_orders, lost_total, cols, days: rows of [date, orders, sweets, delivered_sweets, open_sweets,
+  lost_sweets, kg, delivery]}. Categories are the ones in fika-books.gs.
+- Website numbers: GET /wp-json/fika/v1/books (snippet 349) from 2026-08-01 to today with the key from
+  /fika/v1/books-key (never printed or committed), rebuilt into `meta/shop` and written with its last version. The
+  page asks for an update when they are more than 2 days old.
+- Loaded 14 Dec: the four places, settings (the book starts 14 Dec), website numbers to 13 Dec, and the three
+  batch 3 bills the owner listed on 7 Dec as "to pay" (ERT extra BUBS, documents, transport). Opening counts come
+  from the owner.
+- Not in git on purpose: the page shows sales, profit and cost figures, and this repo is public. Checked before
+  publishing with a stand-in database at phone and laptop width, light and dark: logging, undo, counts, paying a
+  bill, LBP amounts, filters and search; no script errors.
+- The "Fika monthly CFO report" scheduled task still reads money tabs in the FIKA sheet that do not exist; pointing
+  it at this page waits for the owner.
