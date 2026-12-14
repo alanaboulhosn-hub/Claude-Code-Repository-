@@ -3383,3 +3383,19 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   bill, LBP amounts, filters and search; no script errors.
 - The "Fika monthly CFO report" scheduled task still reads money tabs in the FIKA sheet that do not exist; pointing
   it at this page waits for the owner.
+
+## RT export of 14 Dec applied (owner)
+- 794 parcels, 736 matched by tracking. Dry run (rt8 plan.py, scratch) then fika_rtd_apply through temporary route
+  351 (deleted; route answers 404 after); snippet 94 live = git; each order re-checked against the dry run before it
+  changed; all 19 re-read after: match. Note "from the RT export of 14 Dec" (RT time 14 Dec 17:57 Beirut). No emails.
+- 11 Completed (Delivered): #1821, #1823, #1825-#1828, #1830-#1834. 1 Failed: #1835 (RT: Delivery failed, "bokra";
+  its mystery taste was saved again for the customer). RT step only: #1811 (failed; now Return received by merchant);
+  collected by pickup #1836-#1840; parcel created #1841.
+- RT cash to fix (owner, in RT): #1823 RT $0.00 vs $39.60 (again); #1833 RT $0.00 vs $34.00; #1828 RT $67.00 vs
+  $52.60. Still at pickup since November: #1725, #1743, #1770, #1788, #1789, #1810. Not in RT: #1777; #1829 (shop:
+  pickup assigned) missing from the export.
+- Loyalty (loyalty-audit.py, fresh data): 260 accounts (211 confirmed, 156 with delivered kg): stored totals match;
+  only expected items (35 tastes won above kg; SWIM3-28BXGY, SWIM3-MGZND6, SWIM3-82UQ5D known). Progress is read
+  live from completed orders. Of the 11 delivered, 5 belong to accounts; 6 are guest orders with no account for
+  their email (they join automatically if the customer confirms an account with that email).
+- Owner: the Orders tab of the FIKA sheet is not to be edited by Claude.
