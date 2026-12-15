@@ -387,12 +387,14 @@ if ( ! function_exists( 'fika_gc_email_html' ) ) {
 		$hi     = $to_them ? 'Hi ' . $g['to'] . ',' : 'Hi ' . $g['from'] . ',';
 		$lead   = $to_them ? $g['from'] . ' sent you a gift card for Swedish pick-and-mix, delivered anywhere in Lebanon.' : 'Here is your gift card for ' . $g['to'] . '. Forward this email, or send them the code on WhatsApp.';
 		$amount = '$' . ( floor( $amt ) == $amt ? number_format( $amt, 0 ) : number_format( $amt, 2 ) ); // phpcs:ignore Universal.Operators.StrictComparisons
-		$card   = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;margin:6px 0 16px"><tr><td style="background:#1d5a42;border-radius:18px;padding:22px 22px 20px;color:#fffaf3;font-family:Arial,sans-serif">'
-			. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="font:italic bold 24px Georgia,serif;color:#f4d892">Fika</td><td align="right" style="font-size:14px;color:#fffaf3">God Jul</td></tr></table>'
-			. '<div style="font:bold 46px/1.1 Arial,sans-serif;margin:18px 0 4px;color:#fffaf3">' . $e( $amount ) . '</div>'
-			. '<div style="font-size:15px;color:#fffaf3">For <b>' . $e( $g['to'] ) . '</b> · from <b>' . $e( $g['from'] ) . '</b></div>'
-			. ( '' !== $g['msg'] ? '<div style="font:italic 17px/1.35 Georgia,serif;color:#f6ead6;margin-top:6px">' . $e( $g['msg'] ) . '</div>' : '' )
-			. '<div style="display:inline-block;margin-top:14px;background:#2b7456;border-radius:8px;padding:8px 12px;font:bold 17px Arial,sans-serif;letter-spacing:2px;color:#fffaf3">' . $e( $code ) . '</div>'
+		$word   = function_exists( 'fika_xm_mail_img' ) ? fika_xm_mail_img( 'gc-word' ) : '';
+		$word   = $word ? '<img src="' . esc_url( $word ) . '" width="104" height="51" alt="Fika" style="display:block;border:0;width:104px;height:51px">' : '<span style="font:bold 30px Georgia,serif;color:#b3202c">Fika</span>';
+		$card   = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;margin:6px 0 16px"><tr><td bgcolor="#fbe1eb" style="background:#fbe1eb;background-image:linear-gradient(140deg,#fdebf3 0%,#f8d6e3 55%,#f3c4d6 100%);border:1px solid #dcb57a;border-radius:18px;padding:20px 22px 20px;color:#7a2e3a;font-family:Arial,sans-serif">'
+			. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td valign="middle">' . $word . '</td><td align="right" valign="middle" style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#a5737c">God Jul</td></tr></table>'
+			. '<div style="font:bold 46px/1.1 Arial,sans-serif;margin:16px 0 4px;color:#b3202c">' . $e( $amount ) . '</div>'
+			. '<div style="font-size:15px;color:#7a2e3a">For <b>' . $e( $g['to'] ) . '</b> · from <b>' . $e( $g['from'] ) . '</b></div>'
+			. ( '' !== $g['msg'] ? '<div style="font:italic 17px/1.35 Georgia,serif;color:#8a3a48;margin-top:6px">' . $e( $g['msg'] ) . '</div>' : '' )
+			. '<div style="display:inline-block;margin-top:14px;background:#ffffff;border:1px solid #e7c3cf;border-radius:8px;padding:8px 12px;font:bold 17px Arial,sans-serif;letter-spacing:2px;color:#b3202c">' . $e( $code ) . '</div>'
 			. '</td></tr></table>';
 		return '<p>' . $e( $hi ) . '</p><p>' . $e( $lead ) . '</p>' . $card
 			. '<p><b>How to use it:</b> fill your bag on <a href="' . esc_url( home_url( '/mix-your-own/' ) ) . '">swedishfikalb.com</a> and type the code in "Gift card or code" at checkout. It pays for the candy and the delivery. Spend it in one order or several: whatever you do not spend stays on the code.</p>'

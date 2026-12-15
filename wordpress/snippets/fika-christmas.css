@@ -448,12 +448,13 @@ html.xm-gc-open { overflow: hidden; }
 .xm-gc-sheet h2 { font-family: 'NF Le Petit Cochon', 'Bebas Neue', cursive; font-variant: small-caps; font-weight: 400; color: #b3202c; font-size: 32px; line-height: 1.05; margin: 0 40px 4px 0; }
 .xm-gc-sub { margin: 0 0 14px; color: #6f5c4d; font-size: 15px; }
 .xm-gc-x { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f4e6d1; color: #3a2a1f; font-size: 24px; line-height: 1; cursor: pointer; }
-.xm-gc-card { border-radius: 18px; padding: 18px 20px; color: #fffaf3; background: radial-gradient(circle at 88% 12%, rgba(214, 160, 62, .35), transparent 42%), linear-gradient(140deg, #1d5a42, #123d2c); min-height: 170px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; box-shadow: 0 14px 26px -18px rgba(18, 61, 44, .9); }
-.xm-gc-card .t { display: flex; justify-content: space-between; font-size: 14px; }
-.xm-gc-card .k { font: italic 700 24px/1 'Fanwood Text', Georgia, serif; color: #f4d892; }
-.xm-gc-card .v { font: 400 52px/1 'Bebas Neue', Arial, sans-serif; }
-.xm-gc-card .w { font-size: 14px; } .xm-gc-card .w b { font-weight: 600; }
-.xm-gc-card .m { font: italic 16px/1.3 'Fanwood Text', Georgia, serif; color: #f6ead6; overflow-wrap: anywhere; }
+.xm-gc-card { position: relative; overflow: hidden; border-radius: 18px; padding: 18px 20px; color: #7a2e3a; background: radial-gradient(circle at 86% 8%, rgba(255, 255, 255, .85), transparent 38%), radial-gradient(circle at 8% 100%, rgba(214, 160, 62, .18), transparent 45%), linear-gradient(140deg, #fdeaf2 0%, #f8d6e3 55%, #f3c4d6 100%); border: 1px solid rgba(201, 150, 70, .55); box-shadow: inset 0 0 0 5px rgba(255, 250, 243, .55), inset 0 0 0 6px rgba(201, 150, 70, .35), 0 16px 30px -18px rgba(179, 32, 44, .55); min-height: 170px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.xm-gc-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .45) 50%, transparent 60%); pointer-events: none; }
+.xm-gc-card .t { display: flex; justify-content: space-between; align-items: center; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #a5737c; }
+.xm-gc-card .k { font: 400 34px/1 'NF Le Petit Cochon', cursive; font-variant: small-caps; letter-spacing: 0; text-transform: none; color: #b3202c; }
+.xm-gc-card .v { font: 400 52px/1 'Bebas Neue', Arial, sans-serif; color: #b3202c; }
+.xm-gc-card .w { font-size: 14px; color: #7a2e3a; } .xm-gc-card .w b { font-weight: 600; }
+.xm-gc-card .m { font: italic 16px/1.3 'Fanwood Text', Georgia, serif; color: #8a3a48; overflow-wrap: anywhere; }
 .xm-gc label { display: block; font-size: 13px; font-weight: 600; color: #6f5c4d; margin: 14px 0 5px; }
 .xm-gc input, .xm-gc textarea { width: 100%; box-sizing: border-box; font: 16px Outfit, Arial, sans-serif; color: #3a2a1f; background: #fff; border: 1px solid #d9c3a3; border-radius: 10px; min-height: 46px; padding: 10px 12px; }
 .xm-gc textarea { min-height: 64px; resize: vertical; }
