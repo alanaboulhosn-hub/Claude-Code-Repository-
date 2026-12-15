@@ -63,10 +63,10 @@ if ( ! function_exists( 'fika_xm_on' ) ) {
 	function fika_xm_preview_key() {
 		return isset( $_GET['fika_xm_preview'] ) && is_string( $_GET['fika_xm_preview'] ) && hash_equals( FIKA_XM_PREVIEW_KEY, $_GET['fika_xm_preview'] ); // phpcs:ignore WordPress.Security.NonceVerification
 	}
-	// the preview cookie counts only on the bag, checkout and account pages, which are never cached
+	// the preview cookie counts only on the bag, checkout, account and gift card pages, which are then never cached
 	function fika_xm_preview_cookie() {
 		return isset( $_COOKIE['fika_xm_preview'] ) && is_string( $_COOKIE['fika_xm_preview'] ) && hash_equals( FIKA_XM_PREVIEW_KEY, $_COOKIE['fika_xm_preview'] )
-			&& function_exists( 'is_checkout' ) && did_action( 'wp' ) && ( is_checkout() || is_cart() || is_account_page() );
+			&& function_exists( 'is_checkout' ) && did_action( 'wp' ) && ( is_checkout() || is_cart() || is_account_page() || ! empty( $GLOBALS['fika_gc_page'] ) );
 	}
 	function fika_xm_preview() {
 		return ! is_admin() && ( fika_xm_preview_key() || fika_xm_preview_cookie() );

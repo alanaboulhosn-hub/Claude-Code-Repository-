@@ -389,18 +389,13 @@
 		new MutationObserver(function () { clearTimeout(mt); mt = setTimeout(function () { safe(fishHats); safe(sprigs); }, 150); }).observe(document.body, { childList: true, subtree: true });
 	});
 
-	/* ---------- gift cards: a link in the menu, a button on the home gift card, the gift card window ---------- */
+	/* ---------- gift cards: a link in the menu and footer, a button on the home gift card, the form on /gift-cards/ ---------- */
 	var GC = { min: 5, max: 250, picks: [10, 25, 50, 100] };
 	function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 	function gcKey() { try { return new URLSearchParams(location.search).get('fika_xm_preview') || ''; } catch (e) { return ''; } }
-	function gcWin() {
-		var w = document.getElementById('xmGc');
-		if (w) { return w; }
-		w = document.createElement('div');
-		w.id = 'xmGc'; w.className = 'xm-gc'; w.hidden = true;
-		w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'xmGcT');
-		w.innerHTML = '<div class="xm-gc-sheet"><button type="button" class="xm-gc-x" aria-label="Close">&times;</button>' +
-			'<h2 id="xmGcT">A Fika gift card</h2><p class="xm-gc-sub">They choose their own candy. Sent by email, valid for 3 months.</p>' +
+	function gcBuild(w) {
+		w.classList.add('xm-gc');
+		w.innerHTML = '<div class="xm-gc-sheet">' +
 			'<div class="xm-gc-card"><div class="t"><span class="k">Fika</span><span>God Jul</span></div><div><div class="v" data-o="v">$25</div>' +
 			'<div class="w">For <b data-o="to">…</b> · from <b data-o="from">…</b></div><div class="m" data-o="msg"></div></div></div>' +
 			'<form novalidate><label>How much?</label><div class="xm-gc-picks">' + GC.picks.map(function (n) { return '<button type="button" data-a="' + n + '">$' + n + '</button>'; }).join('') + '</div>' +
@@ -413,7 +408,6 @@
 			'<p class="xm-gc-hint" data-o="sh">They get it by email as soon as your Whish payment is confirmed.</p>' +
 			'<p class="xm-gc-err" role="alert" data-o="err"></p><button type="submit" class="xm-gc-go">Add to bag and pay with Whish</button>' +
 			'<p class="xm-gc-hint">Gift cards are paid in advance with Whish Money. They pay for candy and delivery, and whatever is not spent stays on the code.</p></form></div>';
-		document.body.appendChild(w);
 		var st = { a: 25, send: 'mail' };
 		function o(k) { return w.querySelector('[data-o="' + k + '"]'); }
 		function val(id) { return (w.querySelector('#' + id).value || '').trim(); }
@@ -434,11 +428,9 @@
 		});
 		w.addEventListener('click', function (e) {
 			var t = e.target;
-			if (t === w || t.closest('.xm-gc-x')) { gcClose(); return; }
 			var pk = t.closest('.xm-gc-picks button'); if (pk) { st.a = +pk.getAttribute('data-a'); w.querySelector('#xmGcA').value = st.a; draw(); return; }
 			var sg = t.closest('.xm-gc-seg button'); if (sg) { st.send = sg.getAttribute('data-s'); draw(); }
 		});
-		w.addEventListener('keydown', function (e) { if (e.key === 'Escape') { gcClose(); } });
 		w.querySelector('form').addEventListener('submit', function (e) {
 			e.preventDefault();
 			var go = w.querySelector('.xm-gc-go'), err = o('err');
@@ -461,44 +453,36 @@
 		draw();
 		return w;
 	}
-	var gcLast = null;
-	function gcOpen() {
-		var w = gcWin(); gcLast = document.activeElement;
-		w.hidden = false; document.documentElement.classList.add('xm-gc-open');
-		setTimeout(function () { var f = w.querySelector('#xmGcA'); if (f) { f.focus(); } }, 30);
-	}
-	function gcClose() {
-		var w = document.getElementById('xmGc'); if (!w) { return; }
-		w.hidden = true; document.documentElement.classList.remove('xm-gc-open');
-		if (location.hash === '#gift-cards') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
-		if (gcLast && gcLast.focus) { gcLast.focus(); }
-	}
 	safe(function () {
 		if (/\/checkout\//.test(location.pathname)) { return; }
 		var about = document.querySelector('.fika-nav-links a[href*="about-us"]');
 		if (about && !document.querySelector('.fika-nav-links .xm-gc-link')) {
 			var a = about.cloneNode(false);
 			a.className = (about.className ? about.className + ' ' : '') + 'xm-gc-link'; a.removeAttribute('aria-current');
-			a.href = '/#gift-cards'; a.textContent = 'Gift cards';
+			a.href = '/gift-cards/'; a.textContent = 'Gift cards';
 			about.parentNode.insertBefore(a, about);
 		}
 		var fa = document.querySelector('.fika-foot-shop a[href*="about-us"]');
 		if (fa && fa.closest('li') && !document.querySelector('.fika-foot-shop .xm-gc-link')) {
 			var li = fa.closest('li').cloneNode(true), l = li.querySelector('a');
-			l.href = '/#gift-cards'; l.textContent = 'Gift cards'; l.classList.add('xm-gc-link');
+			l.href = '/gift-cards/'; l.textContent = 'Gift cards'; l.classList.add('xm-gc-link');
 			fa.closest('li').parentNode.insertBefore(li, fa.closest('li'));
 		}
 		var btns = document.querySelector('.xm-gift .btns');
 		if (btns && !btns.querySelector('.xm-gc-btn')) {
-			btns.innerHTML = '<a class="p" href="/mix-your-own/">Send a gift bag</a><a class="s xm-gc-btn" href="/#gift-cards">Buy a gift card</a>';
+			btns.innerHTML = '<a class="p" href="/mix-your-own/">Send a gift bag</a><a class="s xm-gc-btn" href="/gift-cards/">Buy a gift card</a>';
 		}
-		document.addEventListener('click', function (e) {
-			var l = e.target.closest ? e.target.closest('a[href$="#gift-cards"]') : null;
-			if (!l || !home) { return; }
-			e.preventDefault(); gcOpen();
-		});
-		if (home && location.hash === '#gift-cards') { gcOpen(); }
-		window.addEventListener('hashchange', function () { if (home && location.hash === '#gift-cards') { gcOpen(); } });
+		// the old address of the gift card window goes to the page
+		if (home && location.hash === '#gift-cards') { location.replace('/gift-cards/' + location.search); return; }
+		var host = document.getElementById('xmGcPage');
+		if (host) {
+			gcBuild(host);
+			document.querySelectorAll('.fika-nav-links a, .fika-foot-shop a').forEach(function (x) {
+				var me = x.classList.contains('xm-gc-link');
+				x.classList.toggle('on', me);
+				if (me) { x.setAttribute('aria-current', 'page'); } else if (/about-us/.test(x.getAttribute('href') || '')) { x.removeAttribute('aria-current'); }
+			});
+		}
 	});
 	/* ---------- checkout: the code box takes gift cards too ---------- */
 	safe(function () {

@@ -569,3 +569,67 @@ add_filter( 'body_class', function ( $classes ) {
 	}
 	return $classes;
 } );
+
+// ---------- the Gift cards page: swedishfikalb.com/gift-cards/ ----------
+// Not a WordPress page: the address only exists while the Christmas look is on (or for the preview link), so it
+// disappears with the snippet. It is drawn in the About us page's frame (header, footer) with its own content; the
+// gift card form itself is drawn by the Christmas script into #xmGcPage.
+if ( ! defined( 'FIKA_GC_PAGE_FRAME' ) ) {
+	define( 'FIKA_GC_PAGE_FRAME', 257 ); // the About us page
+}
+if ( ! function_exists( 'fika_gc_page' ) ) {
+	function fika_gc_page() {
+		return ! empty( $GLOBALS['fika_gc_page'] );
+	}
+}
+add_filter( 'request', function ( $vars ) {
+	if ( is_admin() || empty( $_SERVER['REQUEST_URI'] ) ) {
+		return $vars;
+	}
+	$path = trim( (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	if ( 'gift-cards' !== $path ) {
+		return $vars;
+	}
+	$cookie = isset( $_COOKIE['fika_xm_preview'] ) && is_string( $_COOKIE['fika_xm_preview'] ) && hash_equals( FIKA_XM_PREVIEW_KEY, $_COOKIE['fika_xm_preview'] );
+	if ( ! get_option( 'fika_xm_on' ) && ! fika_xm_preview_key() && ! $cookie ) {
+		return $vars; // look off: the address stays "page not found"
+	}
+	$GLOBALS['fika_gc_page'] = true;
+	return array( 'page_id' => FIKA_GC_PAGE_FRAME );
+} );
+// no "this is the About us page" signs in the head
+add_action( 'wp', function () {
+	if ( fika_gc_page() ) {
+		remove_action( 'wp_head', 'rel_canonical' );
+		remove_action( 'wp_head', 'wp_shortlink_wp_head' );
+		add_action( 'wp_head', function () {
+			echo '<link rel="canonical" href="' . esc_url( home_url( '/gift-cards/' ) ) . '">' . "\n";
+		} );
+	}
+} );
+add_filter( 'document_title_parts', function ( $parts ) {
+	if ( fika_gc_page() ) {
+		$parts['title'] = 'Gift cards';
+	}
+	return $parts;
+}, 99 );
+add_filter( 'body_class', function ( $classes ) {
+	if ( fika_gc_page() ) {
+		$classes   = array_values( array_diff( $classes, array( 'page-id-' . FIKA_GC_PAGE_FRAME ) ) );
+		$classes[] = 'xm-gc-pagebody';
+	}
+	return $classes;
+} );
+add_filter( 'the_content', function ( $content ) {
+	if ( ! fika_gc_page() || ! in_the_loop() || ! is_main_query() || get_the_ID() !== FIKA_GC_PAGE_FRAME ) {
+		return $content;
+	}
+	return '<!-- wp:block {"ref":239} /-->' . "\n\n" . '<!-- wp:html -->' . "\n"
+		. '<main class="xm-gcp" id="gift-cards">'
+		. '<div class="xm-gcp-in">'
+		. '<header class="xm-gcp-top"><p class="xm-gcp-kick">Gift cards</p><h1>A Fika gift card</h1>'
+		. '<p>They choose their own Swedish pick-and-mix, delivered anywhere in Lebanon. Any amount from $5 to $250, sent by email and valid for 3 months.</p></header>'
+		. '<div id="xmGcPage" class="xm-gcp-form"><noscript><p>Please switch on JavaScript to buy a gift card.</p></noscript></div>'
+		. '<ol class="xm-gcp-how"><li><b>Choose</b> the amount and write a short message.</li><li><b>Pay with Whish</b> to 79 411 565. Your order waits until we see the payment.</li><li><b>We send the card</b> by email, to them or to you, as soon as the payment is confirmed.</li><li><b>They spend it</b> on candy and delivery, in one order or several, for 3 months.</li></ol>'
+		. '</div></main>' . "\n" . '<!-- /wp:html -->' . "\n\n" . '<!-- wp:block {"ref":242} /-->';
+}, 0 );

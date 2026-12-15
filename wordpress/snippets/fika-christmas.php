@@ -21,7 +21,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', 'b57e72fc0b' );
+	define( 'FIKA_XM_VERSION', 'aa0d20d263' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -32,10 +32,10 @@ if ( ! function_exists( 'fika_xm_on' ) ) {
 	function fika_xm_preview_key() {
 		return isset( $_GET['fika_xm_preview'] ) && is_string( $_GET['fika_xm_preview'] ) && hash_equals( FIKA_XM_PREVIEW_KEY, $_GET['fika_xm_preview'] ); // phpcs:ignore WordPress.Security.NonceVerification
 	}
-	// the preview cookie counts only on the bag, checkout and account pages, which are never cached
+	// the preview cookie counts only on the bag, checkout, account and gift card pages, which are then never cached
 	function fika_xm_preview_cookie() {
 		return isset( $_COOKIE['fika_xm_preview'] ) && is_string( $_COOKIE['fika_xm_preview'] ) && hash_equals( FIKA_XM_PREVIEW_KEY, $_COOKIE['fika_xm_preview'] )
-			&& function_exists( 'is_checkout' ) && did_action( 'wp' ) && ( is_checkout() || is_cart() || is_account_page() );
+			&& function_exists( 'is_checkout' ) && did_action( 'wp' ) && ( is_checkout() || is_cart() || is_account_page() || ! empty( $GLOBALS['fika_gc_page'] ) );
 	}
 	function fika_xm_preview() {
 		return ! is_admin() && ( fika_xm_preview_key() || fika_xm_preview_cookie() );
@@ -840,15 +840,21 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
 @media (prefers-reduced-motion: reduce) { .xm-pop b { display: none; } }
 
 /* gift cards: the window */
-html.xm-gc-open { overflow: hidden; }
-.xm-gc { position: fixed; inset: 0; z-index: 2147482000; background: rgba(18, 30, 24, .55); display: flex; align-items: flex-end; justify-content: center; padding: 0; }
-@media (min-width: 761px) { .xm-gc { align-items: center; padding: 24px; } }
-.xm-gc[hidden] { display: none !important; }
-.xm-gc-sheet { position: relative; width: min(520px, 100vw); max-height: 94dvh; overflow: auto; background: #fffaf3; color: #3a2a1f; border-radius: 22px 22px 0 0; padding: 22px max(18px, env(safe-area-inset-left, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 24px 60px rgba(18, 61, 44, .35); font: 16px/1.45 Outfit, Arial, sans-serif; text-align: left; }
-@media (min-width: 761px) { .xm-gc-sheet { border-radius: 22px; padding: 26px 28px; } }
-.xm-gc-sheet h2 { font-family: 'NF Le Petit Cochon', 'Bebas Neue', cursive; font-variant: small-caps; font-weight: 400; color: #b3202c; font-size: 32px; line-height: 1.05; margin: 0 40px 4px 0; }
-.xm-gc-sub { margin: 0 0 14px; color: #6f5c4d; font-size: 15px; }
-.xm-gc-x { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f4e6d1; color: #3a2a1f; font-size: 24px; line-height: 1; cursor: pointer; }
+/* the Gift cards page (/gift-cards/): words and steps on the left, the card and form on the right; one column on a phone */
+.xm-gcp { background: #fffaf3; color: #3a2a1f; font: 16px/1.5 Outfit, Arial, sans-serif; box-sizing: border-box; width: 100vw; max-width: 100vw !important; margin-left: calc(50% - 50vw) !important; margin-right: calc(50% - 50vw) !important; overflow-x: clip; }
+.xm-gcp-in { max-width: 1120px; margin: 0 auto; padding: 150px max(18px, 5%) 80px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "form" "how"; gap: 26px; }
+@media (min-width: 900px) { .xm-gcp-in { grid-template-columns: minmax(0, 1fr) minmax(0, 520px); grid-template-areas: "top form" "how form"; grid-template-rows: auto 1fr; column-gap: 56px; align-items: start; padding-top: 170px; } .xm-gcp-form { position: sticky; top: 110px; } }
+.xm-gcp-top { grid-area: top; }
+.xm-gcp-kick { margin: 0 0 4px; font-family: 'Fanwood Text', Georgia, serif; font-variant: small-caps; font-size: 19px; color: #1d5a42; }
+.xm-gcp-top h1 { margin: 0 0 12px; font: 400 clamp(44px, 6vw, 72px)/1 'NF Le Petit Cochon', cursive; font-variant: small-caps; color: #b3202c; }
+.xm-gcp-top p { margin: 0; font-size: 18px; color: #6f5c4d; max-width: 46ch; }
+.xm-gcp-form { grid-area: form; }
+.xm-gcp-how { grid-area: how; list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 46ch; }
+.xm-gcp-how li { counter-increment: s; position: relative; padding: 2px 0 0 52px; min-height: 38px; color: #6f5c4d; }
+.xm-gcp-how li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 38px; height: 38px; border-radius: 50%; background: #fdeaf2; border: 1px solid rgba(201, 150, 70, .55); color: #b3202c; font: 400 22px/38px 'Bebas Neue', Arial, sans-serif; text-align: center; }
+.xm-gcp-how b { color: #3a2a1f; }
+.xm-gc-sheet { background: #fff; color: #3a2a1f; border: 1px solid #efe0cb; border-radius: 22px; padding: 20px 18px 22px; box-shadow: 0 18px 40px -28px rgba(58, 42, 31, .45); font: 16px/1.45 Outfit, Arial, sans-serif; text-align: left; }
+@media (min-width: 761px) { .xm-gc-sheet { padding: 26px 28px; } }
 .xm-gc-card { position: relative; overflow: hidden; border-radius: 18px; padding: 18px 20px; color: #7a2e3a; background: radial-gradient(circle at 86% 8%, rgba(255, 255, 255, .85), transparent 38%), radial-gradient(circle at 8% 100%, rgba(214, 160, 62, .18), transparent 45%), linear-gradient(140deg, #fdeaf2 0%, #f8d6e3 55%, #f3c4d6 100%); border: 1px solid rgba(201, 150, 70, .55); box-shadow: inset 0 0 0 5px rgba(255, 250, 243, .55), inset 0 0 0 6px rgba(201, 150, 70, .35), 0 16px 30px -18px rgba(179, 32, 44, .55); min-height: 170px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
 .xm-gc-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .45) 50%, transparent 60%); pointer-events: none; }
 .xm-gc-card .t { display: flex; justify-content: space-between; align-items: center; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #a5737c; }
@@ -1276,18 +1282,13 @@ add_action( 'wp_footer', function () {
 		new MutationObserver(function () { clearTimeout(mt); mt = setTimeout(function () { safe(fishHats); safe(sprigs); }, 150); }).observe(document.body, { childList: true, subtree: true });
 	});
 
-	/* ---------- gift cards: a link in the menu, a button on the home gift card, the gift card window ---------- */
+	/* ---------- gift cards: a link in the menu and footer, a button on the home gift card, the form on /gift-cards/ ---------- */
 	var GC = { min: 5, max: 250, picks: [10, 25, 50, 100] };
 	function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 	function gcKey() { try { return new URLSearchParams(location.search).get('fika_xm_preview') || ''; } catch (e) { return ''; } }
-	function gcWin() {
-		var w = document.getElementById('xmGc');
-		if (w) { return w; }
-		w = document.createElement('div');
-		w.id = 'xmGc'; w.className = 'xm-gc'; w.hidden = true;
-		w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'xmGcT');
-		w.innerHTML = '<div class="xm-gc-sheet"><button type="button" class="xm-gc-x" aria-label="Close">&times;</button>' +
-			'<h2 id="xmGcT">A Fika gift card</h2><p class="xm-gc-sub">They choose their own candy. Sent by email, valid for 3 months.</p>' +
+	function gcBuild(w) {
+		w.classList.add('xm-gc');
+		w.innerHTML = '<div class="xm-gc-sheet">' +
 			'<div class="xm-gc-card"><div class="t"><span class="k">Fika</span><span>God Jul</span></div><div><div class="v" data-o="v">$25</div>' +
 			'<div class="w">For <b data-o="to">…</b> · from <b data-o="from">…</b></div><div class="m" data-o="msg"></div></div></div>' +
 			'<form novalidate><label>How much?</label><div class="xm-gc-picks">' + GC.picks.map(function (n) { return '<button type="button" data-a="' + n + '">$' + n + '</button>'; }).join('') + '</div>' +
@@ -1300,7 +1301,6 @@ add_action( 'wp_footer', function () {
 			'<p class="xm-gc-hint" data-o="sh">They get it by email as soon as your Whish payment is confirmed.</p>' +
 			'<p class="xm-gc-err" role="alert" data-o="err"></p><button type="submit" class="xm-gc-go">Add to bag and pay with Whish</button>' +
 			'<p class="xm-gc-hint">Gift cards are paid in advance with Whish Money. They pay for candy and delivery, and whatever is not spent stays on the code.</p></form></div>';
-		document.body.appendChild(w);
 		var st = { a: 25, send: 'mail' };
 		function o(k) { return w.querySelector('[data-o="' + k + '"]'); }
 		function val(id) { return (w.querySelector('#' + id).value || '').trim(); }
@@ -1321,11 +1321,9 @@ add_action( 'wp_footer', function () {
 		});
 		w.addEventListener('click', function (e) {
 			var t = e.target;
-			if (t === w || t.closest('.xm-gc-x')) { gcClose(); return; }
 			var pk = t.closest('.xm-gc-picks button'); if (pk) { st.a = +pk.getAttribute('data-a'); w.querySelector('#xmGcA').value = st.a; draw(); return; }
 			var sg = t.closest('.xm-gc-seg button'); if (sg) { st.send = sg.getAttribute('data-s'); draw(); }
 		});
-		w.addEventListener('keydown', function (e) { if (e.key === 'Escape') { gcClose(); } });
 		w.querySelector('form').addEventListener('submit', function (e) {
 			e.preventDefault();
 			var go = w.querySelector('.xm-gc-go'), err = o('err');
@@ -1348,44 +1346,36 @@ add_action( 'wp_footer', function () {
 		draw();
 		return w;
 	}
-	var gcLast = null;
-	function gcOpen() {
-		var w = gcWin(); gcLast = document.activeElement;
-		w.hidden = false; document.documentElement.classList.add('xm-gc-open');
-		setTimeout(function () { var f = w.querySelector('#xmGcA'); if (f) { f.focus(); } }, 30);
-	}
-	function gcClose() {
-		var w = document.getElementById('xmGc'); if (!w) { return; }
-		w.hidden = true; document.documentElement.classList.remove('xm-gc-open');
-		if (location.hash === '#gift-cards') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
-		if (gcLast && gcLast.focus) { gcLast.focus(); }
-	}
 	safe(function () {
 		if (/\/checkout\//.test(location.pathname)) { return; }
 		var about = document.querySelector('.fika-nav-links a[href*="about-us"]');
 		if (about && !document.querySelector('.fika-nav-links .xm-gc-link')) {
 			var a = about.cloneNode(false);
 			a.className = (about.className ? about.className + ' ' : '') + 'xm-gc-link'; a.removeAttribute('aria-current');
-			a.href = '/#gift-cards'; a.textContent = 'Gift cards';
+			a.href = '/gift-cards/'; a.textContent = 'Gift cards';
 			about.parentNode.insertBefore(a, about);
 		}
 		var fa = document.querySelector('.fika-foot-shop a[href*="about-us"]');
 		if (fa && fa.closest('li') && !document.querySelector('.fika-foot-shop .xm-gc-link')) {
 			var li = fa.closest('li').cloneNode(true), l = li.querySelector('a');
-			l.href = '/#gift-cards'; l.textContent = 'Gift cards'; l.classList.add('xm-gc-link');
+			l.href = '/gift-cards/'; l.textContent = 'Gift cards'; l.classList.add('xm-gc-link');
 			fa.closest('li').parentNode.insertBefore(li, fa.closest('li'));
 		}
 		var btns = document.querySelector('.xm-gift .btns');
 		if (btns && !btns.querySelector('.xm-gc-btn')) {
-			btns.innerHTML = '<a class="p" href="/mix-your-own/">Send a gift bag</a><a class="s xm-gc-btn" href="/#gift-cards">Buy a gift card</a>';
+			btns.innerHTML = '<a class="p" href="/mix-your-own/">Send a gift bag</a><a class="s xm-gc-btn" href="/gift-cards/">Buy a gift card</a>';
 		}
-		document.addEventListener('click', function (e) {
-			var l = e.target.closest ? e.target.closest('a[href$="#gift-cards"]') : null;
-			if (!l || !home) { return; }
-			e.preventDefault(); gcOpen();
-		});
-		if (home && location.hash === '#gift-cards') { gcOpen(); }
-		window.addEventListener('hashchange', function () { if (home && location.hash === '#gift-cards') { gcOpen(); } });
+		// the old address of the gift card window goes to the page
+		if (home && location.hash === '#gift-cards') { location.replace('/gift-cards/' + location.search); return; }
+		var host = document.getElementById('xmGcPage');
+		if (host) {
+			gcBuild(host);
+			document.querySelectorAll('.fika-nav-links a, .fika-foot-shop a').forEach(function (x) {
+				var me = x.classList.contains('xm-gc-link');
+				x.classList.toggle('on', me);
+				if (me) { x.setAttribute('aria-current', 'page'); } else if (/about-us/.test(x.getAttribute('href') || '')) { x.removeAttribute('aria-current'); }
+			});
+		}
 	});
 	/* ---------- checkout: the code box takes gift cards too ---------- */
 	safe(function () {
@@ -2133,3 +2123,67 @@ add_filter( 'body_class', function ( $classes ) {
 	}
 	return $classes;
 } );
+
+// ---------- the Gift cards page: swedishfikalb.com/gift-cards/ ----------
+// Not a WordPress page: the address only exists while the Christmas look is on (or for the preview link), so it
+// disappears with the snippet. It is drawn in the About us page's frame (header, footer) with its own content; the
+// gift card form itself is drawn by the Christmas script into #xmGcPage.
+if ( ! defined( 'FIKA_GC_PAGE_FRAME' ) ) {
+	define( 'FIKA_GC_PAGE_FRAME', 257 ); // the About us page
+}
+if ( ! function_exists( 'fika_gc_page' ) ) {
+	function fika_gc_page() {
+		return ! empty( $GLOBALS['fika_gc_page'] );
+	}
+}
+add_filter( 'request', function ( $vars ) {
+	if ( is_admin() || empty( $_SERVER['REQUEST_URI'] ) ) {
+		return $vars;
+	}
+	$path = trim( (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	if ( 'gift-cards' !== $path ) {
+		return $vars;
+	}
+	$cookie = isset( $_COOKIE['fika_xm_preview'] ) && is_string( $_COOKIE['fika_xm_preview'] ) && hash_equals( FIKA_XM_PREVIEW_KEY, $_COOKIE['fika_xm_preview'] );
+	if ( ! get_option( 'fika_xm_on' ) && ! fika_xm_preview_key() && ! $cookie ) {
+		return $vars; // look off: the address stays "page not found"
+	}
+	$GLOBALS['fika_gc_page'] = true;
+	return array( 'page_id' => FIKA_GC_PAGE_FRAME );
+} );
+// no "this is the About us page" signs in the head
+add_action( 'wp', function () {
+	if ( fika_gc_page() ) {
+		remove_action( 'wp_head', 'rel_canonical' );
+		remove_action( 'wp_head', 'wp_shortlink_wp_head' );
+		add_action( 'wp_head', function () {
+			echo '<link rel="canonical" href="' . esc_url( home_url( '/gift-cards/' ) ) . '">' . "\n";
+		} );
+	}
+} );
+add_filter( 'document_title_parts', function ( $parts ) {
+	if ( fika_gc_page() ) {
+		$parts['title'] = 'Gift cards';
+	}
+	return $parts;
+}, 99 );
+add_filter( 'body_class', function ( $classes ) {
+	if ( fika_gc_page() ) {
+		$classes   = array_values( array_diff( $classes, array( 'page-id-' . FIKA_GC_PAGE_FRAME ) ) );
+		$classes[] = 'xm-gc-pagebody';
+	}
+	return $classes;
+} );
+add_filter( 'the_content', function ( $content ) {
+	if ( ! fika_gc_page() || ! in_the_loop() || ! is_main_query() || get_the_ID() !== FIKA_GC_PAGE_FRAME ) {
+		return $content;
+	}
+	return '<!-- wp:block {"ref":239} /-->' . "\n\n" . '<!-- wp:html -->' . "\n"
+		. '<main class="xm-gcp" id="gift-cards">'
+		. '<div class="xm-gcp-in">'
+		. '<header class="xm-gcp-top"><p class="xm-gcp-kick">Gift cards</p><h1>A Fika gift card</h1>'
+		. '<p>They choose their own Swedish pick-and-mix, delivered anywhere in Lebanon. Any amount from $5 to $250, sent by email and valid for 3 months.</p></header>'
+		. '<div id="xmGcPage" class="xm-gcp-form"><noscript><p>Please switch on JavaScript to buy a gift card.</p></noscript></div>'
+		. '<ol class="xm-gcp-how"><li><b>Choose</b> the amount and write a short message.</li><li><b>Pay with Whish</b> to 79 411 565. Your order waits until we see the payment.</li><li><b>We send the card</b> by email, to them or to you, as soon as the payment is confirmed.</li><li><b>They spend it</b> on candy and delivery, in one order or several, for 3 months.</li></ol>'
+		. '</div></main>' . "\n" . '<!-- /wp:html -->' . "\n\n" . '<!-- wp:block {"ref":242} /-->';
+}, 0 );
