@@ -66,6 +66,9 @@ async function browse(b, dev, opt) {
     const q = r.request(), body = q.postData() || '';
     // only the order itself: POST /checkout, or a batch that carries the checkout (payment method); delivery-area
     // updates (cart/update-customer) must go through so the delivery fee is worked out
+    // WooCommerce's "work out the totals for this payment method" call (checkout?__experimental_calc_totals=true) places
+    // no order: it is still held back, but not counted as an order
+    if (q.method() === 'POST' && /__experimental_calc_totals=true/.test(q.url())) return r.abort();
     if (q.method() === 'POST' && (/\/wc\/store\/v1\/checkout(\?|$)/.test(q.url()) || /payment_method/.test(body))) { orderTried++; return r.abort(); }
     return r.continue();
   });
