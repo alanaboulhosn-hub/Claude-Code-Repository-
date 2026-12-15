@@ -371,6 +371,9 @@ if ( ! function_exists( 'fika_gc_issue' ) ) {
 			$c->update_meta_data( '_fika_gc', 1 );
 			$c->update_meta_data( '_fika_gc_value', $amt );
 			$c->update_meta_data( '_fika_gc_order', $order->get_id() );
+			if ( $amt >= FIKA_GC_FREE_SHIP_FROM ) {
+				$c->update_meta_data( '_fika_gc_free_ship', 1 ); // the first order's delivery; _fika_gc_free_ship_used once taken
+			}
 			$c->save();
 			$item->update_meta_data( 'Gift card code', $code );
 			$item->update_meta_data( 'Valid until', $exp->format( 'j F Y' ) );
@@ -381,23 +384,42 @@ if ( ! function_exists( 'fika_gc_issue' ) ) {
 		}
 	}
 }
+if ( ! defined( 'FIKA_GC_FREE_SHIP_FROM' ) ) {
+	define( 'FIKA_GC_FREE_SHIP_FROM', 50 ); // cards of this amount or more: the recipient's first delivery is free
+}
+if ( ! function_exists( 'fika_gc_tier' ) ) {
+	// the card's look by amount: blush (under $50), rose ($50 to $99), velvet ($100 and more)
+	function fika_gc_tier( $amt ) {
+		return $amt >= 100 ? 'velvet' : ( $amt >= FIKA_GC_FREE_SHIP_FROM ? 'rose' : 'blush' );
+	}
+}
 if ( ! function_exists( 'fika_gc_email_html' ) ) {
 	function fika_gc_email_html( $g, $code, $amt, $exp, $to_them ) {
 		$e      = 'esc_html';
 		$hi     = $to_them ? 'Hi ' . $g['to'] . ',' : 'Hi ' . $g['from'] . ',';
 		$lead   = $to_them ? $g['from'] . ' sent you a gift card for Swedish pick-and-mix, delivered anywhere in Lebanon.' : 'Here is your gift card for ' . $g['to'] . '. Forward this email, or send them the code on WhatsApp.';
 		$amount = '$' . ( floor( $amt ) == $amt ? number_format( $amt, 0 ) : number_format( $amt, 2 ) ); // phpcs:ignore Universal.Operators.StrictComparisons
-		$word   = function_exists( 'fika_xm_mail_img' ) ? fika_xm_mail_img( 'gc-word' ) : '';
-		$word   = $word ? '<img src="' . esc_url( $word ) . '" width="104" height="51" alt="Fika" style="display:block;border:0;width:104px;height:51px">' : '<span style="font:bold 30px Georgia,serif;color:#b3202c">Fika</span>';
-		$card   = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;margin:6px 0 16px"><tr><td bgcolor="#fbe1eb" style="background:#fbe1eb;background-image:linear-gradient(140deg,#fdebf3 0%,#f8d6e3 55%,#f3c4d6 100%);border:1px solid #dcb57a;border-radius:18px;padding:20px 22px 20px;color:#7a2e3a;font-family:Arial,sans-serif">'
-			. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td valign="middle">' . $word . '</td><td align="right" valign="middle" style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#a5737c">God Jul</td></tr></table>'
-			. '<div style="font:bold 46px/1.1 Arial,sans-serif;margin:16px 0 4px;color:#b3202c">' . $e( $amount ) . '</div>'
-			. '<div style="font-size:15px;color:#7a2e3a">For <b>' . $e( $g['to'] ) . '</b> · from <b>' . $e( $g['from'] ) . '</b></div>'
-			. ( '' !== $g['msg'] ? '<div style="font:italic 17px/1.35 Georgia,serif;color:#8a3a48;margin-top:6px">' . $e( $g['msg'] ) . '</div>' : '' )
-			. '<div style="display:inline-block;margin-top:14px;background:#ffffff;border:1px solid #e7c3cf;border-radius:8px;padding:8px 12px;font:bold 17px Arial,sans-serif;letter-spacing:2px;color:#b3202c">' . $e( $code ) . '</div>'
+		// the card's look by amount (no colours the Christmas email recolouring swaps)
+		$tier = fika_gc_tier( $amt );
+		$pal  = array(
+			'blush'  => array( 'bg' => '#fbe1eb', 'grad' => '#fdebf3 0%,#f8d6e3 55%,#f3c4d6 100%', 'line' => '#dcb57a', 'word' => 'gc-word', 'big' => '#b3202c', 'ink' => '#7a2e3a', 'soft' => '#a5737c', 'msg' => '#8a3a48', 'chip' => '#ffffff', 'chipink' => '#b3202c', 'chipline' => '#e7c3cf' ),
+			'rose'   => array( 'bg' => '#efb3c7', 'grad' => '#f7c9d8 0%,#efb0c5 55%,#e597b2 100%', 'line' => '#c99646', 'word' => 'gc-word', 'big' => '#9c1626', 'ink' => '#6e1f2d', 'soft' => '#8f4a5a', 'msg' => '#7a2333', 'chip' => '#fff7f9', 'chipink' => '#9c1626', 'chipline' => '#d99bb0' ),
+			'velvet' => array( 'bg' => '#651626', 'grad' => '#8a1f33 0%,#6a1627 55%,#4c0e1b 100%', 'line' => '#c99646', 'word' => 'gc-word-gold', 'big' => '#e9c27a', 'ink' => '#f7e6d0', 'soft' => '#d8b48a', 'msg' => '#f3d9c0', 'chip' => '#4c0e1b', 'chipink' => '#e9c27a', 'chipline' => '#a5793a' ),
+		);
+		$p      = $pal[ $tier ];
+		$word   = function_exists( 'fika_xm_mail_img' ) ? fika_xm_mail_img( $p['word'] ) : '';
+		$word   = $word ? '<img src="' . esc_url( $word ) . '" width="104" height="51" alt="Fika" style="display:block;border:0;width:104px;height:51px">' : '<span style="font:bold 30px Georgia,serif;color:' . $p['big'] . '">Fika</span>';
+		$free   = $amt >= FIKA_GC_FREE_SHIP_FROM;
+		$card   = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;margin:6px 0 16px"><tr><td bgcolor="' . $p['bg'] . '" style="background:' . $p['bg'] . ';background-image:linear-gradient(140deg,' . $p['grad'] . ');border:1px solid ' . $p['line'] . ';border-radius:18px;padding:20px 22px 20px;color:' . $p['ink'] . ';font-family:Arial,sans-serif">'
+			. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td valign="middle">' . $word . '</td><td align="right" valign="middle" style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:' . $p['soft'] . '">God Jul</td></tr></table>'
+			. '<div style="font:bold 46px/1.1 Arial,sans-serif;margin:16px 0 4px;color:' . $p['big'] . '">' . $e( $amount ) . '</div>'
+			. '<div style="font-size:15px;color:' . $p['ink'] . '">For <b>' . $e( $g['to'] ) . '</b> · from <b>' . $e( $g['from'] ) . '</b></div>'
+			. ( '' !== $g['msg'] ? '<div style="font:italic 17px/1.35 Georgia,serif;color:' . $p['msg'] . ';margin-top:6px">' . $e( $g['msg'] ) . '</div>' : '' )
+			. '<div style="display:inline-block;margin-top:14px;background:' . $p['chip'] . ';border:1px solid ' . $p['chipline'] . ';border-radius:8px;padding:8px 12px;font:bold 17px Arial,sans-serif;letter-spacing:2px;color:' . $p['chipink'] . '">' . $e( $code ) . '</div>'
+			. ( $free ? '<div style="margin-top:12px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:' . $p['soft'] . '">First delivery free</div>' : '' )
 			. '</td></tr></table>';
 		return '<p>' . $e( $hi ) . '</p><p>' . $e( $lead ) . '</p>' . $card
-			. '<p><b>How to use it:</b> fill your bag on <a href="' . esc_url( home_url( '/mix-your-own/' ) ) . '">swedishfikalb.com</a> and type the code in "Gift card or code" at checkout. It pays for the candy and the delivery. Spend it in one order or several: whatever you do not spend stays on the code.</p>'
+			. '<p><b>How to use it:</b> fill your bag on <a href="' . esc_url( home_url( '/mix-your-own/' ) ) . '">swedishfikalb.com</a> and type the code in "Gift card or code" at checkout. ' . ( $free ? 'The first delivery is free, so the whole card goes on candy; after that it pays for delivery too.' : 'It pays for the candy and the delivery.' ) . ' Spend it in one order or several: whatever you do not spend stays on the code.</p>'
 			. '<p>Valid until ' . $e( $exp->format( 'j F Y' ) ) . '.</p>'
 			. '<p style="text-align:center;margin:20px 0"><a href="' . esc_url( home_url( '/mix-your-own/' ) ) . '" style="display:inline-block;background:#b3202c;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:10px;padding:13px 26px">Start shopping</a></p>';
 	}
@@ -454,6 +476,14 @@ add_action( 'woocommerce_cart_calculate_fees', function ( $cart ) {
 	if ( $ship <= 0 ) {
 		return;
 	}
+	// a card of $50 or more pays the first order's delivery itself (not from its balance)
+	foreach ( $cart->get_applied_coupons() as $code ) {
+		$c = new WC_Coupon( $code );
+		if ( fika_gc_is_card( $c ) && $c->get_meta( '_fika_gc_free_ship' ) && ! $c->get_meta( '_fika_gc_free_ship_used' ) ) {
+			$cart->fees_api()->add_fee( array( 'id' => 'fika-gc-free-' . sanitize_title( $code ), 'name' => 'Free delivery with gift card ' . strtoupper( $code ), 'amount' => -round( $ship, 2 ), 'taxable' => false ) );
+			return;
+		}
+	}
 	$used = $cart->get_coupon_discount_totals();
 	foreach ( $cart->get_applied_coupons() as $code ) {
 		$c = new WC_Coupon( $code );
@@ -472,6 +502,18 @@ if ( ! function_exists( 'fika_gc_spend' ) ) {
 	function fika_gc_spend( $order ) {
 		if ( ! $order instanceof WC_Order || $order->get_meta( '_fika_gc_spent' ) ) {
 			return;
+		}
+		foreach ( $order->get_fees() as $fee ) {
+			if ( ! $order->get_meta( '_fika_gc_free_ship' ) && preg_match( '/^Free delivery with gift card (FIKA-[A-Z0-9-]+)$/', $fee->get_name(), $m ) ) {
+				$c = new WC_Coupon( strtolower( $m[1] ) );
+				if ( fika_gc_is_card( $c ) ) {
+					$c->update_meta_data( '_fika_gc_free_ship_used', $order->get_id() );
+					$c->save();
+					$order->update_meta_data( '_fika_gc_free_ship', strtolower( $m[1] ) );
+					$order->save_meta_data();
+					$order->add_order_note( 'Gift card ' . $m[1] . ': free first delivery (' . fika_gc_money( abs( (float) $fee->get_total() ) ) . ') used on this order.' );
+				}
+			}
 		}
 		$spent = array();
 		foreach ( $order->get_items( 'coupon' ) as $ci ) {
@@ -512,6 +554,17 @@ add_action( 'woocommerce_store_api_checkout_order_processed', function ( $order 
 }, 20 );
 add_action( 'woocommerce_order_status_cancelled', function ( $order_id, $order = null ) {
 	$order = $order instanceof WC_Order ? $order : wc_get_order( $order_id );
+	$free  = $order ? $order->get_meta( '_fika_gc_free_ship' ) : '';
+	if ( $free && ! $order->get_meta( '_fika_gc_free_ship_back' ) ) {
+		$c = new WC_Coupon( $free );
+		if ( fika_gc_is_card( $c ) && (int) $c->get_meta( '_fika_gc_free_ship_used' ) === $order->get_id() ) {
+			$c->delete_meta_data( '_fika_gc_free_ship_used' );
+			$c->save();
+			$order->update_meta_data( '_fika_gc_free_ship_back', time() );
+			$order->save_meta_data();
+			$order->add_order_note( 'Order cancelled: the free first delivery is back on gift card ' . strtoupper( $free ) . '.' );
+		}
+	}
 	$spent = $order ? $order->get_meta( '_fika_gc_spent' ) : null;
 	if ( ! is_array( $spent ) || $order->get_meta( '_fika_gc_given_back' ) ) {
 		return;
@@ -544,7 +597,7 @@ add_action( 'rest_api_init', function () {
 				$exp     = ( new DateTime( 'now', wp_timezone() ) )->modify( '+' . FIKA_GC_MONTHS . ' months' );
 				$GLOBALS['fika_xm_mail_force'] = (bool) $req->get_param( 'xmas' );
 				$email   = fika_gc_mailer_email();
-				$html    = apply_filters( 'woocommerce_mail_content', $email->style_inline( fika_gc_render( $email, $g, 'FIKA-SAMP-LE25', 25, $exp, $to_them ) ) );
+				$html    = apply_filters( 'woocommerce_mail_content', $email->style_inline( fika_gc_render( $email, $g, 'FIKA-SAMP-LE25', max( 5, min( 250, (float) ( $req->get_param( 'amount' ) ? $req->get_param( 'amount' ) : 25 ) ) ), $exp, $to_them ) ) );
 				return new WP_REST_Response( array( 'subject' => $to_them ? 'Lea sent you a Fika gift card' : 'Your Fika gift card for Maya', 'html' => $html ) );
 			} catch ( Throwable $e ) {
 				return new WP_REST_Response( array( 'error' => $e->getMessage() . ' @' . basename( $e->getFile() ) . ':' . $e->getLine() ), 500 );
@@ -630,6 +683,6 @@ add_filter( 'the_content', function ( $content ) {
 		. '<header class="xm-gcp-top"><p class="xm-gcp-kick">Gift cards</p><h1>A Fika gift card</h1>'
 		. '<p>They choose their own Swedish pick-and-mix, delivered anywhere in Lebanon. Any amount from $5 to $250, sent by email and valid for 3 months.</p></header>'
 		. '<div id="xmGcPage" class="xm-gcp-form"><noscript><p>Please switch on JavaScript to buy a gift card.</p></noscript></div>'
-		. '<ol class="xm-gcp-how"><li><b>Choose</b> the amount and write a short message.</li><li><b>Pay with Whish</b> to 79 411 565. Your order waits until we see the payment.</li><li><b>We send the card</b> by email, to them or to you, as soon as the payment is confirmed.</li><li><b>They spend it</b> on candy and delivery, in one order or several, for 3 months.</li></ol>'
+		. '<ol class="xm-gcp-how"><li><b>Choose</b> the amount and write a short message.</li><li><b>Pay with Whish</b> to 79 411 565. Your order waits until we see the payment.</li><li><b>We send the card</b> by email, to them or to you, as soon as the payment is confirmed.</li><li><b>They spend it</b> on candy and delivery, in one order or several, for 3 months. From $50, their first delivery is free.</li></ol>'
 		. '</div></main>' . "\n" . '<!-- /wp:html -->' . "\n\n" . '<!-- wp:block {"ref":242} /-->';
 }, 0 );

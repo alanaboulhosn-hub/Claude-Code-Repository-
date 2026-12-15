@@ -390,16 +390,16 @@
 	});
 
 	/* ---------- gift cards: a link in the menu and footer, a button on the home gift card, the form on /gift-cards/ ---------- */
-	var GC = { min: 5, max: 250, picks: [10, 25, 50, 100] };
+	var GC = { min: 5, max: 250, free: 50, picks: [10, 25, 50, 100] };
 	function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 	function gcKey() { try { return new URLSearchParams(location.search).get('fika_xm_preview') || ''; } catch (e) { return ''; } }
 	function gcBuild(w) {
 		w.classList.add('xm-gc');
 		w.innerHTML = '<div class="xm-gc-sheet">' +
 			'<div class="xm-gc-card"><div class="t"><span class="k">Fika</span><span>God Jul</span></div><div><div class="v" data-o="v">$25</div>' +
-			'<div class="w">For <b data-o="to">…</b> · from <b data-o="from">…</b></div><div class="m" data-o="msg"></div></div></div>' +
+			'<div class="w">For <b data-o="to">…</b> · from <b data-o="from">…</b></div><div class="m" data-o="msg"></div><div class="f" data-o="free">First delivery free</div></div></div>' +
 			'<form novalidate><label>How much?</label><div class="xm-gc-picks">' + GC.picks.map(function (n) { return '<button type="button" data-a="' + n + '">$' + n + '</button>'; }).join('') + '</div>' +
-			'<div class="xm-gc-amt"><span>$</span><input id="xmGcA" inputmode="decimal" autocomplete="off" value="25" aria-label="Any amount"></div><p class="xm-gc-hint" data-o="ah">Any amount from $' + GC.min + ' to $' + GC.max + '.</p>' +
+			'<div class="xm-gc-amt"><span>$</span><input id="xmGcA" inputmode="decimal" autocomplete="off" value="25" aria-label="Any amount"></div><p class="xm-gc-hint" data-o="ah"></p>' +
 			'<label for="xmGcTo">Who is it for?</label><input id="xmGcTo" maxlength="30" autocomplete="off">' +
 			'<label for="xmGcFr">From</label><input id="xmGcFr" maxlength="30" autocomplete="name">' +
 			'<label for="xmGcM">A short message (optional)</label><textarea id="xmGcM" maxlength="140" rows="2"></textarea>' +
@@ -412,11 +412,13 @@
 		function o(k) { return w.querySelector('[data-o="' + k + '"]'); }
 		function val(id) { return (w.querySelector('#' + id).value || '').trim(); }
 		function draw() {
-			var a = st.a, ok = a >= GC.min && a <= GC.max;
+			var a = st.a, ok = a >= GC.min && a <= GC.max, card = w.querySelector('.xm-gc-card');
+			card.classList.toggle('tr-rose', a >= GC.free && a < 100); card.classList.toggle('tr-velvet', a >= 100);
+			o('free').hidden = !(a >= GC.free);
 			o('v').textContent = '$' + (a ? (Math.round(a) === a ? a : a.toFixed(2)) : '0');
 			o('to').textContent = val('xmGcTo') || '…'; o('from').textContent = val('xmGcFr') || '…'; o('msg').textContent = val('xmGcM');
 			o('ah').className = ok ? 'xm-gc-hint' : 'xm-gc-err';
-			o('ah').textContent = ok ? 'Any amount from $' + GC.min + ' to $' + GC.max + '.' : 'Please choose an amount from $' + GC.min + ' to $' + GC.max + '.';
+			o('ah').textContent = ok ? 'Any amount from $' + GC.min + ' to $' + GC.max + '. From $' + GC.free + ', their first delivery is free.' : 'Please choose an amount from $' + GC.min + ' to $' + GC.max + '.';
 			w.querySelectorAll('.xm-gc-picks button').forEach(function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-a') === a ? 'true' : 'false'); });
 			w.querySelectorAll('.xm-gc-seg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-s') === st.send ? 'true' : 'false'); });
 			o('mailrow').hidden = st.send !== 'mail';
