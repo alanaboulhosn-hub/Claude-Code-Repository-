@@ -130,6 +130,19 @@ add_action( 'woocommerce_store_api_validate_add_to_cart', function ( $product ) 
 		throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'fika_gc_window_only', 'Gift cards are bought from the gift card window.', 400 );
 	}
 } );
+// the gift card product is PRIVATE (nobody sees it in the shop, its lists or search); it can only be bought while the
+// Christmas look is on, or by whoever holds the preview link (key in the address or form, or the preview cookie)
+add_filter( 'woocommerce_is_purchasable', function ( $ok, $product ) {
+	if ( ! $product || (int) $product->get_id() !== fika_gc_product_id() ) {
+		return $ok;
+	}
+	// phpcs:disable WordPress.Security.NonceVerification
+	$key = static function ( $v ) {
+		return is_string( $v ) && hash_equals( FIKA_XM_PREVIEW_KEY, $v );
+	};
+	return get_option( 'fika_xm_on' ) || $key( $_GET['fika_xm_preview'] ?? '' ) || $key( $_POST['fika_xm_preview'] ?? '' ) || $key( $_COOKIE['fika_xm_preview'] ?? '' );
+	// phpcs:enable
+}, 20, 2 );
 add_action( 'woocommerce_before_calculate_totals', function ( $cart ) {
 	foreach ( $cart->get_cart() as $k => $ci ) {
 		if ( ! fika_gc_is_item( $ci ) ) {
