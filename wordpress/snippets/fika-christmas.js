@@ -1,4 +1,4 @@
-/* Fika Christmas: decorations only (snow, fairy lights, Santa hats, the Christmas calendar, a snowy village).
+/* Fika Christmas: decorations only (snow, fairy lights, Santa hats, a gift card, a snowy village).
    Needs body.fika-xm. Every part is optional: if one fails, the page and the rest carry on. */
 (function () {
 	var b = document.body;
@@ -297,71 +297,7 @@
 	}
 	safe(sprigs);
 
-	/* ---------- the Christmas calendar and the gift card (home page) ---------- */
-	var DAYS = [
-		['candle', 'The first candle', 'Swedish homes light the first of four Advent candles on the first Sunday of Advent, then one more each Sunday until Christmas.'],
-		['star', 'A star in every window', 'In December almost every Swedish window holds a glowing paper star or a candle bridge, a little arch of seven lights that keeps the long nights warm.'],
-		['candy', 'Julgodis', 'Christmas candy has its own word in Swedish: julgodis. Families make toffee and marzipan, and fill bowls with pick-and-mix to share.'],
-		['ginger', 'Pepparkakor', 'Thin ginger biscuits are baked all month. Make a wish, press the middle of one, and if it breaks into three pieces your wish will come true.'],
-		['cup', 'Glögg', 'Warm spiced glögg is poured into small cups with raisins and almonds. A cosy December evening often means glögg, biscuits and a bowl of sweets.'],
-		['heart', 'Lördagsgodis', 'Swedish children save their sweets for Saturday, lördagsgodis. In December the rule bends a little, and nobody minds.'],
-		['house', 'The tomte', 'The tomte is a small bearded elf who looks after the house. Leave him a bowl of rice porridge with butter on Christmas Eve, or he may play tricks.'],
-		['goat', 'The Christmas goat', 'A straw goat, the julbock, stands in Swedish homes and town squares. The giant one in Gävle has been built every December since 1966.'],
-		['tree', 'A calendar on television', 'Every December, Sweden watches the same television advent calendar: one story in 24 parts, a new door each morning until Christmas Eve.'],
-		['candy', 'The first candy cane', 'The red and white candy cane, polkagris, was first made in 1859 in the small town of Gränna, by a widow called Amalia Eriksson.'],
-		['bun', 'Saffron', 'Saffron is the taste of a Swedish December, baked into soft golden buns shaped like a curled S.'],
-		['moon', 'The night before Lucia', 'Tonight Swedish children press their white gowns and make crowns of candles. Lucia morning starts long before dawn.'],
-		['crown', 'Lucia', 'Today is Lucia. Before sunrise, a girl in white with a crown of candles leads a procession of singers, bringing light to the darkest time of the year.'],
-		['bun', 'Lussekatter', 'Lucia buns, lussekatter, are saffron buns dotted with raisins. They are eaten with coffee in the afternoon: a true Swedish fika.'],
-		['cup', 'Fika', 'Fika is the Swedish coffee break with something sweet, shared with friends or colleagues. In December it tends to last a little longer.'],
-		['bell', 'Julbord', 'The Christmas table, julbord, is eaten in rounds: herring first, then ham and cold dishes, then warm meatballs, and sweets at the very end.'],
-		['star', 'Straw and red apples', 'Swedish trees are dressed with straw stars, small red apples and paper hearts: simple things that glow under warm lights.'],
-		['heart', 'Dipping day', 'On Christmas Eve many families dip bread into the broth the ham was cooked in. That is why the day is also called dopparedagen, dipping day.'],
-		['flake', 'Ris à la Malta', 'Rice pudding with whipped cream and orange or a red berry sauce. Whoever finds the hidden almond in the Christmas porridge is said to marry next.'],
-		['gift', 'Rhymes on the gifts', 'Swedish presents often come with a short rhyme on the tag, a julklappsrim, giving a playful hint about what is inside.'],
-		['moon', 'The shortest day', 'Today is the shortest day of the year. In Stockholm the sun sets before three in the afternoon, which is why Swedes love their candles so much.'],
-		['house', 'Mys', 'Mys means cosy time together: blankets, candles, a film and something sweet. A bowl of pick-and-mix is part of it.'],
-		['tree', 'Little Christmas Eve', 'The evening before Christmas Eve is lillejulafton. The last gifts are wrapped and the candy bowls are filled.'],
-		['gift', 'God Jul', 'Christmas Eve is the big day in Sweden. At three o’clock the whole country watches Donald Duck, Kalle Anka, then come the julbord, the gifts and the julgodis. God Jul from all of us at Fika.']
-	];
-	function calendar() {
-		var c = document.createElement('section');
-		c.className = 'xm-cal';
-		c.setAttribute('aria-label', 'The Fika Christmas calendar');
-		var openUpTo = today.m === 12 ? Math.min(24, today.d) : (today.m === 1 ? 24 : 0);
-		var opened = {};
-		try { opened = JSON.parse(localStorage.getItem('fika_xm_doors') || '{}') || {}; } catch (e) { opened = {}; }
-		var doors = '';
-		for (var i = 1; i <= 24; i++) {
-			var st = i > openUpTo ? 'locked' : (i === openUpTo && today.m === 12 ? 'today' : 'past');
-			if (opened[i] && st !== 'locked') { st += ' open'; }
-			doors += '<button type="button" class="xm-door ' + st + '" data-d="' + i + '" aria-label="' + (i > openUpTo ? i + ' December: opens on ' + i + ' December' : 'Open door ' + i) + '">' +
-				'<span class="in">' + icon(DAYS[i - 1][0]) + '</span><span class="lid"><b>' + i + '</b><small>' + (i > openUpTo ? 'Dec' : (st.indexOf('today') === 0 ? 'Today' : 'Open')) + '</small></span></button>';
-		}
-		c.innerHTML = '<div class="xm-cal-in"><h2>The Fika <span>Christmas</span> calendar</h2>' +
-			'<p class="sub">One little Swedish Christmas tradition behind each door, from the 1st to the 24th of December. A new door opens every day.</p>' +
-			'<div class="xm-doors">' + doors + '</div><div class="xm-note" hidden></div></div>';
-		var note = c.querySelector('.xm-note');
-		function show(d, scroll) {
-			var x = DAYS[d - 1];
-			note.hidden = false;
-			note.innerHTML = '<div class="d">' + d + ' December</div><h3>' + x[1] + '</h3><p>' + x[2] + '</p>' +
-				(d === 3 || d === 6 || d === 22 || d === 24 ? '<a class="go" href="/mix-your-own/">Fill your own bowl</a>' : '');
-			if (scroll && note.getBoundingClientRect().bottom > window.innerHeight) { note.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); }
-		}
-		c.addEventListener('click', function (e) {
-			var btn = e.target.closest ? e.target.closest('.xm-door') : null;
-			if (!btn || btn.classList.contains('locked')) { return; }
-			var d = +btn.getAttribute('data-d');
-			btn.classList.add('open');
-			opened[d] = 1;
-			try { localStorage.setItem('fika_xm_doors', JSON.stringify(opened)); } catch (x) {}
-			show(d, true);
-		});
-		if (openUpTo) { show(openUpTo, false); }
-		snow(c, { max: small ? 50 : 110, density: 0.00008 });
-		return c;
-	}
+	/* ---------- the gift card (home page) ---------- */
 	function giftCard() {
 		var g = div('xm-gift');
 		g.innerHTML = '<div class="xm-gift-card"><div class="txt"><h2>Give the gift of Swedish candy</h2>' +
@@ -382,16 +318,11 @@
 		return g;
 	}
 	safe(function () {
-		if (!home || document.querySelector('.xm-cal')) { return; }
+		if (!home || document.querySelector('.xm-gift')) { return; }
 		var at = document.getElementById('fkVideos') || document.querySelector('.fika-footer');
 		if (!at || !at.parentNode) { return; }
-		var k1 = div('xm-knit'), k2 = div('xm-knit'), cal = calendar();
+		// the Christmas calendar that stood here was taken out on 15 Dec 2026 (too late in December for it)
 		at.parentNode.insertBefore(giftCard(), at);
-		at.parentNode.insertBefore(k1, at);
-		at.parentNode.insertBefore(cal, at);
-		at.parentNode.insertBefore(k2, at);
-		// full width, like the videos section (the page's own 'alignfull' blocks)
-		[k1, cal, k2].forEach(function (x) { x.classList.add('alignfull'); });
 	});
 	// snow in the videos section
 	safe(function () { var v = document.getElementById('fkVideos'); if (v && !v.querySelector('.xm-snow')) { snow(v, { max: small ? 40 : 90 }); } });

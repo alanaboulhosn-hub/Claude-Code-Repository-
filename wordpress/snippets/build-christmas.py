@@ -32,9 +32,8 @@ ver = hashlib.sha1((css + js + mail).encode()).hexdigest()[:10]
 php = r"""<?php
 /**
  * Fika: Christmas look. A warm, cosy Swedish Christmas over the normal site: cream paper, pine green, cranberry and
- * candle gold, snow, fairy lights, Santa hats, a Christmas calendar on the home page (24 doors, one Swedish Christmas
- * tradition each, opening day by day in Beirut time), a gift card, a snowy village in the footer and a candy cane
- * cursor. Colours and decorations only: every page, button and checkout step works exactly as before.
+ * candle gold, snow, fairy lights, Santa hats, a gift card on the home page, a snowy village in the footer and a
+ * candy cane cursor (the Christmas calendar was taken out on 15 Dec 2026). Colours and decorations only: every page, button and checkout step works exactly as before.
  * - Installed switched off. One click on "Christmas look" in the WP admin top bar switches it on (option fika_xm_on),
  *   another click switches it off again. Deactivating the snippet removes it completely; the site underneath is never
  *   changed.
@@ -42,6 +41,9 @@ php = r"""<?php
  * - The page cache (LiteSpeed) is cleared at each click, so no visitor gets a stale look.
  * - Private preview while it is off: any shop page with ?fika_xm_preview=<FIKA_XM_PREVIEW_KEY> shows the look to
  *   whoever opens that link (no login needed), nobody else; links on the page keep the key, a small note says so.
+ *   The link also leaves a cookie for that browser's session, so the bag, checkout and account pages (never cached)
+ *   keep the look even when a script sends the shopper there without the key; ?fika_xm_preview=off ends it.
+ *   Pages shown through the cookie are never cached.
  * - Emails to customers get a Christmas look too, but only while it is on for everyone (not with the preview link):
  *   colours, red logo with the Santa hat, pine footer, "God Jul!", a 🎄 in some subjects (see the end of this file).
  * - Built from wordpress/snippets/fika-christmas.css, fika-christmas.js and fika-christmas-emails.php by
@@ -58,13 +60,44 @@ if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 
 if ( ! function_exists( 'fika_xm_on' ) ) {
 	// the private preview link: the look on that page for whoever opens it (links on the page keep the key)
+	function fika_xm_preview_key() {
+		return isset( $_GET['fika_xm_preview'] ) && is_string( $_GET['fika_xm_preview'] ) && hash_equals( FIKA_XM_PREVIEW_KEY, $_GET['fika_xm_preview'] ); // phpcs:ignore WordPress.Security.NonceVerification
+	}
+	// the preview cookie counts only on the bag, checkout and account pages, which are never cached
+	function fika_xm_preview_cookie() {
+		return isset( $_COOKIE['fika_xm_preview'] ) && is_string( $_COOKIE['fika_xm_preview'] ) && hash_equals( FIKA_XM_PREVIEW_KEY, $_COOKIE['fika_xm_preview'] )
+			&& function_exists( 'is_checkout' ) && did_action( 'wp' ) && ( is_checkout() || is_cart() || is_account_page() );
+	}
 	function fika_xm_preview() {
-		return ! is_admin() && isset( $_GET['fika_xm_preview'] ) && is_string( $_GET['fika_xm_preview'] ) && hash_equals( FIKA_XM_PREVIEW_KEY, $_GET['fika_xm_preview'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		return ! is_admin() && ( fika_xm_preview_key() || fika_xm_preview_cookie() );
 	}
 	function fika_xm_on() {
 		return ! is_admin() && ( get_option( 'fika_xm_on' ) || fika_xm_preview() );
 	}
 }
+
+// the preview link leaves a cookie for this browser's session (?fika_xm_preview=off removes it)
+add_action( 'init', function () {
+	if ( is_admin() || headers_sent() || ! isset( $_GET['fika_xm_preview'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		return;
+	}
+	if ( 'off' === $_GET['fika_xm_preview'] ) { // phpcs:ignore WordPress.Security.NonceVerification
+		setcookie( 'fika_xm_preview', '', time() - 3600, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
+	} elseif ( fika_xm_preview_key() && ! fika_xm_preview_cookie() ) {
+		setcookie( 'fika_xm_preview', FIKA_XM_PREVIEW_KEY, 0, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
+	}
+} );
+// a page shown through the cookie (no key in its address) is never cached, so nobody else can be served it
+add_action( 'template_redirect', function () {
+	if ( is_admin() || get_option( 'fika_xm_on' ) || fika_xm_preview_key() || ! fika_xm_preview_cookie() ) {
+		return;
+	}
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	do_action( 'litespeed_control_set_nocache', 'fika christmas preview' );
+	nocache_headers();
+}, 0 );
 
 // the preview link: links on the page keep the key, and a small note says it is a preview
 add_action( 'wp_footer', function () {
