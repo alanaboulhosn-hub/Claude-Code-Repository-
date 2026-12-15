@@ -389,6 +389,133 @@
 		new MutationObserver(function () { clearTimeout(mt); mt = setTimeout(function () { safe(fishHats); safe(sprigs); }, 150); }).observe(document.body, { childList: true, subtree: true });
 	});
 
+	/* ---------- gift cards: a link in the menu, a button on the home gift card, the gift card window ---------- */
+	var GC = { min: 5, max: 250, picks: [10, 25, 50, 100] };
+	function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+	function gcKey() { try { return new URLSearchParams(location.search).get('fika_xm_preview') || ''; } catch (e) { return ''; } }
+	function gcWin() {
+		var w = document.getElementById('xmGc');
+		if (w) { return w; }
+		w = document.createElement('div');
+		w.id = 'xmGc'; w.className = 'xm-gc'; w.hidden = true;
+		w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'xmGcT');
+		w.innerHTML = '<div class="xm-gc-sheet"><button type="button" class="xm-gc-x" aria-label="Close">&times;</button>' +
+			'<h2 id="xmGcT">A Fika gift card</h2><p class="xm-gc-sub">They choose their own candy. Sent by email, valid for 3 months.</p>' +
+			'<div class="xm-gc-card"><div class="t"><span class="k">Fika</span><span>God Jul</span></div><div><div class="v" data-o="v">$25</div>' +
+			'<div class="w">For <b data-o="to">…</b> · from <b data-o="from">…</b></div><div class="m" data-o="msg"></div></div></div>' +
+			'<form novalidate><label>How much?</label><div class="xm-gc-picks">' + GC.picks.map(function (n) { return '<button type="button" data-a="' + n + '">$' + n + '</button>'; }).join('') + '</div>' +
+			'<div class="xm-gc-amt"><span>$</span><input id="xmGcA" inputmode="decimal" autocomplete="off" value="25" aria-label="Any amount"></div><p class="xm-gc-hint" data-o="ah">Any amount from $' + GC.min + ' to $' + GC.max + '.</p>' +
+			'<label for="xmGcTo">Who is it for?</label><input id="xmGcTo" maxlength="30" autocomplete="off">' +
+			'<label for="xmGcFr">From</label><input id="xmGcFr" maxlength="30" autocomplete="name">' +
+			'<label for="xmGcM">A short message (optional)</label><textarea id="xmGcM" maxlength="140" rows="2"></textarea>' +
+			'<label>How should it reach them?</label><div class="xm-gc-seg"><button type="button" data-s="mail" aria-pressed="true">Email it to them</button><button type="button" data-s="me" aria-pressed="false">Send it to me</button></div>' +
+			'<div data-o="mailrow"><label for="xmGcE">Their email</label><input id="xmGcE" type="email" autocomplete="off" inputmode="email"></div>' +
+			'<p class="xm-gc-hint" data-o="sh">They get it by email as soon as your Whish payment is confirmed.</p>' +
+			'<p class="xm-gc-err" role="alert" data-o="err"></p><button type="submit" class="xm-gc-go">Add to bag and pay with Whish</button>' +
+			'<p class="xm-gc-hint">Gift cards are paid in advance with Whish Money. They pay for candy and delivery, and whatever is not spent stays on the code.</p></form></div>';
+		document.body.appendChild(w);
+		var st = { a: 25, send: 'mail' };
+		function o(k) { return w.querySelector('[data-o="' + k + '"]'); }
+		function val(id) { return (w.querySelector('#' + id).value || '').trim(); }
+		function draw() {
+			var a = st.a, ok = a >= GC.min && a <= GC.max;
+			o('v').textContent = '$' + (a ? (Math.round(a) === a ? a : a.toFixed(2)) : '0');
+			o('to').textContent = val('xmGcTo') || '…'; o('from').textContent = val('xmGcFr') || '…'; o('msg').textContent = val('xmGcM');
+			o('ah').className = ok ? 'xm-gc-hint' : 'xm-gc-err';
+			o('ah').textContent = ok ? 'Any amount from $' + GC.min + ' to $' + GC.max + '.' : 'Please choose an amount from $' + GC.min + ' to $' + GC.max + '.';
+			w.querySelectorAll('.xm-gc-picks button').forEach(function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-a') === a ? 'true' : 'false'); });
+			w.querySelectorAll('.xm-gc-seg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-s') === st.send ? 'true' : 'false'); });
+			o('mailrow').hidden = st.send !== 'mail';
+			o('sh').textContent = st.send === 'mail' ? 'They get it by email as soon as your Whish payment is confirmed.' : 'You get it by email, to forward on WhatsApp or print.';
+		}
+		w.addEventListener('input', function (e) {
+			if (e.target.id === 'xmGcA') { var n = parseFloat(String(e.target.value).replace(',', '.')); st.a = isFinite(n) ? Math.round(n * 100) / 100 : 0; }
+			o('err').textContent = ''; draw();
+		});
+		w.addEventListener('click', function (e) {
+			var t = e.target;
+			if (t === w || t.closest('.xm-gc-x')) { gcClose(); return; }
+			var pk = t.closest('.xm-gc-picks button'); if (pk) { st.a = +pk.getAttribute('data-a'); w.querySelector('#xmGcA').value = st.a; draw(); return; }
+			var sg = t.closest('.xm-gc-seg button'); if (sg) { st.send = sg.getAttribute('data-s'); draw(); }
+		});
+		w.addEventListener('keydown', function (e) { if (e.key === 'Escape') { gcClose(); } });
+		w.querySelector('form').addEventListener('submit', function (e) {
+			e.preventDefault();
+			var go = w.querySelector('.xm-gc-go'), err = o('err');
+			if (!(st.a >= GC.min && st.a <= GC.max)) { err.textContent = 'Please choose an amount from $' + GC.min + ' to $' + GC.max + '.'; return; }
+			if (!val('xmGcTo') || !val('xmGcFr')) { err.textContent = 'Please write who it is for and who it is from.'; return; }
+			if (st.send === 'mail' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('xmGcE'))) { err.textContent = 'Please check their email address.'; return; }
+			var fd = new FormData();
+			fd.append('amount', st.a); fd.append('to', val('xmGcTo')); fd.append('from', val('xmGcFr')); fd.append('msg', val('xmGcM'));
+			fd.append('send', st.send); fd.append('email', val('xmGcE')); fd.append('fika_xm_preview', gcKey());
+			go.disabled = true; go.textContent = 'Adding…';
+			fetch('/?wc-ajax=fika_gc_add', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
+				if (!r || !r.success) { throw new Error((r && r.data && r.data.msg) || 'The gift card could not be added. Please try again.'); }
+				var u = r.data.checkout || '/checkout/', k = gcKey();
+				location.href = k ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'fika_xm_preview=' + encodeURIComponent(k) : u;
+			}).catch(function (x) {
+				err.textContent = x && x.message ? x.message : 'The gift card could not be added. Please try again.';
+				go.disabled = false; go.textContent = 'Add to bag and pay with Whish';
+			});
+		});
+		draw();
+		return w;
+	}
+	var gcLast = null;
+	function gcOpen() {
+		var w = gcWin(); gcLast = document.activeElement;
+		w.hidden = false; document.documentElement.classList.add('xm-gc-open');
+		setTimeout(function () { var f = w.querySelector('#xmGcA'); if (f) { f.focus(); } }, 30);
+	}
+	function gcClose() {
+		var w = document.getElementById('xmGc'); if (!w) { return; }
+		w.hidden = true; document.documentElement.classList.remove('xm-gc-open');
+		if (location.hash === '#gift-cards') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+		if (gcLast && gcLast.focus) { gcLast.focus(); }
+	}
+	safe(function () {
+		if (/\/checkout\//.test(location.pathname)) { return; }
+		var about = document.querySelector('.fika-nav-links a[href*="about-us"]');
+		if (about && !document.querySelector('.fika-nav-links .xm-gc-link')) {
+			var a = about.cloneNode(false);
+			a.className = (about.className ? about.className + ' ' : '') + 'xm-gc-link'; a.removeAttribute('aria-current');
+			a.href = '/#gift-cards'; a.textContent = 'Gift cards';
+			about.parentNode.insertBefore(a, about);
+		}
+		var fa = document.querySelector('.fika-foot-shop a[href*="about-us"]');
+		if (fa && fa.closest('li') && !document.querySelector('.fika-foot-shop .xm-gc-link')) {
+			var li = fa.closest('li').cloneNode(true), l = li.querySelector('a');
+			l.href = '/#gift-cards'; l.textContent = 'Gift cards'; l.classList.add('xm-gc-link');
+			fa.closest('li').parentNode.insertBefore(li, fa.closest('li'));
+		}
+		var btns = document.querySelector('.xm-gift .btns');
+		if (btns && !btns.querySelector('.xm-gc-btn')) {
+			btns.innerHTML = '<a class="p" href="/mix-your-own/">Send a gift bag</a><a class="s xm-gc-btn" href="/#gift-cards">Buy a gift card</a>';
+		}
+		document.addEventListener('click', function (e) {
+			var l = e.target.closest ? e.target.closest('a[href$="#gift-cards"]') : null;
+			if (!l || !home) { return; }
+			e.preventDefault(); gcOpen();
+		});
+		if (home && location.hash === '#gift-cards') { gcOpen(); }
+		window.addEventListener('hashchange', function () { if (home && location.hash === '#gift-cards') { gcOpen(); } });
+	});
+	/* ---------- checkout: the code box takes gift cards too ---------- */
+	safe(function () {
+		if (!/\/checkout\//.test(location.pathname)) { return; }
+		var t;
+		function words() {
+			document.querySelectorAll('.wc-block-components-totals-coupon-link, .wc-block-components-totals-coupon .wc-block-components-panel__button, .wc-block-components-totals-coupon__input label').forEach(function (el) {
+				for (var i = 0; i < el.childNodes.length; i++) {
+					var w = el.childNodes[i];
+					if (w.nodeType === 3 && /^\s*(Add (a )?coupons?|Enter code)\s*$/i.test(w.nodeValue)) { w.nodeValue = 'Gift card or code'; }
+				}
+			});
+		}
+		words();
+		new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { safe(words); }, 120); }).observe(document.body, { childList: true, subtree: true });
+	});
+
 	/* ---------- a click: a soft gold ring and a few snowflakes ---------- */
 	safe(function () {
 		if (reduce) { return; }

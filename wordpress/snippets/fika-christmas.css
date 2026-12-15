@@ -437,3 +437,40 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
   55% { transform: translate(var(--x), var(--y)) scale(1.08) rotate(var(--r)); opacity: 1; }
   100% { transform: translate(var(--x), calc(var(--y) + 16px)) scale(.9) rotate(var(--r)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .xm-pop b { display: none; } }
+
+/* gift cards: the window */
+html.xm-gc-open { overflow: hidden; }
+.xm-gc { position: fixed; inset: 0; z-index: 2147482000; background: rgba(18, 30, 24, .55); display: flex; align-items: flex-end; justify-content: center; padding: 0; }
+@media (min-width: 761px) { .xm-gc { align-items: center; padding: 24px; } }
+.xm-gc[hidden] { display: none !important; }
+.xm-gc-sheet { position: relative; width: min(520px, 100vw); max-height: 94dvh; overflow: auto; background: #fffaf3; color: #3a2a1f; border-radius: 22px 22px 0 0; padding: 22px max(18px, env(safe-area-inset-left, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 24px 60px rgba(18, 61, 44, .35); font: 16px/1.45 Outfit, Arial, sans-serif; text-align: left; }
+@media (min-width: 761px) { .xm-gc-sheet { border-radius: 22px; padding: 26px 28px; } }
+.xm-gc-sheet h2 { font-family: 'NF Le Petit Cochon', 'Bebas Neue', cursive; font-variant: small-caps; font-weight: 400; color: #b3202c; font-size: 32px; line-height: 1.05; margin: 0 40px 4px 0; }
+.xm-gc-sub { margin: 0 0 14px; color: #6f5c4d; font-size: 15px; }
+.xm-gc-x { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f4e6d1; color: #3a2a1f; font-size: 24px; line-height: 1; cursor: pointer; }
+.xm-gc-card { border-radius: 18px; padding: 18px 20px; color: #fffaf3; background: radial-gradient(circle at 88% 12%, rgba(214, 160, 62, .35), transparent 42%), linear-gradient(140deg, #1d5a42, #123d2c); min-height: 170px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; box-shadow: 0 14px 26px -18px rgba(18, 61, 44, .9); }
+.xm-gc-card .t { display: flex; justify-content: space-between; font-size: 14px; }
+.xm-gc-card .k { font: italic 700 24px/1 'Fanwood Text', Georgia, serif; color: #f4d892; }
+.xm-gc-card .v { font: 400 52px/1 'Bebas Neue', Arial, sans-serif; }
+.xm-gc-card .w { font-size: 14px; } .xm-gc-card .w b { font-weight: 600; }
+.xm-gc-card .m { font: italic 16px/1.3 'Fanwood Text', Georgia, serif; color: #f6ead6; overflow-wrap: anywhere; }
+.xm-gc label { display: block; font-size: 13px; font-weight: 600; color: #6f5c4d; margin: 14px 0 5px; }
+.xm-gc input, .xm-gc textarea { width: 100%; box-sizing: border-box; font: 16px Outfit, Arial, sans-serif; color: #3a2a1f; background: #fff; border: 1px solid #d9c3a3; border-radius: 10px; min-height: 46px; padding: 10px 12px; }
+.xm-gc textarea { min-height: 64px; resize: vertical; }
+.xm-gc input:focus, .xm-gc textarea:focus, .xm-gc button:focus-visible { outline: 2px solid #1d5a42; outline-offset: 2px; }
+.xm-gc-picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.xm-gc-picks button { border: 1.5px solid #e9d7bd; background: #fff; color: #3a2a1f; border-radius: 12px; min-height: 46px; font: 600 16px Outfit, Arial, sans-serif; cursor: pointer; }
+.xm-gc-picks button[aria-pressed="true"] { border-color: #1d5a42; background: #e7f0ea; color: #1d5a42; }
+.xm-gc-amt { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 8px; }
+.xm-gc-amt span { font-weight: 700; font-size: 20px; color: #1d5a42; }
+.xm-gc-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #f4e6d1; padding: 4px; border-radius: 12px; }
+.xm-gc-seg button { border: 0; background: none; border-radius: 9px; min-height: 42px; font: 600 14px Outfit, Arial, sans-serif; color: #3a2a1f; cursor: pointer; }
+.xm-gc-seg button[aria-pressed="true"] { background: #fff; color: #1d5a42; box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.xm-gc-hint { font-size: 13px; color: #6f5c4d; margin: 6px 0 0; }
+.xm-gc-err { font-size: 14px; color: #b3202c; font-weight: 600; margin: 8px 0 0; }
+.xm-gc-err:empty { display: none; }
+.xm-gc-go { width: 100%; border: 0; border-radius: 12px; min-height: 52px; margin-top: 16px; background: #b3202c; color: #fff; font: 600 17px Outfit, Arial, sans-serif; cursor: pointer; }
+.xm-gc-go:disabled { opacity: .6; cursor: default; }
+/* a bag holding only gift cards: no Fika Club grams, no bag drawing, no delivery dates at checkout */
+body.xm-gc-only .fika-signcard, body.xm-gc-only .fika-bagviz, body.xm-gc-only .fika-eta { display: none !important; }
+body.xm-gc-only .wc-block-checkout__sidebar:not(:has(> :not(.fika-bagviz))) { display: none !important; }

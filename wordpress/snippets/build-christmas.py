@@ -28,7 +28,7 @@ for f in sorted((d.parent / 'email-assets' / 'christmas').glob('fika-email-xm-*.
 mail = (d / 'fika-christmas-emails.php').read_text().replace('<?php', '', 1).strip()
 mail = mail.replace('%IMGS%', json.dumps(imgs, sort_keys=True))
 assert 'FIKA_XM_IMGS' not in json.dumps(imgs)
-ver = hashlib.sha1((css + js + mail).encode()).hexdigest()[:10]
+ver = hashlib.sha1((css + js + mail + (d / 'fika-christmas-giftcards.php').read_text()).encode()).hexdigest()[:10]
 php = r"""<?php
 /**
  * Fika: Christmas look. A warm, cosy Swedish Christmas over the normal site: cream paper, pine green, cranberry and
@@ -47,7 +47,7 @@ php = r"""<?php
  * - Emails to customers get a Christmas look too, but only while it is on for everyone (not with the preview link):
  *   colours, red logo with the Santa hat, pine footer, "God Jul!", a 🎄 in some subjects (see the end of this file).
  * - Built from wordpress/snippets/fika-christmas.css, fika-christmas.js and fika-christmas-emails.php by
- *   build-christmas.py (edit those, rebuild).
+ *   build-christmas.py (edit those, rebuild). Gift cards: fika-christmas-giftcards.php, built in at the end.
  * Installed with the Code Snippets plugin. Source: wordpress/snippets/fika-christmas.php
  */
 
@@ -184,6 +184,7 @@ FIKA_XM_JS
 	. "\n</script>\n";
 }, 98 );
 """
-php = php.replace('%VER%', ver).replace('%CSS%', css).replace('%JS%', js) + '\n' + mail + '\n'
+gc = (d / 'fika-christmas-giftcards.php').read_text().replace('<?php', '', 1).strip()
+php = php.replace('%VER%', ver).replace('%CSS%', css).replace('%JS%', js) + '\n' + mail + '\n\n' + gc + '\n'
 (d / 'fika-christmas.php').write_text(php)
 print('fika-christmas.php', ver, len(php), 'bytes')
