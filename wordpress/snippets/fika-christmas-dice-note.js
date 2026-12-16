@@ -12,7 +12,7 @@
 		return h + '</b>';
 	}
 	function die(kind) { return '<span class="xm-die xm-die-' + kind + '">' + [1, 2, 3, 4, 5, 6].map(face).join('') + '<em></em><em></em><em></em></span>'; }
-	function pair() { return '<span class="xm-dice2" aria-hidden="true">' + die('snow') + die('berry') + '</span>'; }
+	function pair() { return '<span class="xm-dice2" aria-hidden="true">' + die('pink') + die('blue') + '</span>'; }
 	function safe(f) { try { f(); } catch (e) { if (window.console) { console.warn('fika dice:', e); } } }
 
 	// the home page and shop page headers: under the countdown (or the words)

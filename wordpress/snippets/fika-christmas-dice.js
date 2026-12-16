@@ -115,7 +115,7 @@
 	tray.appendChild(el('div', 'fkd-rim')); tray.appendChild(el('div', 'fkd-lip'));
 	var felt = el('div', 'fkd-felt'); felt.appendChild(el('span', 'fkd-mark', 'Fika')); tray.appendChild(felt);
 	var glow = el('div', 'fkd-glow'); tray.appendChild(glow);
-	var dice = [makeDie('snow'), makeDie('berry')];
+	var dice = [makeDie('pink'), makeDie('blue')];
 	dice.forEach(function (d) { tray.appendChild(d.sh); });
 	dice.forEach(function (d) { tray.appendChild(d.el); });
 	scene.appendChild(tray); stage.appendChild(scene);
@@ -208,7 +208,7 @@
 	function plan(d, i, v) {
 		var side = i ? 1 : -1;
 		// each die ends turned a little towards its own side, so that the last roll brings the two in towards each other
-		var qEnd = qMul(qAx([0, 0, 1], side * rnd(0.06, 0.38)), UP[v]), mEnd = qMat(qEnd);
+		var qEnd = qMul(qAx([0, 0, 1], side * rnd(0.3, 0.6)), UP[v]), mEnd = qMat(qEnd);
 		// the last roll is towards the customer: a turn about the side face that points most to the left (-x)
 		var best = null;
 		[1, 2, 3, 4, 5, 6].forEach(function (k) {
