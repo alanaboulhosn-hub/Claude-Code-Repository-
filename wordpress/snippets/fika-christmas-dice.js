@@ -1,8 +1,9 @@
 /* Fika Christmas dice: the throw after an order (home page, right after "Place order").
    The data (window.FIKA_DICE_ROLL) is printed by fika-christmas-dice.php: the order's details and the throw the server
    made when the order was placed (a + b). These dice only show that throw: nothing on this page can change it.
-   Two real 3D dice (CSS 3D, no library): thrown onto a felt tray, they tumble, bounce, tip over an edge and settle on
-   the server's numbers, lit by a lamp above (each face is shaded from its angle to the light, as it turns).
+   Two 3D dice thrown onto a felt tray: they tumble, bounce, tip over an edge and settle on the server's numbers.
+   The throw is worked out here; the dice are drawn by three.js (WebGL, loaded when the popup opens) as glossy resin
+   dice, and by CSS 3D (each face shaded from its angle to the lamp) until then, or if WebGL is not there.
    With "reduce motion" the dice simply appear on their numbers. Preview (?fika_dice_demo=1|win|lose with the
    Christmas preview link): a made-up order, any number of throws, nothing saved. */
 (function () {
@@ -71,6 +72,8 @@
 	var VIEW = unit([0, Math.sin(TILT * Math.PI / 180), Math.cos(TILT * Math.PI / 180)]);
 	var HALF = unit([LIGHT[0] + VIEW[0], LIGHT[1] + VIEW[1], LIGHT[2] + VIEW[2]]);
 
+	var G = { on: false };                                 // the WebGL dice, once three.js has loaded (below)
+
 	/* ---------- a die: six faces with pips, and three inner planes that fill the rounded edges ---------- */
 	function makeDie(kind) {
 		var d = el('div', 'fkd-die fkd-' + kind), faces = {};
@@ -80,7 +83,7 @@
 			faces[v] = f; d.appendChild(f);
 		}
 		for (var k = 0; k < 3; k++) { d.appendChild(el('em')); }
-		return { el: d, faces: faces, q: [1, 0, 0, 0], c: [0, 0, 0], sh: el('div', 'fkd-sh') };
+		return { el: d, kind: kind, faces: faces, q: [1, 0, 0, 0], c: [0, 0, 0], sh: el('div', 'fkd-sh') };
 	}
 	// how high the die's centre sits when its lowest corner or edge touches the felt
 	function rest(m, h) { return h * (Math.abs(m[2][0]) + Math.abs(m[2][1]) + Math.abs(m[2][2])); }
@@ -98,6 +101,7 @@
 		var air = Math.max(0, c[2] - h), k = 1 + air / (h * 5), o = 0.62 * Math.max(0, 1 - air / (h * 7));
 		die.sh.style.transform = 'translate3d(' + (c[0] - LIGHT[0] / LIGHT[2] * air * 0.6).toFixed(1) + 'px,' + (c[1] - LIGHT[1] / LIGHT[2] * air * 0.6).toFixed(1) + 'px,0.5px) scale(' + k.toFixed(3) + ')';
 		die.sh.style.opacity = o.toFixed(3);
+		if (G.on) { glPut(die); }
 	}
 
 	/* ---------- the popup ---------- */
@@ -145,6 +149,219 @@
 	card.appendChild(after);
 	var live = el('div', 'fkd-sr'); live.setAttribute('aria-live', 'polite'); card.appendChild(live);
 
+	/* ---------- the dice drawn for real: three.js (WebGL), loaded only when this popup opens ----------
+	   The same throw as above; only the drawing changes. A canvas lies over the tray and draws the two dice as solid
+	   resin dice: rounded edges and corners, drilled and painted pips, a glossy clear coat, a studio light and its
+	   reflections, and a real shadow on the felt. Its camera matches the CSS perspective of the tray exactly, so the
+	   dice sit where the CSS dice would. If three.js does not load, or the phone has no WebGL, the CSS dice stay. */
+	var THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+	var GL_TOP = 50;                                       // the canvas reaches this far above the tray's box (dice in the air)
+	function glLoad() {
+		if (G.on || G.loading) { return; }
+		try { if (!('noModule' in document.createElement('script'))) { return; } } catch (e) { return; }
+		G.loading = true;
+		function ready() {
+			window.removeEventListener('fkd-three', ready);
+			var T = window.__fkdThree;
+			(function start() {
+				if (!T || !veil.parentNode) { return; }
+				if (busy) { setTimeout(start, 250); return; }    // never swap the dice in the middle of a throw
+				try { glStart(T); } catch (e) { glStop(); }
+			})();
+		}
+		if (window.__fkdThree) { ready(); return; }
+		window.addEventListener('fkd-three', ready);
+		var s = document.createElement('script'); s.type = 'module';
+		s.textContent = 'import * as T from "' + THREE_URL + '";window.__fkdThree=T;window.dispatchEvent(new Event("fkd-three"));';
+		document.head.appendChild(s);
+	}
+	// a studio around the dice, as light: a large soft lamp where LIGHT points, a weaker one opposite, a warm room
+	function glEnv(T) {
+		var w = 256, h = 128, data = new Float32Array(w * h * 4);
+		function world(v) {                                // tray direction -> three.js world direction
+			var a = TILT * Math.PI / 180, y = Math.cos(a) * v[1] - Math.sin(a) * v[2], z = Math.sin(a) * v[1] + Math.cos(a) * v[2];
+			return unit([v[0], -y, z]);
+		}
+		var lamps = [
+			{ d: world(LIGHT), size: 0.32, rgb: [9, 8.6, 8] },
+			{ d: unit([-0.32, 0.92, 0.2]), size: 0.13, rgb: [3.2, 3.1, 3] },   // a lamp overhead: the glint on the top faces
+			{ d: world(unit([0.75, -0.2, 0.62])), size: 0.42, rgb: [1.6, 1.7, 1.9] },
+			{ d: world(unit([0.1, -0.9, 0.45])), size: 0.5, rgb: [1.1, 1.0, 0.9] }
+		];
+		for (var j = 0; j < h; j++) {
+			var e = ((j + 0.5) / h - 0.5) * Math.PI;
+			for (var i = 0; i < w; i++) {
+				var th = ((i + 0.5) / w - 0.5) * Math.PI * 2, dir = [Math.cos(th) * Math.cos(e), Math.sin(e), Math.sin(th) * Math.cos(e)];
+				var up = dir[1], k = (j * w + i) * 4;
+				// the room: light from above, warm walls, dark below
+				var r = 0.32 + 0.22 * Math.max(0, up), g = 0.28 + 0.2 * Math.max(0, up), b = 0.24 + 0.2 * Math.max(0, up);
+				if (up < 0) { r *= 1 + up * 0.7; g *= 1 + up * 0.6; b *= 1 + up * 0.7; }
+				lamps.forEach(function (L) {
+					var c = Math.acos(Math.max(-1, Math.min(1, dot(dir, L.d)))), f = Math.exp(-Math.pow(c / L.size, 4));
+					r += L.rgb[0] * f; g += L.rgb[1] * f; b += L.rgb[2] * f;
+				});
+				data[k] = r; data[k + 1] = g; data[k + 2] = b; data[k + 3] = 1;
+			}
+		}
+		var t = new T.DataTexture(data, w, h, T.RGBAFormat, T.FloatType);
+		t.mapping = T.EquirectangularReflectionMapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearFilter; t.needsUpdate = true;
+		return t;
+	}
+	// one face picture per number, in a 3 x 2 sheet: the colour (body and painted pips) and the depth of the drilled pips
+	function glFaces(T, kind, aniso) {
+		var C = 512, pink = kind === 'pink';
+		var body = pink ? '#f084b4' : '#0b4cb0', paint = pink ? ['#1c5fc4', '#0a4aa8', '#052f73'] : ['#ffffff', '#f6f1ea', '#c9c3bc'];
+		var col = document.createElement('canvas'), dep = document.createElement('canvas');
+		col.width = dep.width = C * 3; col.height = dep.height = C * 2;
+		var a = col.getContext('2d'), b = dep.getContext('2d');
+		a.fillStyle = body; a.fillRect(0, 0, C * 3, C * 2);
+		// a faint mottle in the resin, so the faces are not flat colour
+		for (var n = 0; n < (pink ? 900 : 300); n++) {
+			a.fillStyle = pink ? 'rgba(255,255,255,' + (Math.random() * 0.035).toFixed(3) + ')' : 'rgba(120,170,255,' + (Math.random() * 0.018).toFixed(3) + ')';
+			a.beginPath(); a.arc(Math.random() * C * 3, Math.random() * C * 2, 10 + Math.random() * 40, 0, Math.PI * 2); a.fill();
+		}
+		b.fillStyle = '#fff'; b.fillRect(0, 0, C * 3, C * 2);
+		for (var v = 1; v <= 6; v++) {
+			var x0 = ((v - 1) % 3) * C, y0 = Math.floor((v - 1) / 3) * C;
+			PIPS[v].forEach(function (p) {
+				var x = x0 + C / 2 + ((p % 3) - 1) * C * 0.265, y = y0 + C / 2 + (Math.floor(p / 3) - 1) * C * 0.265, R = C * (v === 1 ? 0.112 : 0.088);
+				var gc = a.createRadialGradient(x - R * 0.2, y - R * 0.25, 0, x, y, R);
+				gc.addColorStop(0, paint[0]); gc.addColorStop(0.7, paint[1]); gc.addColorStop(1, paint[2]);
+				a.fillStyle = gc; a.beginPath(); a.arc(x, y, R, 0, Math.PI * 2); a.fill();
+				var gd = b.createRadialGradient(x, y, 0, x, y, R * 1.04);
+				gd.addColorStop(0, '#3a3a3a'); gd.addColorStop(0.55, '#5c5c5c'); gd.addColorStop(0.82, '#9a9a9a'); gd.addColorStop(0.96, '#f2f2f2'); gd.addColorStop(1, '#fff');
+				b.fillStyle = gd; b.beginPath(); b.arc(x, y, R * 1.04, 0, Math.PI * 2); b.fill();
+			});
+		}
+		var map = new T.CanvasTexture(col), bump = new T.CanvasTexture(dep);
+		map.colorSpace = T.SRGBColorSpace;
+		[map, bump].forEach(function (t) { t.flipY = false; t.anisotropy = aniso; });
+		return { map: map, bump: bump };
+	}
+	// a die of size 1: a cube with rounded edges and corners (every face a fine grid, bent round near its edges)
+	function glShape(T) {
+		var h = 0.5, rr = 0.09, ts = [], i, j;
+		for (i = 0; i <= 8; i++) { ts.push(-h + rr * i / 8); }
+		for (i = 1; i < 6; i++) { ts.push(-(h - rr) + 2 * (h - rr) * i / 6); }
+		for (i = 8; i >= 0; i--) { ts.push(h - rr * i / 8); }
+		var axes = { 1: [[0, 0, 1], [1, 0, 0]], 6: [[0, 0, -1], [1, 0, 0]], 2: [[1, 0, 0], [0, 1, 0]], 5: [[-1, 0, 0], [0, 1, 0]],
+			3: [[0, -1, 0], [1, 0, 0]], 4: [[0, 1, 0], [1, 0, 0]] };
+		var pos = [], nor = [], uv = [], idx = [], N = ts.length;
+		for (var v = 1; v <= 6; v++) {
+			var nn = axes[v][0], uu = axes[v][1], vv = cross(nn, uu), base = pos.length / 3;
+			var u0 = ((v - 1) % 3) / 3, v0 = Math.floor((v - 1) / 3) / 2;
+			for (j = 0; j < N; j++) {
+				for (i = 0; i < N; i++) {
+					var a = ts[i], b = ts[j], p = [nn[0] * h + uu[0] * a + vv[0] * b, nn[1] * h + uu[1] * a + vv[1] * b, nn[2] * h + uu[2] * a + vv[2] * b];
+					var c = p.map(function (q) { return Math.max(-(h - rr), Math.min(h - rr, q)); });
+					var d = unit([p[0] - c[0], p[1] - c[1], p[2] - c[2]]);
+					pos.push(c[0] + d[0] * rr, c[1] + d[1] * rr, c[2] + d[2] * rr);
+					nor.push(d[0], d[1], d[2]);
+					uv.push(u0 + (a + h) / (2 * h) / 3, v0 + (b + h) / (2 * h) / 2);
+				}
+			}
+			for (j = 0; j < N - 1; j++) {
+				for (i = 0; i < N - 1; i++) {
+					var q0 = base + j * N + i;
+					idx.push(q0, q0 + 1, q0 + N + 1, q0, q0 + N + 1, q0 + N);
+				}
+			}
+		}
+		var g = new T.BufferGeometry();
+		g.setIndex(idx);
+		g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+		g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+		g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+		return g;
+	}
+	function glStart(T) {
+		var cv = document.createElement('canvas'); cv.className = 'fkd-cv';
+		var r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
+		r.setClearColor(0x000000, 0);
+		r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+		r.shadowMap.enabled = true; r.shadowMap.type = T.VSMShadowMap;
+		var sc = new T.Scene();
+		// everything below is in the page's own pixels (x right, y down, z towards the eye): the root turns y up
+		var root = new T.Group(); root.matrixAutoUpdate = false; root.matrix.makeScale(1, -1, 1); sc.add(root);
+		var trayN = new T.Group(); trayN.matrixAutoUpdate = false; root.add(trayN);
+		var pm = new T.PMREMGenerator(r), env = glEnv(T);
+		sc.environment = pm.fromEquirectangular(env).texture; env.dispose(); pm.dispose();
+		var key = new T.DirectionalLight(0xfff3e6, 1.6); key.castShadow = true;
+		key.shadow.mapSize.set(512, 512); key.shadow.bias = -0.0005; key.shadow.radius = 9; key.shadow.blurSamples = 16;
+		trayN.add(key); trayN.add(key.target);
+		var catcher = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ color: 0x02120b, opacity: 0.6 }));
+		catcher.receiveShadow = true; catcher.matrixAutoUpdate = false; trayN.add(catcher);
+		var shape = glShape(T), aniso = r.capabilities.getMaxAnisotropy();
+		dice.forEach(function (d) {
+			var f = glFaces(T, d.kind, aniso);
+			var mat = new T.MeshPhysicalMaterial({ map: f.map, bumpMap: f.bump, bumpScale: 3, roughness: 0.3, metalness: 0,
+				clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1 });
+			var m = new T.Mesh(shape, mat); m.matrixAutoUpdate = false; m.castShadow = true; trayN.add(m);
+			d.mesh = m; d.glKey = '';
+		});
+		cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); glStop(); });
+		G = { on: true, T: T, r: r, sc: sc, cam: new T.PerspectiveCamera(), trayN: trayN, key: key, catcher: catcher, cv: cv, raf: 0 };
+		scene.appendChild(cv);
+		glSize();
+		G.r.render(G.sc, G.cam);
+		stage.classList.add('fkd-gl');
+	}
+	// sizes and the camera, from the page: the eye of the CSS perspective (720px, at 50% / -30% of the scene)
+	function glSize() {
+		var T = G.T, sw = scene.clientWidth, sh = scene.clientHeight, P = 720, top = GL_TOP;
+		var ex = sw * 0.5, ey = sh * 0.3, near = 20, far = 4000;
+		G.cv.style.cssText = 'top:' + (-top) + 'px;width:' + sw + 'px;height:' + (sh + top) + 'px';
+		G.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+		G.r.setSize(sw, sh + top, false);
+		G.cam.position.set(ex, ey, P); G.cam.updateMatrixWorld();
+		G.cam.projectionMatrix.makePerspective(-ex * near / P, (sw - ex) * near / P, (top - ey) * near / P, (-sh - ey) * near / P, near, far);
+		G.cam.projectionMatrixInverse.copy(G.cam.projectionMatrix).invert();
+		// the tray: its box in the scene, leaning back about its bottom edge
+		var tw = tray.offsetWidth, th = tray.offsetHeight, ox = tray.offsetLeft + tw / 2, oy = tray.offsetTop + th;
+		var a = TILT * Math.PI / 180, R = new T.Matrix4().makeRotationX(a);
+		G.trayN.matrix.makeTranslation(ox, oy, 0).multiply(R).multiply(new T.Matrix4().makeTranslation(-tw / 2, -th, 0));
+		G.trayN.matrixWorldNeedsUpdate = true;
+		G.tw = tw; G.th = th;
+		G.catcher.matrix.makeTranslation(tw / 2, th / 2, 0.3).multiply(new T.Matrix4().makeScale(tw, th, 1));
+		G.catcher.matrixWorldNeedsUpdate = true;
+		var K = unit([-0.3, 0.22, 0.93]);                  // the shadow lamp: more overhead than LIGHT, for short shadows
+		G.key.position.set(tw / 2 + K[0] * 900, th / 2 + K[1] * 900, K[2] * 900);
+		G.key.target.position.set(tw / 2, th / 2, 0);
+		var c = G.key.shadow.camera, ext = Math.max(tw, th) * 0.75;
+		c.left = -ext; c.right = ext; c.top = ext; c.bottom = -ext; c.near = 300; c.far = 1600; c.updateProjectionMatrix();
+		dice.forEach(function (d) { d.glKey = ''; glPut(d); });
+	}
+	function glPut(d) {
+		var m = qMat(d.q), c = d.c, s = S, k = d.q.join() + c.join() + s;
+		if (k === d.glKey) { return; }
+		d.glKey = k;
+		d.mesh.matrix.set(m[0][0] * s, m[0][1] * s, m[0][2] * s, G.tw / 2 + c[0],
+			m[1][0] * s, m[1][1] * s, m[1][2] * s, G.th / 2 + c[1],
+			m[2][0] * s, m[2][1] * s, m[2][2] * s, c[2],
+			0, 0, 0, 1);
+		d.mesh.matrixWorldNeedsUpdate = true;
+		if (!G.raf) { G.raf = requestAnimationFrame(glFrame); }
+	}
+	function glFrame() {
+		G.raf = 0;
+		if (!G.on) { return; }
+		try { G.r.render(G.sc, G.cam); } catch (e) { glStop(); }
+	}
+	function glStop() {
+		var g = G;
+		G = { on: false, loading: g.loading && !g.on };
+		stage.classList.remove('fkd-gl');
+		if (g.raf) { cancelAnimationFrame(g.raf); }
+		if (g.r) {
+			try {
+				g.sc.traverse(function (o) { if (o.geometry) { o.geometry.dispose(); } if (o.material) { ['map', 'bumpMap'].forEach(function (t) { if (o.material[t]) { o.material[t].dispose(); } }); o.material.dispose(); } });
+				if (g.sc.environment) { g.sc.environment.dispose(); }
+				g.r.dispose(); g.r.forceContextLoss();
+			} catch (e) {}
+		}
+		if (g.cv && g.cv.parentNode) { g.cv.parentNode.removeChild(g.cv); }
+	}
+
 	/* ---------- sizes, and where the dice wait ---------- */
 	var S = 56, H = 28, W = 300, DEP = 210;
 	function measure() {
@@ -153,6 +370,7 @@
 		W = tray.clientWidth || w; DEP = tray.clientHeight || 210;
 		card.style.setProperty('--fkd-s', S + 'px');
 		card.style.setProperty('--fkd-tilt', TILT + 'deg');
+		if (G.on) { glSize(); }
 	}
 	function home(i) { return [(i ? 1 : -1) * S * 0.95, DEP / 2 - S * 0.78, H]; }
 	// where the card sits: placed once, so that it is centred and the result (which makes it taller) still fits below
@@ -420,7 +638,7 @@
 		idleOn = false;
 		veil.classList.remove('on');
 		document.removeEventListener('keydown', key);
-		setTimeout(function () { if (veil.parentNode) { veil.parentNode.removeChild(veil); } }, 320);
+		setTimeout(function () { glStop(); if (veil.parentNode) { veil.parentNode.removeChild(veil); } }, 320);
 	}
 	function key(e) {
 		if (e.key === 'Escape') { close(); return; }
@@ -442,6 +660,7 @@
 			d.c = home(i); draw(d, H);
 		});
 		idle();
+		glLoad();
 		document.addEventListener('keydown', key);
 		requestAnimationFrame(function () {
 			veil.classList.add('on');

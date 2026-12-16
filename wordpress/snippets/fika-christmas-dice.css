@@ -73,6 +73,10 @@
   --lift: rgba(170, 205, 255, .4); --sink: rgba(0, 12, 45, .35); --shade: #00081f;
   --pip: radial-gradient(circle at 50% 62%, #ffffff 0%, #f4f1ec 60%, #d9d4cc 100%); --pit: rgba(0, 20, 70, .7); --lip: rgba(140, 185, 255, .45); }
 .fkd-fade .fkd-die, .fkd-fade .fkd-sh { animation: fkdFade .26s ease-out; }
+/* the WebGL dice (fika-christmas-dice.js): a canvas over the tray; the CSS dice keep moving underneath, unseen */
+.fkd-cv { position: absolute; left: 0; z-index: 1; display: block; pointer-events: none; }
+.fkd-gl .fkd-die { visibility: hidden; }
+.fkd-gl .fkd-sh { opacity: .45 !important; }
 @keyframes fkdFade { from { opacity: 0; } }
 
 /* the total, over the tray */
