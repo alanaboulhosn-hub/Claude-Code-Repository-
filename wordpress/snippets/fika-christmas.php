@@ -21,7 +21,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', '75b8bd48d2' );
+	define( 'FIKA_XM_VERSION', '2a41fa4e7a' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -893,6 +893,53 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
 /* a bag holding only gift cards: no Fika Club grams, no bag drawing, no delivery dates at checkout */
 body.xm-gc-only .fika-signcard, body.xm-gc-only .fika-bagviz, body.xm-gc-only .fika-eta { display: none !important; }
 body.xm-gc-only .wc-block-checkout__sidebar:not(:has(> :not(.fika-bagviz))) { display: none !important; }
+/* ---------- Christmas dice: the notes before ordering, with two small 3D dice (fika-christmas-dice-note.js) ---------- */
+.xm-dice2 { --s: 22px; display: inline-flex; gap: 7px; flex: none; padding: 2px 3px; perspective: 260px; }
+.xm-die { --h: calc(var(--s) / 2); position: relative; display: block; width: var(--s); height: var(--s); transform-style: preserve-3d;
+  transform: rotateX(-26deg) rotateY(-38deg); animation: xmDieTurn 7s cubic-bezier(.5, 0, .3, 1) infinite; }
+.xm-die-berry { transform: rotateX(-26deg) rotateY(34deg) rotateZ(4deg); animation-name: xmDieTurn2; animation-delay: -3.5s; }
+@keyframes xmDieTurn { 0%, 72% { transform: rotateX(-26deg) rotateY(-38deg) rotate3d(1, 1, 0, 0deg); } 100% { transform: rotateX(-26deg) rotateY(-38deg) rotate3d(1, 1, 0, 360deg); } }
+@keyframes xmDieTurn2 { 0%, 72% { transform: rotateX(-26deg) rotateY(34deg) rotateZ(4deg) rotate3d(1, -1, 0, 0deg); } 100% { transform: rotateX(-26deg) rotateY(34deg) rotateZ(4deg) rotate3d(1, -1, 0, -360deg); } }
+.xm-die > b { position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 15%; box-sizing: border-box; border-radius: 22%;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.xm-die > b > i, .xm-die > b > u { display: block; width: 76%; height: 76%; align-self: center; justify-self: center; border-radius: 50%; }
+.xm-die > b.f1 { transform: translateZ(var(--h)); }
+.xm-die > b.f6 { transform: rotateY(180deg) translateZ(var(--h)); }
+.xm-die > b.f2 { transform: rotateY(90deg) translateZ(var(--h)); filter: brightness(.86); }
+.xm-die > b.f5 { transform: rotateY(-90deg) translateZ(var(--h)); filter: brightness(.94); }
+.xm-die > b.f3 { transform: rotateX(90deg) translateZ(var(--h)); filter: brightness(1.04); }
+.xm-die > b.f4 { transform: rotateX(-90deg) translateZ(var(--h)); filter: brightness(.9); }
+.xm-die > em { position: absolute; inset: 3%; display: block; }
+.xm-die > em:nth-of-type(2) { transform: rotateX(90deg); }
+.xm-die > em:nth-of-type(3) { transform: rotateY(90deg); }
+.xm-die-snow > b { background: linear-gradient(150deg, #fffdf8, #efe2cb); box-shadow: inset 0 0 0 .5px rgba(150, 110, 60, .25); }
+.xm-die-snow > b > i { background: #a3192a; }
+.xm-die-snow > em { background: #e4d3b6; }
+.xm-die-berry > b { background: linear-gradient(150deg, #d8414d, #a3192a); }
+.xm-die-berry > b > i { background: #fbf4e8; }
+.xm-die-berry > em { background: #7f1322; }
+
+/* the header line (home page, shop pages) */
+.xm-dice-pill { display: flex; align-items: center; gap: 11px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 12px 0 0; padding: 8px 16px 8px 10px;
+  border-radius: 14px; background: #123d2c; color: #fbf4e8 !important; text-decoration: none !important; font: 500 14.5px/1.35 'Outfit', 'Open Sans', Arial, sans-serif;
+  box-shadow: 0 8px 18px rgba(18, 61, 44, .22), inset 0 0 0 1px rgba(244, 216, 146, .35); }
+.xm-dice-pill b { color: #f4d892; font-weight: 600; }
+a.xm-dice-pill:hover { background: #0e3022; }
+.fika-hero .fika-content > .xm-count + .xm-dice-pill { margin-top: 10px; }
+
+/* the bag and the checkout */
+.xm-dice-note { display: flex; align-items: center; gap: 12px; margin: 10px 0 12px; padding: 11px 14px 11px 10px; border-radius: 14px; text-align: left;
+  background: #fbf4e8; border: 1px solid #e9d7bd; color: #3a2a1f; font: 400 14px/1.4 'Outfit', 'Open Sans', Arial, sans-serif; }
+.xm-dice-note > div { min-width: 0; }
+.xm-dice-note b { display: block; margin-bottom: 1px; color: #b3202c; font: 600 12.5px/1.3 'Outfit', 'Open Sans', Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.xm-dice-note span { display: block; }
+.xm-dice-note.is-co { margin: 0 0 12px; font-size: 15px; }
+.xm-dice-note.is-bag .xm-dice2 { --s: 19px; gap: 6px; }
+@media (max-width: 760px) {
+  .xm-dice-pill { font-size: 13.5px; padding: 7px 13px 7px 9px; gap: 9px; }
+  .xm-dice-pill .xm-dice2 { --s: 19px; gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .xm-die { animation: none; } }
 FIKA_XM_CSS
 	. "\n</style>\n";
 }, 99 );
@@ -1431,6 +1478,71 @@ add_action( 'wp_footer', function () {
 			setTimeout(function () { if (p.parentNode) { p.parentNode.removeChild(p); } }, 1250);
 		}, { passive: true });
 	});
+})();
+/* ---------- Christmas dice: the notes before ordering (fika-christmas-dice.php) ----------
+   A line with two small 3D dice on the home page and shop page headers, in the bag (above Checkout) and at the
+   checkout (above the delivery date and Place order), so shoppers know the roll is coming. Not for a bag of gift
+   cards only (nothing to make free). */
+(function () {
+	var C = window.FIKA_DICE || {};
+	var cap = C.cap || '$30', sum = C.sum || 6;
+	var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+	function face(v) {
+		var h = '<b class="f' + v + '">';
+		for (var i = 0; i < 9; i++) { h += PIPS[v].indexOf(i) > -1 ? '<i></i>' : '<u></u>'; }
+		return h + '</b>';
+	}
+	function die(kind) { return '<span class="xm-die xm-die-' + kind + '">' + [1, 2, 3, 4, 5, 6].map(face).join('') + '<em></em><em></em><em></em></span>'; }
+	function pair() { return '<span class="xm-dice2" aria-hidden="true">' + die('snow') + die('berry') + '</span>'; }
+	function safe(f) { try { f(); } catch (e) { if (window.console) { console.warn('fika dice:', e); } } }
+
+	// the home page and shop page headers: under the countdown (or the words)
+	safe(function () {
+		document.querySelectorAll('.fika-hero').forEach(function (h) {
+			var content = h.querySelector('.fika-content') || h.querySelector('.fsh-in');
+			if (!content || content.querySelector('.xm-dice-pill')) { return; }
+			var shop = h.classList.contains('fika-shop-hero');
+			var a = document.createElement(shop ? 'div' : 'a');
+			a.className = 'xm-dice-pill';
+			if (!shop) { a.href = '/mix-your-own/'; }
+			a.innerHTML = pair() + '<span><b>Christmas dice:</b> roll a total of ' + sum + ' after you order, and your candy is free</span>';
+			var at = content.querySelector('.xm-count') || content.querySelector('.fika-text, .fsh-text');
+			if (at && at.parentNode) { at.parentNode.insertBefore(a, at.nextSibling); } else { content.appendChild(a); }
+		});
+	});
+
+	function note(id, cls, html) {
+		var n = document.createElement('div');
+		n.id = id; n.className = 'xm-dice-note ' + cls;
+		n.innerHTML = pair() + '<div>' + html + '</div>';
+		return n;
+	}
+	// the bag (Mix your own, Ready Mix): just above Checkout
+	safe(function () {
+		var goBtn = document.getElementById('mxGo');
+		if (!goBtn || document.getElementById('xmDiceBag')) { return; }
+		goBtn.parentNode.insertBefore(note('xmDiceBag', 'is-bag', '<b>Christmas dice</b><span>After you order, you roll two dice. A total of ' + sum + ' makes your candy free, up to ' + cap + '.</span>'), goBtn);
+	});
+
+	// the checkout: above the delivery date and the Place order button (the checkout draws itself and redraws)
+	function checkout() {
+		if (document.body.classList.contains('xm-gc-only')) {
+			var gone = document.getElementById('xmDiceCo'); if (gone) { gone.remove(); }
+			return;
+		}
+		var row = document.querySelector('.wc-block-checkout__actions_row');
+		if (!row) { return; }
+		var eta = document.getElementById('fika-eta'), before = eta && eta.parentNode === row.parentNode ? eta : row;
+		var n = document.getElementById('xmDiceCo');
+		if (n && n.nextElementSibling === before) { return; }
+		if (!n) { n = note('xmDiceCo', 'is-co', '<b>Christmas dice</b><span>After you place your order, you roll two dice. If they add up to ' + sum + ', your candy is free, up to ' + cap + '. Delivery is paid as usual.</span>'); }
+		before.parentNode.insertBefore(n, before);
+	}
+	if (document.querySelector('.wc-block-checkout, .woocommerce-checkout')) {
+		var t = null;
+		safe(checkout);
+		new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { safe(checkout); }, 140); }).observe(document.body, { childList: true, subtree: true });
+	}
 })();
 FIKA_XM_JS
 	. "\n</script>\n";
@@ -2355,3 +2467,1009 @@ add_action( 'woocommerce_email_before_order_table', function ( $order, $sent_to_
 	}
 	echo fika_gc_ship_box( $code, $plain ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above
 }, 6, 4 );
+
+// ---------- Christmas dice (part of the Christmas look; build-christmas.py appends this to fika-christmas.php) ----------
+// Owner, 16 Dec 2026: every order placed on the website while Christmas is on gets one roll of two dice. If they add
+// up to 6 (1+5, 2+4, 3+3, 4+2, 5+1: 5 throws in 36, about 1 order in 7), the candy in that order is free, up to $30;
+// the delivery is still paid.
+// - Only while the Christmas look is switched ON for everyone (option fika_xm_on). With the private preview link the
+//   notes about it show (home page, shop pages, bag, checkout), and the home page plays a made-up order with
+//   &fika_dice_demo=1 (any throw), =win or =lose: a preview places nothing and changes nothing.
+// - The throw is made by the server when the order is placed (random_int, before payment and before any email): saved
+//   on the order first and never made again, so it cannot be replayed or steered. Orders made in WP admin get none.
+// - Straight after the order, the customer throws the dice on the home page: two 3D dice on a felt tray land on the
+//   server's numbers (fika-christmas-dice.js). For these orders it replaces the usual "Order confirmed" popup
+//   (fika-order-confirmed.php), with the same details and the same Meta Purchase event.
+// - A win is a fee line with a minus amount, "Christmas dice (2 + 4 = 6)": the candy's price after codes and rewards,
+//   up to $30 (gift cards in the same order are not candy: they stay paid). The order total, the cash RT collects,
+//   Meta, the books and the dashboard follow it. If the order is changed later in WP admin ("Recalculate"), the line
+//   follows the candy left in it; deleting the line takes the prize away.
+// - Every throw leaves an order note. A winner's order email has one line about it above the order table.
+// - GET /wp-json/fika/v1/dice-email?result=win (shop admins): the order email of a made-up winning order (made, never
+//   sent or saved), to show the owner; &xmas=1 in the Christmas look.
+
+if ( ! defined( 'FIKA_DICE_CAP' ) ) {
+	define( 'FIKA_DICE_CAP', 30 ); // the most a win takes off the candy, in dollars
+}
+if ( ! defined( 'FIKA_DICE_SUM' ) ) {
+	define( 'FIKA_DICE_SUM', 6 ); // the total that wins
+}
+
+if ( ! function_exists( 'fika_dice_live' ) ) {
+	function fika_dice_live() {
+		return (bool) get_option( 'fika_xm_on' );
+	}
+	// lines that pay the delivery, not the candy (gift cards and the gift card buyer's code, fika-christmas-giftcards.php)
+	function fika_dice_delivery_fee( $name ) {
+		return (bool) preg_match( '/^(Free delivery \(code |Gift card .+ \(delivery\)$)/', (string) $name );
+	}
+	// what the customer pays for candy: products other than gift cards, after codes and rewards, with any other fee
+	// lines (a Black Friday discount); never below 0
+	function fika_dice_candy( $order ) {
+		$sum = 0.0;
+		foreach ( $order->get_items() as $item ) {
+			if ( function_exists( 'fika_gc_is_item' ) && fika_gc_is_item( $item ) ) {
+				continue;
+			}
+			$sum += (float) $item->get_total() + (float) $item->get_total_tax();
+		}
+		foreach ( $order->get_fees() as $fee ) {
+			if ( $fee->get_meta( '_fika_dice_fee' ) || fika_dice_delivery_fee( $fee->get_name() ) ) {
+				continue;
+			}
+			$sum += (float) $fee->get_total() + (float) $fee->get_total_tax();
+		}
+		return max( 0.0, round( $sum, 2 ) );
+	}
+	// the prize line on an order, if it has one
+	function fika_dice_fee( $order ) {
+		foreach ( $order->get_fees() as $fee ) {
+			if ( $fee->get_meta( '_fika_dice_fee' ) ) {
+				return $fee;
+			}
+		}
+		return null;
+	}
+	function fika_dice_money( $n, $order = null ) {
+		return html_entity_decode( wp_strip_all_tags( wc_price( $n, array( 'currency' => $order ? $order->get_currency() : get_woocommerce_currency() ) ) ), ENT_QUOTES, 'UTF-8' );
+	}
+	// "$30" in sentences (whole dollars without cents)
+	function fika_dice_cap_text() {
+		$cap = (float) FIKA_DICE_CAP;
+		return floor( $cap ) === $cap ? '$' . (int) $cap : fika_dice_money( $cap );
+	}
+	// the prize line on a winning order: the candy's price, up to the cap
+	function fika_dice_add_fee( $order, $a, $b ) {
+		$off = round( min( (float) FIKA_DICE_CAP, fika_dice_candy( $order ) ), 2 );
+		$fee = new WC_Order_Item_Fee();
+		$fee->set_name( sprintf( 'Christmas dice (%1$d + %2$d = %3$d)', $a, $b, $a + $b ) );
+		$fee->set_amount( -$off );
+		$fee->set_total( -$off );
+		$fee->set_tax_status( 'none' );
+		$fee->add_meta_data( '_fika_dice_fee', 1, true );
+		$order->add_item( $fee );
+		$order->calculate_totals( false );
+		return $off;
+	}
+	// the throw: once per order, when it is placed
+	function fika_dice_roll( $order ) {
+		if ( ! $order instanceof WC_Order || 'shop_order' !== $order->get_type() ) {
+			return;
+		}
+		$done = $order->get_meta( '_fika_dice' );
+		if ( is_array( $done ) ) {
+			// thrown already: the same order placed again (a second try at paying). No new throw; a win keeps its prize
+			// line, which the checkout drops when it rebuilds the order's lines from the bag
+			if ( ! empty( $done['win'] ) && ! fika_dice_fee( $order ) && fika_dice_candy( $order ) > 0 ) {
+				$off = fika_dice_add_fee( $order, (int) $done['a'], (int) $done['b'] );
+				$order->add_order_note( sprintf( 'Christmas dice: the order was placed again; its win (%1$s off the candy) is still on it.', fika_dice_money( $off, $order ) ) );
+			}
+			return;
+		}
+		if ( ! fika_dice_live() ) {
+			return;
+		}
+		$candy = fika_dice_candy( $order );
+		if ( $candy <= 0 ) {
+			return; // nothing to make free (a bag of gift cards only, or candy paid in full by a gift card)
+		}
+		$a   = random_int( 1, 6 );
+		$b   = random_int( 1, 6 );
+		$win = FIKA_DICE_SUM === $a + $b;
+		$off = $win ? round( min( (float) FIKA_DICE_CAP, $candy ), 2 ) : 0.0;
+		// saved before anything else: an order is thrown once, whatever happens next
+		$order->update_meta_data( '_fika_dice', array( 'a' => $a, 'b' => $b, 'win' => $win, 'off' => $off, 'at' => time() ) );
+		$order->save();
+		if ( ! $win ) {
+			$order->add_order_note( sprintf( 'Christmas dice: %1$d + %2$d = %3$d, not a win.', $a, $b, $a + $b ) );
+			return;
+		}
+		fika_dice_add_fee( $order, $a, $b );
+		$order->add_order_note( sprintf( 'Christmas dice: %1$d + %2$d = %3$d, a win: %4$s off the candy. The order total is now %5$s.', $a, $b, $a + $b, fika_dice_money( $off, $order ), fika_dice_money( $order->get_total(), $order ) ) );
+	}
+}
+// before payment and before the order emails (other snippets' hooks on these run later, at 10 and 20)
+add_action( 'woocommerce_store_api_checkout_order_processed', 'fika_dice_roll', 5 );
+add_action( 'woocommerce_checkout_order_processed', function ( $order_id, $data = null, $order = null ) {
+	fika_dice_roll( $order instanceof WC_Order ? $order : wc_get_order( $order_id ) );
+}, 5, 3 );
+
+// the prize follows the candy when the order is changed later (WP admin: products added or taken out, "Recalculate")
+add_action( 'woocommerce_order_before_calculate_totals', function ( $and_taxes, $order ) {
+	if ( ! $order instanceof WC_Order ) {
+		return;
+	}
+	$fee = fika_dice_fee( $order );
+	if ( ! $fee ) {
+		return;
+	}
+	$off = round( min( (float) FIKA_DICE_CAP, fika_dice_candy( $order ) ), 2 );
+	if ( abs( (float) $fee->get_total() + $off ) >= 0.005 ) {
+		$fee->set_amount( -$off );
+		$fee->set_total( -$off );
+	}
+}, 20, 2 );
+
+// ---------- the throw on the home page, straight after the order ----------
+if ( ! function_exists( 'fika_dice_reveal' ) ) {
+	// the order in the "Order confirmed" link (fika-order-confirmed.php): its key matches, placed in the last 24 hours
+	function fika_dice_link_order() {
+		if ( empty( $_GET['fika_order'] ) || empty( $_GET['key'] ) || ! is_string( $_GET['key'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return false;
+		}
+		$order = wc_get_order( absint( wp_unslash( $_GET['fika_order'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		$key   = wc_clean( wp_unslash( $_GET['key'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! $order instanceof WC_Order || '' === $key || ! hash_equals( (string) $order->get_order_key(), (string) $key ) ) {
+			return false;
+		}
+		$made = $order->get_date_created();
+		return $made && $made->getTimestamp() > time() - DAY_IN_SECONDS ? $order : false;
+	}
+	// a preview: only with the Christmas preview link; '' when not one
+	function fika_dice_demo() {
+		if ( empty( $_GET['fika_dice_demo'] ) || ! function_exists( 'fika_xm_preview_key' ) || ! fika_xm_preview_key() ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return '';
+		}
+		$m = sanitize_key( wp_unslash( $_GET['fika_dice_demo'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		return in_array( $m, array( 'win', 'lose' ), true ) ? $m : 'roll';
+	}
+	// what the popup needs, or null when there is nothing to throw on this page
+	function fika_dice_reveal() {
+		static $r = false;
+		if ( false !== $r ) {
+			return $r;
+		}
+		$r = null;
+		if ( is_admin() || ! function_exists( 'is_front_page' ) || ! is_front_page() ) {
+			return $r;
+		}
+		$base = array( 'sum' => FIKA_DICE_SUM, 'cap' => fika_dice_cap_text(), 'capn' => (float) FIKA_DICE_CAP );
+		$demo = fika_dice_demo();
+		if ( $demo ) {
+			// a made-up order: 800 g of candy ($22.40) delivered inside Beirut ($5)
+			$r = $base + array( 'demo' => $demo, 'id' => 0, 'number' => '1234', 'first' => 'Lea', 'weight' => '800 g', 'days' => '1–2 business days',
+				'email' => 'lea@example.com', 'account' => '', 'cod' => true, 'candy' => 22.4, 'delivn' => 5.0, 'value' => 0, 'cur' => 'USD', 'a' => 0, 'b' => 0 );
+			return $r;
+		}
+		$order = fika_dice_link_order();
+		$d     = $order ? $order->get_meta( '_fika_dice' ) : null;
+		if ( ! is_array( $d ) || empty( $d['a'] ) || empty( $d['b'] ) ) {
+			return $r;
+		}
+		$fee = fika_dice_fee( $order );
+		$win = FIKA_DICE_SUM === (int) $d['a'] + (int) $d['b'];
+		if ( $win && ! $fee ) {
+			return $r; // the prize was taken off the order since: the usual popup
+		}
+		$off   = $fee ? -(float) $fee->get_total() : 0.0;
+		$total = (float) $order->get_total();
+		$first = $order->get_shipping_first_name() ? $order->get_shipping_first_name() : $order->get_billing_first_name();
+		$state = $order->get_shipping_state() ? $order->get_shipping_state() : $order->get_billing_state();
+		$grams = 0;
+		foreach ( $order->get_items() as $item ) {
+			if ( function_exists( 'fika_gc_is_item' ) && fika_gc_is_item( $item ) ) {
+				continue;
+			}
+			$pid    = $item->get_product_id();
+			$grams += $item->get_meta( '_fika_taste' ) ? 50 : $item->get_quantity() * ( has_term( 'ready-mix', 'product_cat', $pid ) ? 500 : 100 );
+		}
+		$r = $base + array(
+			'demo'    => '',
+			'id'      => $order->get_id(),
+			'number'  => $order->get_order_number(),
+			'first'   => $first,
+			'weight'  => $grams >= 1000 ? rtrim( rtrim( number_format( $grams / 1000, 1, '.', '' ), '0' ), '.' ) . ' kg' : $grams . ' g',
+			'days'    => 'BA' === $state ? '1–2 business days' : '2–3 business days',
+			'email'   => $order->get_billing_email(),
+			'account' => is_user_logged_in() ? wc_get_account_endpoint_url( 'orders' ) : '',
+			'cod'     => 'cod' === $order->get_payment_method(),
+			'value'   => $total,
+			'cur'     => $order->get_currency(),
+			'a'       => (int) $d['a'],
+			'b'       => (int) $d['b'],
+			'off'     => round( $off, 2 ),
+			'total'   => round( $total, 2 ),
+			'before'  => round( $total + $off, 2 ),
+			'left'    => round( max( 0, fika_dice_candy( $order ) - $off ), 2 ),
+		);
+		return $r;
+	}
+}
+// the page with the throw is never cached (it holds the customer's order)
+add_action( 'template_redirect', function () {
+	if ( fika_dice_reveal() ) {
+		do_action( 'litespeed_control_set_nocache', 'fika christmas dice' );
+		nocache_headers();
+	}
+}, 5 );
+// before the usual "Order confirmed" popup (priority 60), which it replaces for this order
+add_action( 'wp_footer', function () {
+	$r = fika_dice_reveal();
+	if ( ! $r ) {
+		return;
+	}
+	echo "<style id=\"fika-dice-css\">\n" . <<<'FIKA_DICE_CSS'
+/* Fika Christmas dice: the popup after an order, with the felt tray and the two 3D dice (fika-christmas-dice.js).
+   Its own colours (cream paper, pine felt, cranberry, candle gold), so it looks the same with or without the rest of
+   the Christmas look. */
+.fkd-veil { position: fixed; inset: 0; z-index: 200000; display: flex; align-items: flex-start; justify-content: center; padding: 14px;
+  background: rgba(251, 244, 232, .8); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); opacity: 0; transition: opacity .3s; }
+.fkd-veil.on { opacity: 1; }
+.fkd-card { --fkd-s: 58px; --fkd-tilt: 42deg; position: relative; width: 100%; max-width: 440px; max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); overflow: auto;
+  overscroll-behavior: contain; box-sizing: border-box; padding: 26px 24px 22px; border-radius: 28px; text-align: center; color: #3a2a1f;
+  background: #fffaf3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23efe1c9' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M30 22v16M22 30h16M24 24l12 12M36 24L24 36'/%3E%3Cpath d='M118 96v12M112 102h12M114 98l8 8M122 98l-8 8'/%3E%3C/g%3E%3C/svg%3E");
+  box-shadow: 0 26px 60px rgba(58, 42, 31, .26), inset 0 0 0 1px rgba(214, 160, 62, .35); font-family: 'Outfit', 'Open Sans', Arial, sans-serif;
+  transform: translateY(20px) scale(.95); transition: transform .45s cubic-bezier(.3, 1.45, .5, 1), margin-top .5s cubic-bezier(.2, .9, .3, 1); }
+.fkd-veil.on .fkd-card { transform: none; }
+.fkd-card:focus, .fkd-res:focus { outline: none; }
+.fkd-x { position: absolute; top: 12px; right: 12px; z-index: 3; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f4e6d1; color: #1d5a42;
+  font: 400 24px/1 'Outfit', Arial, sans-serif; cursor: pointer; }
+.fkd-demo { display: inline-block; margin: 0 44px 8px; padding: 4px 12px; border-radius: 999px; background: #123d2c; color: #f4d892;
+  font: 600 11.5px/1.3 'Outfit', Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.fkd-h { margin: 2px 44px 4px; font-family: 'NF Le Petit Cochon', cursive; font-variant: small-caps; font-weight: 400; font-size: 34px; line-height: 1.05; color: #b3202c; }
+.fkd-thanks { margin: 0 6px 6px; font-family: 'Fanwood Text', Georgia, serif; font-variant: small-caps; font-size: 18px; line-height: 1.4; color: #3a2a1f; }
+
+/* the stage: a felt tray seen from above, leaning back; the dice live on it */
+.fkd-stage { position: relative; height: 220px; margin: 0 -8px 6px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fkd-done .fkd-stage { cursor: default; }
+.fkd-scene { position: absolute; left: 0; right: 0; bottom: 0; height: 210px; perspective: 720px; perspective-origin: 50% -30%; }
+.fkd-tray { position: absolute; left: 14px; right: 14px; bottom: 6px; height: 210px; transform-origin: 50% 100%; transform: rotateX(var(--fkd-tilt));
+  transform-style: preserve-3d; }
+.fkd-rim { position: absolute; inset: -9px; border-radius: 30px; background: linear-gradient(160deg, #f0cd7c, #c8963c 45%, #a8792a);
+  transform: translateZ(-1px); box-shadow: 0 26px 30px rgba(58, 42, 31, .32); }
+.fkd-lip { position: absolute; left: 4px; right: 4px; top: calc(100% + 8px); height: 13px; border-radius: 0 0 12px 12px; transform-origin: 50% 0; transform: rotateX(-90deg);
+  background: linear-gradient(#a8792a, #7c5718); }
+.fkd-felt { position: absolute; inset: 0; overflow: hidden; border-radius: 22px;
+  background: radial-gradient(ellipse 85% 75% at 50% 42%, #2f7a5a 0%, #1d5a42 58%, #123d2c 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 226, 150, .55), inset 0 0 0 5px rgba(18, 61, 44, .55), inset 0 12px 26px rgba(0, 0, 0, .38); }
+.fkd-felt::before { content: ''; position: absolute; inset: 0; opacity: .5; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.fkd-mark { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-58%); font-family: 'NF Le Petit Cochon', cursive; font-size: 64px; line-height: 1;
+  color: rgba(244, 216, 146, .13); letter-spacing: .02em; pointer-events: none; user-select: none; }
+.fkd-glow { position: absolute; left: 6%; right: 6%; top: 14%; bottom: 4%; border-radius: 50%; transform: translateZ(.4px); opacity: 0; transition: opacity .6s;
+  background: radial-gradient(closest-side, rgba(255, 236, 170, .75), rgba(214, 160, 62, .32) 55%, rgba(214, 160, 62, 0)); }
+.fkd-glow.on { opacity: 1; animation: fkdGlow 1.8s ease-in-out .2s 2; }
+@keyframes fkdGlow { 50% { opacity: .55; } }
+.fkd-sh { position: absolute; left: 50%; top: 50%; width: calc(var(--fkd-s) * 1.25); height: calc(var(--fkd-s) * 1.25); margin: calc(var(--fkd-s) * -.625) 0 0 calc(var(--fkd-s) * -.625);
+  border-radius: 38%; background: radial-gradient(closest-side, rgba(4, 18, 11, .7), rgba(4, 18, 11, .35) 55%, rgba(4, 18, 11, 0)); pointer-events: none; }
+
+/* a die: six faces with pips; three planes inside fill the rounded edges */
+.fkd-die { --h: calc(var(--fkd-s) / 2); position: absolute; left: 50%; top: 50%; width: var(--fkd-s); height: var(--fkd-s);
+  margin: calc(var(--fkd-s) / -2) 0 0 calc(var(--fkd-s) / -2); transform-style: preserve-3d; will-change: transform; }
+.fkd-die > b { position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 14%; box-sizing: border-box; overflow: hidden;
+  border-radius: 21%; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.fkd-die > b::before { content: ''; position: absolute; inset: 0; opacity: var(--g, .12); pointer-events: none;
+  background: radial-gradient(130% 95% at 28% 18%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 52%); }
+.fkd-die > b::after { content: ''; position: absolute; inset: 0; background: #1a0905; opacity: var(--d, 0); pointer-events: none; }
+.fkd-die > b > i, .fkd-die > b > u { display: block; width: 74%; height: 74%; align-self: center; justify-self: center; border-radius: 50%; }
+.fkd-die > b.f1 { transform: translateZ(var(--h)); }
+.fkd-die > b.f6 { transform: rotateY(180deg) translateZ(var(--h)); }
+.fkd-die > b.f2 { transform: rotateY(90deg) translateZ(var(--h)); }
+.fkd-die > b.f5 { transform: rotateY(-90deg) translateZ(var(--h)); }
+.fkd-die > b.f3 { transform: rotateX(90deg) translateZ(var(--h)); }
+.fkd-die > b.f4 { transform: rotateX(-90deg) translateZ(var(--h)); }
+.fkd-die > b.f1 > i { width: 88%; height: 88%; }
+.fkd-die > em { position: absolute; inset: 2%; display: block; }
+.fkd-die > em:nth-of-type(2) { transform: rotateX(90deg); }
+.fkd-die > em:nth-of-type(3) { transform: rotateY(90deg); }
+/* snow white with cranberry pips */
+.fkd-snow > b { background: linear-gradient(150deg, #fffdf8 0%, #f6ecdb 60%, #eedfc6 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8), inset 0 -4px 7px rgba(150, 110, 60, .16); }
+.fkd-snow > b > i { background: radial-gradient(circle at 42% 36%, #d23f4b 0%, #a3192a 62%, #7d1220 100%);
+  box-shadow: inset 0 2px 2px rgba(60, 0, 8, .55), 0 1px 0 rgba(255, 255, 255, .9); }
+.fkd-snow > em { background: #e4d3b6; }
+/* cranberry with cream pips */
+.fkd-berry > b { background: linear-gradient(150deg, #d8414d 0%, #b8202f 55%, #951627 100%); box-shadow: inset 0 0 0 1px rgba(255, 190, 190, .35), inset 0 -4px 7px rgba(60, 0, 10, .25); }
+.fkd-berry > b > i { background: radial-gradient(circle at 42% 36%, #fffdf8 0%, #f3e6cf 65%, #d9c4a0 100%);
+  box-shadow: inset 0 2px 2px rgba(90, 10, 20, .45), 0 1px 0 rgba(255, 200, 200, .3); }
+.fkd-berry > em { background: #7f1322; }
+.fkd-fade .fkd-die, .fkd-fade .fkd-sh { animation: fkdFade .26s ease-out; }
+@keyframes fkdFade { from { opacity: 0; } }
+
+/* the total, over the tray */
+.fkd-chip { position: absolute; left: 50%; top: 0; z-index: 2; padding: 7px 18px 4px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  font: 400 32px/1 'Bebas Neue', 'Outfit', Arial, sans-serif; letter-spacing: .05em; color: #fbf4e8; background: #1d5a42;
+  box-shadow: 0 8px 18px rgba(18, 61, 44, .3), inset 0 0 0 1.5px rgba(244, 216, 146, .5);
+  opacity: 0; transform: translate(-50%, 10px) scale(.6); transition: opacity .25s, transform .45s cubic-bezier(.3, 1.7, .5, 1); }
+.fkd-chip.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.fkd-chip.win { color: #7d1220; background: linear-gradient(160deg, #fbe7a6, #e9bb55 55%, #d6a03e); box-shadow: 0 10px 24px rgba(214, 160, 62, .5), inset 0 0 0 1.5px rgba(255, 255, 255, .6); }
+
+/* before the throw */
+.fkd-play { padding: 6px 4px 2px; }
+.fkd-label { display: inline-flex; align-items: center; gap: 8px; color: #1d5a42; font: 600 12.5px/1.2 'Outfit', Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.fkd-label::before, .fkd-label::after { content: ''; width: 18px; height: 1.5px; background: #d6a03e; }
+.fkd-lead { margin: 6px 4px 14px; font-size: 16px; line-height: 1.45; color: #3a2a1f; }
+.fkd-roll { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 320px; padding: 15px 22px;
+  border: 0; border-radius: 999px; background: linear-gradient(180deg, #c52a38, #a3192a); color: #fffaf3; cursor: pointer;
+  font: 700 15.5px/1.2 'Outfit', 'Open Sans', Arial, sans-serif; letter-spacing: .07em; text-transform: uppercase;
+  box-shadow: 0 10px 22px rgba(140, 22, 32, .32), inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .15s, box-shadow .2s, opacity .2s; }
+.fkd-roll::after { content: ''; position: absolute; inset: -5px; border-radius: inherit; border: 2px solid rgba(197, 42, 56, .45); animation: fkdRing 1.8s ease-out infinite; pointer-events: none; }
+@keyframes fkdRing { from { transform: scale(.96); opacity: 1; } to { transform: scale(1.08); opacity: 0; } }
+.fkd-roll:disabled { opacity: .75; cursor: default; }
+.fkd-roll:disabled::after { display: none; }
+.fkd-roll:active:not(:disabled) { transform: scale(.98); }
+.fkd-roll-ic { display: inline-flex; width: 22px; height: 22px; }
+.fkd-roll-ic svg { width: 100%; height: 100%; fill: #fffaf3; }
+.fkd-roll.fkd-nudge { animation: fkdNudge .5s ease-in-out; }
+@keyframes fkdNudge { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+.fkd-hint { margin: 10px 0 0; font-size: 14px; color: #7a6656; }
+.fkd-roll:focus-visible, .fkd-go:focus-visible, .fkd-x:focus-visible, .fkd-again:focus-visible { outline: 3px solid #d6a03e; outline-offset: 3px; }
+
+/* after the throw */
+.fkd-res { padding: 12px 4px 0; animation: fkdUp .45s cubic-bezier(.2, .9, .3, 1) both; }
+.fkd-rh { margin: 0 0 4px; font-family: 'NF Le Petit Cochon', cursive; font-variant: small-caps; font-weight: 400; font-size: 30px; line-height: 1.08; color: #1d5a42; }
+.fkd-won .fkd-rh { color: #b3202c; font-size: 32px; }
+.fkd-rp { margin: 0 0 14px; font-size: 16px; line-height: 1.45; }
+.fkd-after { animation: fkdUp .5s cubic-bezier(.2, .9, .3, 1) .08s both; }
+@keyframes fkdUp { from { opacity: 0; transform: translateY(12px); } }
+.fkd-sum { margin: 0 0 12px; padding: 10px 16px; border-radius: 18px; background: #f4e6d1; text-align: left; font-size: 15px; }
+.fkd-sum div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 2px 0; line-height: 1.35; }
+.fkd-sum b { color: #1d5a42; font-weight: 600; text-align: right; }
+.fkd-sum .is-dice b { color: #b3202c; }
+.fkd-sum .is-total { margin-top: 4px; padding-top: 7px; border-top: 1px dashed rgba(122, 102, 86, .35); }
+.fkd-sum .is-total b { font-size: 16.5px; }
+.fkd-sum s { color: #a8927c; font-weight: 400; margin-right: 4px; }
+.fkd-note { margin: 0 0 14px; font-size: 13.5px; color: #7a6656; overflow-wrap: anywhere; }
+.fkd-go { display: block; width: 100%; padding: 15px 18px; border: 0; border-radius: 999px; background: #1d5a42; color: #fffaf3; cursor: pointer; box-sizing: border-box;
+  font: 700 15px/1.2 'Outfit', 'Open Sans', Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+.fkd-link { display: inline-block; margin-top: 12px; color: #1d5a42; font-size: 14.5px; font-weight: 500; }
+.fkd-again { display: block; margin: 12px auto 0; padding: 6px 10px; border: 0; background: none; color: #b3202c; font: 600 14px/1.3 'Outfit', Arial, sans-serif;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fkd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+@media (hover: hover) {
+  .fkd-roll:hover:not(:disabled) { box-shadow: 0 12px 26px rgba(140, 22, 32, .4), inset 0 1px 0 rgba(255, 255, 255, .25); background: linear-gradient(180deg, #b52432, #8c1620); }
+  .fkd-go:hover { background: #123d2c; }
+  .fkd-x:hover { background: #ecdcc4; }
+}
+
+/* a win: confetti and candy over the whole screen */
+.fkd-burst { position: fixed; z-index: 200001; width: 0; height: 0; pointer-events: none; }
+.fkd-bit { position: absolute; left: -7px; top: -5px; width: 14px; height: 9px; border-radius: 2px; opacity: 0;
+  animation: fkdBit 1.6s cubic-bezier(.15, .75, .35, 1) forwards; }
+.fkd-bit.red { background: #c52a38; }
+.fkd-bit.gold { background: #e3b24f; }
+.fkd-bit.pine { background: #2b7456; }
+.fkd-bit.cream { background: #fffaf3; box-shadow: 0 0 0 1px rgba(214, 160, 62, .5); }
+.fkd-bit.star { width: 16px; height: 16px; border-radius: 0; background: #e3b24f;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.8l2.9 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.3 5.7 21l1.6-7.1L1.9 9.1l7.2-.7z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.8l2.9 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.3 5.7 21l1.6-7.1L1.9 9.1l7.2-.7z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.fkd-bit.toon { left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 0; background: none; }
+.fkd-bit.toon svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@keyframes fkdBit { 0% { opacity: 0; transform: translate(0, 0) scale(.3) rotate(0); } 12% { opacity: 1; }
+  70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 90px)) scale(1) rotate(var(--r)); } }
+
+@media (max-width: 480px) {
+  .fkd-card { padding: 22px 16px 18px; border-radius: 24px; }
+  .fkd-h { font-size: 30px; margin-top: 4px; }
+  .fkd-thanks { font-size: 17px; }
+  .fkd-stage { height: 204px; margin: 0 -4px 4px; }
+  .fkd-scene { height: 196px; }
+  .fkd-tray { left: 10px; right: 10px; height: 196px; }
+  .fkd-mark { font-size: 54px; }
+}
+@media (max-width: 380px) {
+  .fkd-demo span { display: none; }
+}
+@media (max-height: 640px) {
+  .fkd-stage { height: 188px; }
+  .fkd-scene, .fkd-tray { height: 178px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fkd-card, .fkd-veil { transition: none; }
+  .fkd-roll::after, .fkd-glow.on, .fkd-res, .fkd-after, .fkd-roll.fkd-nudge { animation: none; }
+}
+FIKA_DICE_CSS
+	. "\n</style>\n<script id=\"fika-dice-js\">\nwindow.FIKA_DICE_ROLL = " . wp_json_encode( $r, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ";\n" . <<<'FIKA_DICE_JS'
+/* Fika Christmas dice: the throw after an order (home page, right after "Place order").
+   The data (window.FIKA_DICE_ROLL) is printed by fika-christmas-dice.php: the order's details and the throw the server
+   made when the order was placed (a + b). These dice only show that throw: nothing on this page can change it.
+   Two real 3D dice (CSS 3D, no library): thrown onto a felt tray, they tumble, bounce, tip over an edge and settle on
+   the server's numbers, lit by a lamp above (each face is shaded from its angle to the light, as it turns).
+   With "reduce motion" the dice simply appear on their numbers. Preview (?fika_dice_demo=1|win|lose with the
+   Christmas preview link): a made-up order, any number of throws, nothing saved. */
+(function () {
+	'use strict';
+	var D = window.FIKA_DICE_ROLL;
+	if (!D || !window.requestAnimationFrame || !document.body) { return; }
+	var demo = D.demo || '';
+	var reduce = false;
+	try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+	// this popup replaces the usual "Order confirmed" one (fika-order-confirmed.php) for this order: its own "shown"
+	// mark stops it, and the browser's Purchase event goes from here (same event ID as the server's, so Meta counts once)
+	if (!demo) {
+		var seen = false;
+		try { seen = !!sessionStorage.getItem('fika_oc_' + D.id); sessionStorage.setItem('fika_oc_' + D.id, '1'); } catch (e) {}
+		try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+		if (seen) { return; }
+		try {
+			if (typeof window.fikaTrack === 'function') { window.fikaTrack('Purchase', { value: D.value, currency: D.cur }, 'purchase.' + D.id); }
+			else if (typeof window.fbq === 'function') { window.fbq('track', 'Purchase', { value: D.value, currency: D.cur }); }
+		} catch (e) {}
+	}
+
+	/* ---------- little helpers ---------- */
+	function el(tag, cls, text) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (text != null) { n.textContent = text; } return n; }
+	function money(n) { return '$' + (Math.round(n * 100) / 100).toFixed(2); }
+	function rnd(a, b) { return a + Math.random() * (b - a); }
+	function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+	var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+	/* ---------- 3D maths: vectors, quaternions [w, x, y, z], rotation matrices (rows) ---------- */
+	function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+	function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+	function unit(a) { var l = Math.sqrt(dot(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+	function qAx(ax, ang) { var s = Math.sin(ang / 2); return [Math.cos(ang / 2), ax[0] * s, ax[1] * s, ax[2] * s]; }
+	function qMul(a, b) {
+		return [a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+			a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+			a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+			a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]];
+	}
+	function qInv(q) { return [q[0], -q[1], -q[2], -q[3]]; }
+	function qMat(q) {
+		var w = q[0], x = q[1], y = q[2], z = q[3];
+		return [[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+			[2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+			[2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]];
+	}
+	function mv(m, v) { return [dot(m[0], v), dot(m[1], v), dot(m[2], v)]; }
+	// the rotation from a to b, as an axis and an angle in [0, pi]
+	function between(a, b) {
+		var d = qMul(b, qInv(a));
+		if (d[0] < 0) { d = [-d[0], -d[1], -d[2], -d[3]]; }
+		var s = Math.sqrt(Math.max(0, 1 - d[0] * d[0]));
+		return s < 1e-6 ? { ax: [1, 0, 0], ang: 0 } : { ax: [d[1] / s, d[2] / s, d[3] / s], ang: 2 * Math.acos(Math.min(1, d[0])) };
+	}
+	// on the tray: x to the right, y towards the customer, z up from the felt. A face's outward direction on the die:
+	var NORMAL = { 1: [0, 0, 1], 6: [0, 0, -1], 2: [1, 0, 0], 5: [-1, 0, 0], 3: [0, -1, 0], 4: [0, 1, 0] };
+	// the turn that puts each number on top (same turns as the faces in the CSS)
+	var UP = {
+		1: [1, 0, 0, 0], 6: qAx([1, 0, 0], Math.PI), 2: qAx([0, 1, 0], -Math.PI / 2), 5: qAx([0, 1, 0], Math.PI / 2),
+		3: qAx([1, 0, 0], -Math.PI / 2), 4: qAx([1, 0, 0], Math.PI / 2)
+	};
+	var LIGHT = unit([-0.35, 0.45, 0.82]);                 // a lamp above, a little to the left and in front
+	var TILT = 42;                                         // the tray leans back this many degrees (CSS --fkd-tilt)
+	var VIEW = unit([0, Math.sin(TILT * Math.PI / 180), Math.cos(TILT * Math.PI / 180)]);
+	var HALF = unit([LIGHT[0] + VIEW[0], LIGHT[1] + VIEW[1], LIGHT[2] + VIEW[2]]);
+
+	/* ---------- a die: six faces with pips, and three inner planes that fill the rounded edges ---------- */
+	function makeDie(kind) {
+		var d = el('div', 'fkd-die fkd-' + kind), faces = {};
+		for (var v = 1; v <= 6; v++) {
+			var f = el('b', 'f' + v);
+			for (var i = 0; i < 9; i++) { f.appendChild(el(PIPS[v].indexOf(i) > -1 ? 'i' : 'u')); }
+			faces[v] = f; d.appendChild(f);
+		}
+		for (var k = 0; k < 3; k++) { d.appendChild(el('em')); }
+		return { el: d, faces: faces, q: [1, 0, 0, 0], c: [0, 0, 0], sh: el('div', 'fkd-sh') };
+	}
+	// how high the die's centre sits when its lowest corner or edge touches the felt
+	function rest(m, h) { return h * (Math.abs(m[2][0]) + Math.abs(m[2][1]) + Math.abs(m[2][2])); }
+	function draw(die, h) {
+		var m = qMat(die.q), c = die.c;
+		die.el.style.transform = 'matrix3d(' + [m[0][0], m[1][0], m[2][0], 0, m[0][1], m[1][1], m[2][1], 0, m[0][2], m[1][2], m[2][2], 0,
+			c[0].toFixed(2), c[1].toFixed(2), c[2].toFixed(2), 1].map(function (x) { return typeof x === 'number' ? +x.toFixed(5) : x; }).join(',') + ')';
+		for (var v = 1; v <= 6; v++) {
+			var n = mv(m, NORMAL[v]), lit = Math.max(0, dot(n, LIGHT)), gl = Math.pow(Math.max(0, dot(n, HALF)), 18);
+			var st = die.faces[v].style;
+			st.setProperty('--d', (0.42 * (1 - lit)).toFixed(3));
+			st.setProperty('--g', (0.12 + 0.55 * gl).toFixed(3));
+		}
+		// its shadow on the felt: under the die, pushed away from the lamp, softer and paler as it rises
+		var air = Math.max(0, c[2] - h), k = 1 + air / (h * 5), o = 0.62 * Math.max(0, 1 - air / (h * 7));
+		die.sh.style.transform = 'translate3d(' + (c[0] - LIGHT[0] / LIGHT[2] * air * 0.6).toFixed(1) + 'px,' + (c[1] - LIGHT[1] / LIGHT[2] * air * 0.6).toFixed(1) + 'px,0.5px) scale(' + k.toFixed(3) + ')';
+		die.sh.style.opacity = o.toFixed(3);
+	}
+
+	/* ---------- the popup ---------- */
+	var won = false, rolled = false, busy = false, hinted = false;
+	var veil = el('div', 'fkd-veil');
+	veil.setAttribute('role', 'dialog'); veil.setAttribute('aria-modal', 'true'); veil.setAttribute('aria-labelledby', 'fkdTitle');
+	var card = el('div', 'fkd-card'); card.tabIndex = -1; veil.appendChild(card);
+	var x = el('button', 'fkd-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); card.appendChild(x);
+	if (demo) { var tag = el('div', 'fkd-demo', 'Preview'); tag.appendChild(el('span', null, ' · no order placed')); card.appendChild(tag); }
+	var title = el('h2', 'fkd-h', 'Order confirmed'); title.id = 'fkdTitle'; card.appendChild(title);
+	card.appendChild(el('p', 'fkd-thanks', 'Thank you' + (D.first ? ', ' + D.first : '') + '. We are packing your sweets with care.'));
+
+	var stage = el('div', 'fkd-stage'); stage.setAttribute('aria-hidden', 'true');
+	var scene = el('div', 'fkd-scene'), tray = el('div', 'fkd-tray');
+	tray.appendChild(el('div', 'fkd-rim')); tray.appendChild(el('div', 'fkd-lip'));
+	var felt = el('div', 'fkd-felt'); felt.appendChild(el('span', 'fkd-mark', 'Fika')); tray.appendChild(felt);
+	var glow = el('div', 'fkd-glow'); tray.appendChild(glow);
+	var dice = [makeDie('snow'), makeDie('berry')];
+	dice.forEach(function (d) { tray.appendChild(d.sh); });
+	dice.forEach(function (d) { tray.appendChild(d.el); });
+	scene.appendChild(tray); stage.appendChild(scene);
+	var chip = el('div', 'fkd-chip'); stage.appendChild(chip);
+	card.appendChild(stage);
+
+	var play = el('div', 'fkd-play');
+	play.appendChild(el('div', 'fkd-label', 'Your Christmas roll'));
+	play.appendChild(el('p', 'fkd-lead', 'Roll two dice. If they add up to ' + D.sum + ', your candy is on us, up to ' + D.cap + '.'));
+	var roll = el('button', 'fkd-roll'); roll.type = 'button';
+	roll.innerHTML = '<span class="fkd-roll-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="11" height="11" rx="2.6" transform="rotate(-12 8 12)"/><rect x="10.5" y="4.5" width="11" height="11" rx="2.6" transform="rotate(14 16 10)"/></svg></span><span class="fkd-roll-t">Roll the dice</span>';
+	play.appendChild(roll);
+	var hint = el('p', 'fkd-hint', 'Your roll is waiting: it takes two seconds.'); hint.hidden = true; play.appendChild(hint);
+	card.appendChild(play);
+
+	var res = el('div', 'fkd-res'); res.hidden = true; res.tabIndex = -1;
+	var rh = el('h3', 'fkd-rh'), rp = el('p', 'fkd-rp');
+	res.appendChild(rh); res.appendChild(rp); card.appendChild(res);
+
+	var after = el('div', 'fkd-after'); after.hidden = true;
+	var box = el('div', 'fkd-sum'); after.appendChild(box);
+	if (D.email) { after.appendChild(el('p', 'fkd-note', 'Your receipt is on its way to ' + D.email + '.')); }
+	var go = el('button', 'fkd-go', 'Keep shopping'); go.type = 'button'; after.appendChild(go);
+	if (D.account) { var my = el('a', 'fkd-link', 'See my orders'); my.href = D.account; after.appendChild(my); }
+	var again = null;
+	if (demo) { again = el('button', 'fkd-again', 'Roll again (preview)'); again.type = 'button'; after.appendChild(again); }
+	card.appendChild(after);
+	var live = el('div', 'fkd-sr'); live.setAttribute('aria-live', 'polite'); card.appendChild(live);
+
+	/* ---------- sizes, and where the dice wait ---------- */
+	var S = 56, H = 28, W = 300, DEP = 210;
+	function measure() {
+		var w = stage.clientWidth || 300;
+		S = w >= 380 ? 62 : (w >= 330 ? 58 : 52); H = S / 2;
+		W = tray.clientWidth || w; DEP = tray.clientHeight || 210;
+		card.style.setProperty('--fkd-s', S + 'px');
+		card.style.setProperty('--fkd-tilt', TILT + 'deg');
+	}
+	function home(i) { return [(i ? 1 : -1) * S * 0.95, DEP / 2 - S * 0.78, H]; }
+	// where the card sits: placed once, so that it is centred and the result (which makes it taller) still fits below
+	// without moving it; the tray never jumps. The height with the result is measured unseen, with the longest words.
+	var gap = null, tall = 0;
+	function tallest() {
+		if (rolled) { return card.offsetHeight; }
+		rh.textContent = '$30.00 off your candy';
+		rp.textContent = '6 + 6 = 12, the top prize of the Christmas dice. Your new total is $99.99, cash on delivery.';
+		for (var i = 0; i < 5; i++) { box.appendChild(row('Total, cash on delivery', '$99.99')); }
+		play.hidden = true; res.hidden = false; after.hidden = false;
+		var h = card.offsetHeight;
+		play.hidden = false; res.hidden = true; after.hidden = true;
+		rh.textContent = ''; rp.textContent = ''; box.innerHTML = '';
+		return h;
+	}
+	function seat() {
+		var room = veil.clientHeight - 28, h = card.offsetHeight;
+		if (gap === null) { gap = Math.min((room - h) / 2, room - Math.min(room, tall)); }
+		gap = Math.max(0, Math.min(gap, room - h));
+		card.style.marginTop = Math.round(gap) + 'px';
+	}
+
+	/* ---------- the dice waiting: resting on the felt, now and then a little hop ---------- */
+	var raf = 0, idleOn = false, t0 = 0;
+	function idle() {
+		idleOn = true; t0 = performance.now();
+		dice.forEach(function (d, i) {
+			d.base = d.q; d.at = d.c.slice(); d.hop = 1.2 + i * 1.5;
+		});
+		if (!raf) { raf = requestAnimationFrame(tick); }
+	}
+	function tick(now) {
+		raf = 0;
+		if (!idleOn) { return; }
+		var t = (now - t0) / 1000;
+		dice.forEach(function (d, i) {
+			var p = ((t - d.hop) % 3.6 + 3.6) % 3.6, q = d.base, z = 0;
+			if (!reduce && t > d.hop && p < 0.42) {
+				var u = p / 0.42;
+				z = 4 * H * 0.42 * u * (1 - u);
+				q = qMul(qAx([1, 0, 0], Math.sin(u * Math.PI * 2) * 0.16 * (1 - u)), d.base);
+			}
+			d.q = q; d.c = [d.at[0], d.at[1], rest(qMat(q), H) + z];
+			draw(d, H);
+		});
+		raf = requestAnimationFrame(tick);
+	}
+
+	/* ---------- a throw that lands on the numbers a and b ----------
+	   Thrown away from the customer with backspin: the die flies to the back of the tray, comes down there, bounces
+	   twice coming back a little, then rolls once over its front edge onto the number. */
+	function plan(d, i, v) {
+		var side = i ? 1 : -1;
+		// each die ends turned a little towards its own side, so that the last roll brings the two in towards each other
+		var qEnd = qMul(qAx([0, 0, 1], side * rnd(0.06, 0.38)), UP[v]), mEnd = qMat(qEnd);
+		// the last roll is towards the customer: a turn about the side face that points most to the left (-x)
+		var best = null;
+		[1, 2, 3, 4, 5, 6].forEach(function (k) {
+			var n = mv(mEnd, NORMAL[k]);
+			if (Math.abs(n[2]) > 0.5) { return; }
+			if (!best || n[0] < best[0]) { best = n; }
+		});
+		var axis = unit([best[0], best[1], 0]), dir = cross(axis, [0, 0, 1]); // the roll moves the die along dir
+		// on the felt, a die stays at least 1.15 dice from the back edge: any further back and, seen from the front, its
+		// top would show above the tray's back rim (it would look off the tray). The first touch is there, at the back;
+		// the two bounces bring it a little forward and the last roll (one die length) into the front half.
+		var hitY = -DEP / 2 + S * rnd(1.15, 1.3), landY = hitY + S * rnd(0.04, 0.12);
+		var shift = Math.min(0, DEP / 2 - S * 0.8 - (landY + dir[1] * S));    // keeps the end clear of the front rim
+		var end = [side * S * rnd(0.8, 1), landY + dir[1] * S + shift, H];
+		var land = [end[0] - dir[0] * S, end[1] - dir[1] * S, H];              // where it comes down last, one roll before the end
+		var hit = [land[0] + side * rnd(0, 0.18) * S, Math.min(land[1], hitY + shift), H]; // the first touch, at the back
+		var t1 = rnd(0.45, 0.48), r = rnd(0.22, 0.27), t2 = t1 + t1 * Math.sqrt(r), t3 = Math.min(0.86, t2 + t1 * r);
+		var qPre = qMul(qAx(axis, -Math.PI / 2), qEnd), from = between(d.q, qPre);
+		var spin = Math.PI * 2 * (Math.random() < 0.5 ? 2 : 3);
+		// the spin slows down so that, at the last bounce, it turns as fast as the roll that follows
+		var k = Math.max(0, Math.min(0.6, 1 - (Math.PI / 2) * (1.4 / 0.8) * t3 / ((1 - t3) * spin)));
+		return {
+			q0: d.q, c0: d.c.slice(), qPre: qPre, ax: from.ax, ang: from.ang + (Math.random() < 0.6 ? Math.PI * 2 : 0),
+			axis: axis, dir: dir, hit: hit, land: land, end: end, t1: t1, t2: t2, t3: t3, r: r, top: S * rnd(1, 1.15),
+			spin: spin, k: k, bend: side * rnd(0, 0.25) * S, delay: i ? rnd(0.02, 0.07) : 0
+		};
+	}
+	function airAt(p, t) {
+		if (t < p.t1) { return 4 * p.top * t * (p.t1 - t) / (p.t1 * p.t1); }
+		if (t < p.t2) { return 4 * p.top * p.r * (t - p.t1) * (p.t2 - t) / ((p.t2 - p.t1) * (p.t2 - p.t1)); }
+		if (t < p.t3) { return 4 * p.top * p.r * p.r * (t - p.t2) * (p.t3 - t) / ((p.t3 - p.t2) * (p.t3 - p.t2)); }
+		return 0;
+	}
+	// where it is over the felt: straight to the back wall in the first flight (a little curve outwards), then back
+	// towards the middle, slower at each bounce
+	function overAt(p, t) {
+		if (t < p.t1) {
+			var u = t / p.t1;
+			return [p.c0[0] + (p.hit[0] - p.c0[0]) * u + Math.sin(u * Math.PI) * p.bend, p.c0[1] + (p.hit[1] - p.c0[1]) * u];
+		}
+		var f = t < p.t2 ? 0.72 * (t - p.t1) / (p.t2 - p.t1) : Math.min(1, 0.72 + 0.28 * (t - p.t2) / (p.t3 - p.t2));
+		return [p.hit[0] + (p.land[0] - p.hit[0]) * f, p.hit[1] + (p.land[1] - p.hit[1]) * f];
+	}
+	function place(d, p, t) {
+		if (t <= p.t3) {
+			var u = t / p.t3, sm = u * u * (3 - 2 * u);
+			var spin = p.spin * (u * (1 + p.k) - p.k * u * u);
+			d.q = qMul(qAx(p.axis, spin), qMul(qAx(p.ax, p.ang * sm), p.q0));
+			var o = overAt(p, t);
+			d.c = [o[0], o[1], rest(qMat(d.q), H) + airAt(p, t)];
+			return;
+		}
+		// the roll: over the front bottom edge, landing flat on the number; then a small rock back and still
+		var tau = (t - p.t3) / (1 - p.t3), phi;
+		if (tau < 0.8) { var s2 = tau / 0.8; phi = (Math.PI / 2) * (1.4 * s2 - s2 * s2 + 0.6 * s2 * s2 * s2); }
+		else { var y = (tau - 0.8) / 0.2; phi = Math.PI / 2 - 0.07 * Math.sin(y * Math.PI) * (1 - y * 0.5); }
+		d.q = qMul(qAx(p.axis, phi), p.qPre);
+		var piv = [p.land[0] + p.dir[0] * H, p.land[1] + p.dir[1] * H, 0];
+		var off = mv(qMat(qAx(p.axis, phi)), [-p.dir[0] * H, -p.dir[1] * H, H]);
+		d.c = [piv[0] + off[0], piv[1] + off[1], off[2]];
+	}
+	function throwDice(a, b, done) {
+		idleOn = false;
+		if (raf) { cancelAnimationFrame(raf); raf = 0; }
+		var vals = [a, b];
+		if (reduce) {
+			dice.forEach(function (d, i) {
+				var e = plan(d, i, vals[i]).end;
+				d.q = qMul(qAx([0, 0, 1], rnd(-0.3, 0.3)), UP[vals[i]]); d.c = [e[0], e[1], H]; draw(d, H);
+			});
+			stage.classList.add('fkd-fade');
+			setTimeout(function () { stage.classList.remove('fkd-fade'); done(); }, 260);
+			return;
+		}
+		var plans = dice.map(function (d, i) { return plan(d, i, vals[i]); });
+		var T = 1850, start = performance.now();
+		stage.classList.add('fkd-rolling');
+		function step(now) {
+			var all = true;
+			dice.forEach(function (d, i) {
+				var p = plans[i], t = Math.max(0, Math.min(1, (now - start) / T - p.delay));
+				if ((now - start) / T - p.delay < 1) { all = false; }
+				place(d, p, t); draw(d, H);
+			});
+			if (all) {
+				dice.forEach(function (d, i) { place(d, plans[i], 1); draw(d, H); });
+				stage.classList.remove('fkd-rolling');
+				done();
+				return;
+			}
+			requestAnimationFrame(step);
+		}
+		requestAnimationFrame(step);
+	}
+	// a win: both dice jump and turn once around, still showing their numbers
+	function twirl() {
+		if (reduce) { return; }
+		var base = dice.map(function (d) { return { q: d.q, c: d.c.slice() }; }), start = performance.now(), T = 720;
+		function step(now) {
+			var u = Math.min(1, (now - start) / T), e = u < 1 ? u : 1;
+			dice.forEach(function (d, i) {
+				var lift = 4 * S * 0.55 * e * (1 - e), turn = (i ? -1 : 1) * Math.PI * 2 * (1 - Math.pow(1 - e, 2.2));
+				d.q = qMul(qAx([0, 0, 1], turn), base[i].q); d.c = [base[i].c[0], base[i].c[1], base[i].c[2] + lift]; draw(d, H);
+			});
+			if (u < 1) { requestAnimationFrame(step); }
+		}
+		requestAnimationFrame(step);
+	}
+
+	/* ---------- the result ---------- */
+	function burst() {
+		if (reduce) { return; }
+		var r = stage.getBoundingClientRect(), wrap = el('div', 'fkd-burst');
+		wrap.style.left = (r.left + r.width / 2) + 'px'; wrap.style.top = (r.top + r.height * 0.52) + 'px';
+		var toon = window.FIKA_CARTOON, slugs = (window.FIKA_CARTOON_SLUGS || []).slice().sort(function () { return Math.random() - 0.5; }).slice(0, 10);
+		var bits = [];
+		slugs.forEach(function (s) { if (toon) { bits.push({ html: toon(s), cls: 'toon' }); } });
+		for (var i = 0; i < 22; i++) { bits.push({ cls: pick(['red', 'gold', 'pine', 'cream', 'gold']) + (i % 4 ? '' : ' star') }); }
+		bits.forEach(function (b, i) {
+			var n = el('i', 'fkd-bit ' + b.cls), ang = (i / bits.length) * Math.PI * 2 + rnd(-0.2, 0.2), dist = rnd(120, 230);
+			if (b.html) { n.innerHTML = b.html; }
+			n.style.cssText = '--dx:' + Math.round(Math.cos(ang) * dist) + 'px;--dy:' + Math.round(Math.sin(ang) * dist * 0.85 - 40) + 'px;--r:' + Math.round(rnd(-540, 540)) + 'deg;animation-delay:' + (i * 0.012).toFixed(3) + 's';
+			wrap.appendChild(n);
+		});
+		veil.appendChild(wrap);
+		setTimeout(function () { if (wrap.parentNode) { wrap.parentNode.removeChild(wrap); } }, 2600);
+	}
+	function row(label, value, cls) {
+		var r = el('div', cls || ''), l = el('span', null, label), v = el('b');
+		if (value && value.nodeType) { v.appendChild(value); } else { v.textContent = value; }
+		r.appendChild(l); r.appendChild(v); return r;
+	}
+	function show(a, b, n) {
+		var sum = a + b, win = sum === D.sum, cod = !!D.cod;
+		var off = win ? n.off : 0, total = win ? n.after : n.before;
+		won = win; rolled = true;
+		chip.textContent = a + ' + ' + b + ' = ' + sum;
+		chip.className = 'fkd-chip on' + (win ? ' win' : '');
+		card.classList.toggle('fkd-won', win);
+		if (win) {
+			var full = n.left <= 0.004;
+			rh.textContent = full ? 'Your candy is on us' : money(off) + ' off your candy';
+			rp.textContent = full
+				? a + ' + ' + b + ' = ' + sum + '. We have taken ' + money(off) + ' off, so you pay only the delivery: ' + money(total) + (cod ? ', cash on delivery.' : '.')
+				: a + ' + ' + b + ' = ' + sum + ', the top prize of the Christmas dice. Your new total is ' + money(total) + (cod ? ', cash on delivery.' : '.');
+			glow.classList.add('on'); burst(); twirl();
+		} else {
+			rh.textContent = sum === D.sum - 1 || sum === D.sum + 1 ? 'One away from ' + D.sum : 'Not a ' + D.sum + ' this time';
+			rp.textContent = a + ' + ' + b + ' = ' + sum + '. Every order while Christmas lasts gets a fresh roll.';
+		}
+		box.innerHTML = '';
+		box.appendChild(row('Order', '#' + D.number));
+		box.appendChild(row('Your bag', D.weight));
+		if (win) { box.appendChild(row('Christmas dice', '−' + money(off), 'is-dice')); }
+		var tv = document.createElement('span');
+		if (win) { var was = el('s', null, money(n.before)); tv.appendChild(was); tv.appendChild(document.createTextNode(' ')); }
+		tv.appendChild(document.createTextNode(money(total)));
+		box.appendChild(row(cod ? 'Total, cash on delivery' : 'Total', tv, 'is-total'));
+		box.appendChild(row('Delivery', D.days));
+		play.hidden = true; res.hidden = false; after.hidden = false;
+		card.classList.add('fkd-done');
+		seat();
+		live.textContent = rh.textContent + '. ' + rp.textContent;
+		setTimeout(function () { try { res.focus({ preventScroll: true }); } catch (e) { res.focus(); } }, 60);
+	}
+	function numbers() {
+		// the money for this order (a preview makes up its own bag)
+		if (!demo) { return { off: D.off, after: D.total, before: D.before, left: D.left }; }
+		var off = Math.min(D.capn, D.candy);
+		return { off: off, after: D.candy + D.delivn - off, before: D.candy + D.delivn, left: D.candy - off };
+	}
+	function go1() {
+		if (busy) { return; }
+		var a = D.a, b = D.b;
+		if (demo) {
+			if (demo === 'win') { var w = pick([[1, 5], [2, 4], [3, 3], [4, 2], [5, 1]]); a = w[0]; b = w[1]; }
+			else if (demo === 'lose') { do { a = 1 + Math.floor(Math.random() * 6); b = 1 + Math.floor(Math.random() * 6); } while (a + b === D.sum); }
+			else { a = 1 + Math.floor(Math.random() * 6); b = 1 + Math.floor(Math.random() * 6); }
+		}
+		busy = true; hint.hidden = true;
+		roll.disabled = true; roll.querySelector('.fkd-roll-t').textContent = 'Rolling…';
+		if (rolled) {
+			// preview only: back to the start for another throw
+			res.hidden = true; after.hidden = true; play.hidden = false; chip.className = 'fkd-chip';
+			glow.classList.remove('on'); card.classList.remove('fkd-won', 'fkd-done');
+		}
+		throwDice(a, b, function () {
+			setTimeout(function () { busy = false; show(a, b, numbers()); }, reduce ? 0 : 140);
+		});
+	}
+	roll.addEventListener('click', go1);
+	stage.addEventListener('click', function () { if (!rolled) { go1(); } });
+	if (again) {
+		again.addEventListener('click', function () {
+			roll.disabled = false; roll.querySelector('.fkd-roll-t').textContent = 'Roll the dice';
+			go1();
+		});
+	}
+
+	/* ---------- opening and closing ---------- */
+	function close() {
+		if (!rolled && !hinted && !busy) {
+			// the first close before the throw: a gentle reminder, the next one closes
+			hinted = true; hint.hidden = false;
+			roll.classList.remove('fkd-nudge'); void roll.offsetWidth; roll.classList.add('fkd-nudge');
+			try { roll.focus({ preventScroll: true }); } catch (e) { roll.focus(); }
+			return;
+		}
+		idleOn = false;
+		veil.classList.remove('on');
+		document.removeEventListener('keydown', key);
+		setTimeout(function () { if (veil.parentNode) { veil.parentNode.removeChild(veil); } }, 320);
+	}
+	function key(e) {
+		if (e.key === 'Escape') { close(); return; }
+		if (e.key !== 'Tab') { return; }
+		var f = [].filter.call(card.querySelectorAll('button, a[href], [tabindex="-1"]'), function (n) { return n.offsetParent !== null && !n.disabled && n.tabIndex >= 0; });
+		if (!f.length) { return; }
+		var first = f[0], last = f[f.length - 1];
+		if (e.shiftKey && (document.activeElement === first || !card.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+		else if (!e.shiftKey && (document.activeElement === last || !card.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+	}
+	veil.addEventListener('click', function (e) { if (e.target === veil || e.target === x || e.target === go) { close(); } });
+	function open() {
+		// the usual "Order confirmed" popup, if it opened anyway (no session storage in this browser)
+		[].forEach.call(document.querySelectorAll('.fkoc-veil'), function (n) { n.parentNode.removeChild(n); });
+		document.body.appendChild(veil);
+		measure(); tall = tallest(); seat();
+		dice.forEach(function (d, i) {
+			d.q = qMul(qAx([0, 0, 1], rnd(-0.25, 0.25)), UP[1 + Math.floor(Math.random() * 6)]);
+			d.c = home(i); draw(d, H);
+		});
+		idle();
+		document.addEventListener('keydown', key);
+		requestAnimationFrame(function () {
+			veil.classList.add('on');
+			try { roll.focus({ preventScroll: true }); } catch (e) { roll.focus(); }
+		});
+		// the usual popup is drawn on "load" too: take it away if it still came
+		if (window.MutationObserver) {
+			var mo = new MutationObserver(function () { [].forEach.call(document.querySelectorAll('.fkoc-veil'), function (n) { n.parentNode.removeChild(n); }); });
+			mo.observe(document.body, { childList: true });
+			setTimeout(function () { mo.disconnect(); }, 4000);
+		}
+		window.addEventListener('resize', function () {
+			if (!veil.parentNode) { return; }
+			var s0 = S; measure(); tall = tallest(); gap = null; seat();
+			if (S !== s0 && !busy) { dice.forEach(function (d, i) { d.c = rolled ? [d.c[0] * S / s0, d.c[1], H] : home(i); draw(d, H); }); if (!rolled) { idle(); } }
+		});
+	}
+	if (document.readyState === 'complete') { open(); } else { window.addEventListener('load', open); }
+})();
+FIKA_DICE_JS
+	. "\n</script>\n";
+}, 59 );
+// the notes before ordering (in the Christmas script) read the prize from here
+add_action( 'wp_footer', function () {
+	if ( function_exists( 'fika_xm_on' ) && fika_xm_on() ) {
+		echo '<script>window.FIKA_DICE = ' . wp_json_encode( array( 'sum' => FIKA_DICE_SUM, 'cap' => fika_dice_cap_text() ) ) . ";</script>\n";
+	}
+}, 97 );
+
+// ---------- the order emails: one line for a winner, above the order table ----------
+add_action( 'woocommerce_email_before_order_table', function ( $order, $sent_to_admin = false, $plain_text = false, $email = null ) {
+	if ( $sent_to_admin || ! $order instanceof WC_Order || ! is_object( $email ) || empty( $email->id )
+		|| ! in_array( $email->id, array( 'customer_processing_order', 'customer_on_hold_order', 'customer_invoice' ), true ) ) {
+		return;
+	}
+	$d   = $order->get_meta( '_fika_dice' );
+	$fee = fika_dice_fee( $order );
+	if ( ! is_array( $d ) || ! $fee ) {
+		return;
+	}
+	$off  = -(float) $fee->get_total();
+	$full = fika_dice_candy( $order ) - $off <= 0.004;
+	$head = sprintf( 'You rolled %1$d + %2$d = %3$d on the Christmas dice.', $d['a'], $d['b'], (int) $d['a'] + (int) $d['b'] );
+	$text = $full
+		? sprintf( 'Your candy is on us: %s off. You pay only the delivery.', fika_dice_money( $off, $order ) )
+		: sprintf( '%s off your candy, the top prize of the Christmas dice.', fika_dice_money( $off, $order ) );
+	if ( $plain_text ) {
+		echo esc_html( $head . ' ' . $text ) . "\n\n";
+		return;
+	}
+	echo '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 22px;border-collapse:separate;"><tr>'
+		. '<td style="padding:16px 18px;border-radius:16px;background:#fdeaf2;border:1px solid #f3d3e1;font-family:Outfit,\'Helvetica Neue\',Helvetica,Arial,sans-serif;text-align:left;">'
+		. '<div style="font-family:\'Fanwood Text\',Georgia,\'Times New Roman\',serif;font-variant:small-caps;font-size:21px;line-height:1.25;color:#004aad;margin:0 0 4px;">' . esc_html( $head ) . '</div>'
+		. '<div style="font-size:15px;line-height:1.5;color:#1b2a4a;">' . esc_html( $text ) . '</div>'
+		. '</td></tr></table>';
+}, 5, 4 );
+
+// ---------- the shop admin's look at a winner's order email (made, never sent or saved) ----------
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'fika/v1', '/dice-email', array(
+		'methods'             => 'GET',
+		'permission_callback' => function () {
+			return current_user_can( 'manage_woocommerce' );
+		},
+		'callback'            => function ( $req ) {
+			try {
+				$GLOBALS['fika_xm_mail_force'] = (bool) $req->get_param( 'xmas' );
+				$o = new WC_Order();
+				$o->set_billing_first_name( 'Lea' );
+				$o->set_billing_last_name( 'Test' );
+				$o->set_billing_email( 'lea@example.com' );
+				$o->set_billing_phone( '70000000' );
+				$o->set_billing_country( 'LB' );
+				$o->set_billing_state( 'BA' );
+				$o->set_billing_city( 'Beirut' );
+				$o->set_billing_address_1( 'Mar Mikhael, Armenia Street' );
+				$o->set_shipping_first_name( 'Lea' );
+				$o->set_shipping_last_name( 'Test' );
+				$o->set_shipping_country( 'LB' );
+				$o->set_shipping_state( 'BA' );
+				$o->set_shipping_city( 'Beirut' );
+				$o->set_shipping_address_1( 'Mar Mikhael, Armenia Street' );
+				$o->set_payment_method( 'cod' );
+				$o->set_payment_method_title( 'Cash on delivery' );
+				// three loose candies in stock, 800 g together ($2.80 per 100 g): no Ready Mix bag, no gift card
+				$ids = array();
+				foreach ( wc_get_products( array( 'status' => 'publish', 'limit' => 40, 'return' => 'ids', 'stock_status' => 'instock', 'orderby' => 'date', 'order' => 'DESC' ) ) as $pid ) {
+					$p = wc_get_product( $pid );
+					if ( ! $p || $p->is_virtual() || 'fika-gift-card' === $p->get_sku() || has_term( 'ready-mix', 'product_cat', $pid ) ) {
+						continue;
+					}
+					$ids[] = $pid;
+					if ( 3 === count( $ids ) ) {
+						break;
+					}
+				}
+				$candy = 0.0;
+				foreach ( array_values( $ids ) as $i => $pid ) {
+					$qty = array( 3, 3, 2 )[ $i ] ?? 1;
+					$it  = new WC_Order_Item_Product();
+					$it->set_product( wc_get_product( $pid ) );
+					$it->set_quantity( $qty );
+					$it->set_subtotal( 2.8 * $qty );
+					$it->set_total( 2.8 * $qty );
+					$it->add_meta_data( 'Weight', ( 100 * $qty ) . ' g' );
+					$o->add_item( $it );
+					$candy += 2.8 * $qty;
+				}
+				$ship = new WC_Order_Item_Shipping();
+				$ship->set_method_title( 'Inside Beirut' );
+				$ship->set_method_id( 'flat_rate' );
+				$ship->set_total( 5 );
+				$o->add_item( $ship );
+				$lost = 'lose' === $req->get_param( 'result' );
+				$a    = $lost ? 3 : 2;
+				$b    = $lost ? 5 : 4;
+				$off  = $lost ? 0 : round( min( (float) FIKA_DICE_CAP, $candy ), 2 );
+				if ( ! $lost ) {
+					$fee = new WC_Order_Item_Fee();
+					$fee->set_name( sprintf( 'Christmas dice (%1$d + %2$d = %3$d)', $a, $b, $a + $b ) );
+					$fee->set_amount( -$off );
+					$fee->set_total( -$off );
+					$fee->add_meta_data( '_fika_dice_fee', 1, true );
+					$o->add_item( $fee );
+				}
+				$o->update_meta_data( '_fika_dice', array( 'a' => $a, 'b' => $b, 'win' => ! $lost, 'off' => $off, 'at' => time() ) );
+				$o->update_meta_data( '_fika_order_number', '1234' ); // the shop's order number (fika-imported-orders.php); never saved
+				$o->set_shipping_total( 5 );
+				$o->set_discount_total( 0 );
+				$o->set_total( round( $candy + 5 - $off, 2 ) );
+				$o->set_status( 'processing' );
+				$o->set_date_created( time() );
+				$mails = WC()->mailer()->get_emails();
+				$m     = $mails['WC_Email_Customer_Processing_Order'];
+				$m->object    = $o;
+				$m->recipient = 'lea@example.com';
+				$m->placeholders['{order_date}']   = wc_format_datetime( new WC_DateTime() );
+				$m->placeholders['{order_number}'] = '1234';
+				$html = apply_filters( 'woocommerce_mail_content', $m->style_inline( $m->get_content_html() ) );
+				$subj = $m->get_subject();
+				if ( fika_xm_mail_on() ) {
+					$subj = fika_xm_mail_subject( $subj );
+				}
+				return new WP_REST_Response( array( 'subject' => $subj, 'html' => $html ) );
+			} catch ( Throwable $e ) {
+				return new WP_REST_Response( array( 'error' => $e->getMessage() . ' @' . basename( $e->getFile() ) . ':' . $e->getLine() ), 500 );
+			}
+		},
+	) );
+} );

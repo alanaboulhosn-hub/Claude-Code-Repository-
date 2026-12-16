@@ -8,7 +8,8 @@
  *   gross profit (landing cost per kg is set on the page), compared with the period before; a daily sales chart.
  * - Top sweets by kg; delivery areas (inside / outside Beirut).
  * - Leading customers (all time): orders, kg, spend, last order, rewards progress.
- * - Rewards: claimed / used per checkpoint, mystery tastes, discount codes, what they cost at landing cost.
+ * - Rewards: claimed / used per checkpoint, mystery tastes, discount codes, what they cost at landing cost; the
+ *   Christmas dice (rolled, won, candy given), which also come off the sweets as a discount.
  * - Bag recovery: saved bags, reminders sent, orders that came back.
  * - What customers tell us: why shoppers left the checkout (before-you-go answers), refused / cancelled /
  *   refunded orders, the latest order notes from customers. (WhatsApp / email messages are not on the site.)
@@ -19,6 +20,17 @@
 if ( ! function_exists( 'fika_dash_data' ) ) {
 	function fika_dash_landing() {
 		return (float) get_option( 'fika_landing_cost', 16 );
+	}
+	// the Christmas dice prize on an order (fika-christmas-dice.php: a negative fee marked _fika_dice_fee): candy
+	// given away, so it comes off the sweets and counts as a discount
+	function fika_dash_dice( $order ) {
+		$off = 0.0;
+		foreach ( $order->get_fees() as $fee ) {
+			if ( $fee->get_meta( '_fika_dice_fee' ) ) {
+				$off -= (float) $fee->get_total();
+			}
+		}
+		return max( 0.0, $off );
 	}
 	// grams in an order as packed: candies 100 g per unit, Ready Mix 500 g per bag, the free mystery taste 50 g
 	function fika_dash_grams_by_product( $order ) {
@@ -44,13 +56,19 @@ if ( ! function_exists( 'fika_dash_data' ) ) {
 	function fika_dash_period( $from, $to ) {
 		$sold    = fika_dash_orders( $from, $to, array( 'wc-processing', 'wc-on-hold', 'wc-completed' ) );
 		$lost    = fika_dash_orders( $from, $to, array( 'wc-undelivered', 'wc-cancelled', 'wc-refunded', 'wc-failed' ) );
-		$r       = array( 'orders' => count( $sold ), 'sweets' => 0.0, 'delivery' => 0.0, 'discounts' => 0.0, 'grams' => 0, 'new' => 0, 'returning' => 0, 'inside' => 0, 'outside' => 0, 'lost' => array(), 'days' => array(), 'products' => array() );
+		$r       = array( 'orders' => count( $sold ), 'sweets' => 0.0, 'delivery' => 0.0, 'discounts' => 0.0, 'grams' => 0, 'new' => 0, 'returning' => 0, 'inside' => 0, 'outside' => 0, 'lost' => array(), 'days' => array(), 'products' => array(), 'dice' => array( 'rolls' => 0, 'wins' => 0, 'off' => 0.0 ) );
 		$seen    = array();
 		foreach ( $sold as $o ) {
-			$sweets          = (float) $o->get_subtotal() - (float) $o->get_discount_total();
+			$dice            = fika_dash_dice( $o );
+			$sweets          = (float) $o->get_subtotal() - (float) $o->get_discount_total() - $dice;
 			$r['sweets']    += $sweets;
 			$r['delivery']  += (float) $o->get_shipping_total();
-			$r['discounts'] += (float) $o->get_discount_total();
+			$r['discounts'] += (float) $o->get_discount_total() + $dice;
+			if ( is_array( $o->get_meta( '_fika_dice' ) ) ) {
+				$r['dice']['rolls']++;
+				$r['dice']['wins'] += $dice > 0 ? 1 : 0;
+				$r['dice']['off']  += $dice;
+			}
 			foreach ( fika_dash_grams_by_product( $o ) as $pid => $g ) {
 				$r['grams']              += $g;
 				$r['products'][ $pid ]    = ( $r['products'][ $pid ] ?? 0 ) + $g;
@@ -98,7 +116,7 @@ if ( ! function_exists( 'fika_dash_data' ) ) {
 			}
 			$p                = &$people[ $e ];
 			$p['orders']++;
-			$p['spend']      += (float) $o->get_subtotal() - (float) $o->get_discount_total();
+			$p['spend']      += (float) $o->get_subtotal() - (float) $o->get_discount_total() - fika_dash_dice( $o );
 			$p['grams']      += array_sum( fika_dash_grams_by_product( $o ) );
 			$p['last']        = max( $p['last'], $o->get_date_created()->getTimestamp() );
 			$p['area']        = 'BA' === $o->get_shipping_state() ? 'Inside Beirut' : 'Outside Beirut';
@@ -386,7 +404,10 @@ function fika_dash_page() {
 			</tbody></table>
 			<h2 style="margin-top:18px">Discount codes used (all time)</h2>
 			<table><tbody><?php foreach ( $d['codes'] as $l => $n ) : ?><tr><td><?php echo esc_html( $l ); ?></td><td><?php echo (int) $n; ?></td></tr><?php endforeach; ?>
-				<tr><td>Discounts given in the <?php echo esc_html( $label ); ?> (all codes and rewards)</td><td><?php echo esc_html( $money( $c['discounts'] ) ); ?></td></tr></tbody></table>
+				<?php if ( ! empty( $c['dice']['rolls'] ) ) : ?>
+				<tr><td>Christmas dice in the <?php echo esc_html( $label ); ?>: <?php echo (int) $c['dice']['rolls']; ?> rolled, <?php echo (int) $c['dice']['wins']; ?> won (candy given)</td><td><?php echo esc_html( $money( $c['dice']['off'] ) ); ?></td></tr>
+				<?php endif; ?>
+				<tr><td>Discounts given in the <?php echo esc_html( $label ); ?> (all codes, rewards and the Christmas dice)</td><td><?php echo esc_html( $money( $c['discounts'] ) ); ?></td></tr></tbody></table>
 		</div>
 
 		<div class="fd-box">

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Builds fika-christmas.php (the Code Snippets snippet) from fika-christmas.css, fika-christmas.js and
-fika-christmas-emails.php (with the pictures in wordpress/email-assets/christmas)."""
+fika-christmas-emails.php (with the pictures in wordpress/email-assets/christmas), the gift cards
+(fika-christmas-giftcards.php) and the Christmas dice (fika-christmas-dice.php with its .css/.js, and the notes in
+fika-christmas-dice-note.css/.js)."""
 import base64, hashlib, pathlib
 d = pathlib.Path(__file__).parent
 import christmas_recolour  # the pop-ups' and members' parts in Christmas colours (fika-christmas-extras.css)
@@ -11,6 +13,9 @@ for key, f in (('CANE_40', 'cane-40'), ('CANE_80', 'cane-80'), ('CANE_LIT_44', '
     css = css.replace('{{%s}}' % key, 'data:image/png;base64,' + b64)
 assert '{{' not in css
 js = (d / 'fika-christmas.js').read_text().strip()
+# the Christmas dice notes (home page, shop pages, bag, checkout): with the rest of the look
+css += '\n' + (d / 'fika-christmas-dice-note.css').read_text().strip()
+js += '\n' + (d / 'fika-christmas-dice-note.js').read_text().strip()
 for t, tag in ((css, 'FIKA_XM_CSS'), (js, 'FIKA_XM_JS')):
     assert tag not in t and '</script' not in t and '</style' not in t
 # the Christmas emails (fika-christmas-emails.php) with their pictures (wordpress/email-assets/christmas), made
@@ -28,7 +33,15 @@ for f in sorted((d.parent / 'email-assets' / 'christmas').glob('fika-email-xm-*.
 mail = (d / 'fika-christmas-emails.php').read_text().replace('<?php', '', 1).strip()
 mail = mail.replace('%IMGS%', json.dumps(imgs, sort_keys=True))
 assert 'FIKA_XM_IMGS' not in json.dumps(imgs)
-ver = hashlib.sha1((css + js + mail + (d / 'fika-christmas-giftcards.php').read_text()).encode()).hexdigest()[:10]
+# the Christmas dice (fika-christmas-dice.php), with the popup's CSS and JS inlined
+dcss = (d / 'fika-christmas-dice.css').read_text().strip()
+djs = (d / 'fika-christmas-dice.js').read_text().strip()
+for t, tag in ((dcss, 'FIKA_DICE_CSS'), (djs, 'FIKA_DICE_JS')):
+    assert tag not in t and '</script' not in t and '</style' not in t
+dice = (d / 'fika-christmas-dice.php').read_text().replace('<?php', '', 1).strip()
+assert dice.count('%DICE_CSS%') == 1 and dice.count('%DICE_JS%') == 1
+dice = dice.replace('%DICE_CSS%', dcss).replace('%DICE_JS%', djs)
+ver = hashlib.sha1((css + js + mail + (d / 'fika-christmas-giftcards.php').read_text() + dice).encode()).hexdigest()[:10]
 php = r"""<?php
 /**
  * Fika: Christmas look. A warm, cosy Swedish Christmas over the normal site: cream paper, pine green, cranberry and
@@ -185,6 +198,6 @@ FIKA_XM_JS
 }, 98 );
 """
 gc = (d / 'fika-christmas-giftcards.php').read_text().replace('<?php', '', 1).strip()
-php = php.replace('%VER%', ver).replace('%CSS%', css).replace('%JS%', js) + '\n' + mail + '\n\n' + gc + '\n'
+php = php.replace('%VER%', ver).replace('%CSS%', css).replace('%JS%', js) + '\n' + mail + '\n\n' + gc + '\n\n' + dice + '\n'
 (d / 'fika-christmas.php').write_text(php)
 print('fika-christmas.php', ver, len(php), 'bytes')
