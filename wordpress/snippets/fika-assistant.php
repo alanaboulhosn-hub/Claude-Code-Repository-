@@ -18,6 +18,7 @@
  *   the preview link (a cookie for 7 days; the link with ?fika_help=off removes it). Every visitor gets the same page,
  *   so the page cache can never pass the preview on: the chat shows itself only to those visitors. Changing the
  *   setting clears the page cache. GET /fika/v1/assistant-preview (shop managers) returns the preview link.
+ * - Switches itself on when the Christmas look is switched on (once), then stays on until changed in Fika help.
  * - Not shown on the checkout or order-received pages.
  * - The AI version is kept, not installed, in wordpress/snippets/fika-assistant-ai.php.
  * Installed with the Code Snippets plugin (snippet 352). Source: wordpress/snippets/fika-assistant.php
@@ -78,6 +79,19 @@ if ( ! function_exists( 'fika_help_mode' ) ) {
 			do_action( 'litespeed_control_set_nocache', 'fika help preview link' );
 		}
 	}, 0 );
+
+	// The owner's wish (16 Dec 2026): the chat goes on for everyone when the Christmas look is switched on (option
+	// fika_xm_on, the "Christmas look" button in the admin top bar), and stays on until the owner changes it here,
+	// even after Christmas is switched off. It happens once: a later Off or Preview chosen here is kept.
+	function fika_help_xmas_start() {
+		if ( get_option( 'fika_help_xmas_done' ) || ! get_option( 'fika_xm_on' ) ) return;
+		update_option( 'fika_help_xmas_done', gmdate( 'c' ), false );
+		if ( 'preview' === fika_help_mode() ) update_option( 'fika_help_mode', 'on', false );
+	}
+	foreach ( array( 'update_option_fika_xm_on', 'add_option_fika_xm_on' ) as $fika_help_h ) {
+		add_action( $fika_help_h, 'fika_help_xmas_start', 20 );
+	}
+	add_action( 'init', 'fika_help_xmas_start', 5 ); // in case Christmas was switched on some other way
 
 	// Off / Preview / On changes what every page holds: clear the page cache.
 	foreach ( array( 'update_option_fika_help_mode', 'add_option_fika_help_mode' ) as $fika_help_h ) {
@@ -175,6 +189,7 @@ if ( ! function_exists( 'fika_help_mode' ) ) {
 					</td></tr>
 					<tr><th>Preview link</th><td><code><?php echo esc_html( fika_help_link() ); ?></code><p class="description">Opens the preview on that browser for 7 days.</p></td></tr>
 				</table>
+				<p class="description"><?php echo esc_html( get_option( 'fika_help_xmas_done' ) ? 'The chat was switched on with the Christmas look. It stays as chosen here.' : 'Switches itself on for every visitor when the Christmas look is switched on, and stays on until changed here.' ); ?></p>
 				<p><button class="button button-primary" name="fika_help_save" value="1">Save</button></p>
 			</form>
 		</div>
