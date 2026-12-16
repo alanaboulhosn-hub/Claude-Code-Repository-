@@ -117,7 +117,7 @@
 	var stage = el('div', 'fkd-stage'); stage.setAttribute('aria-hidden', 'true');
 	var scene = el('div', 'fkd-scene'), tray = el('div', 'fkd-tray');
 	tray.appendChild(el('div', 'fkd-rim')); tray.appendChild(el('div', 'fkd-lip'));
-	var felt = el('div', 'fkd-felt'); felt.appendChild(el('span', 'fkd-mark', 'Fika')); tray.appendChild(felt);
+	var felt = el('div', 'fkd-felt'); felt.appendChild(el('span', 'fkd-belt')); felt.appendChild(el('span', 'fkd-mark', 'Fika')); tray.appendChild(felt);
 	var glow = el('div', 'fkd-glow'); tray.appendChild(glow);
 	var dice = [makeDie('pink'), makeDie('blue')];
 	dice.forEach(function (d) { tray.appendChild(d.sh); });
@@ -291,7 +291,7 @@
 		var key = new T.DirectionalLight(0xfff3e6, 1.6); key.castShadow = true;
 		key.shadow.mapSize.set(512, 512); key.shadow.bias = -0.0005; key.shadow.radius = 9; key.shadow.blurSamples = 16;
 		trayN.add(key); trayN.add(key.target);
-		var catcher = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ color: 0x02120b, opacity: 0.6 }));
+		var catcher = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ color: 0x24020a, opacity: 0.6 }));
 		catcher.receiveShadow = true; catcher.matrixAutoUpdate = false; trayN.add(catcher);
 		var shape = glShape(T), aniso = r.capabilities.getMaxAnisotropy();
 		dice.forEach(function (d) {

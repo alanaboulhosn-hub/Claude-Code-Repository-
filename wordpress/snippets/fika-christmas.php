@@ -21,7 +21,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', '7591f6ba61' );
+	define( 'FIKA_XM_VERSION', 'a3e664d246' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -2866,23 +2866,35 @@ add_action( 'wp_footer', function () {
 .fkd-scene { position: absolute; left: 0; right: 0; bottom: 0; height: 210px; perspective: 720px; perspective-origin: 50% -30%; }
 .fkd-tray { position: absolute; left: 14px; right: 14px; bottom: 6px; height: 210px; transform-origin: 50% 100%; transform: rotateX(var(--fkd-tilt));
   transform-style: preserve-3d; }
-.fkd-rim { position: absolute; inset: -9px; border-radius: 30px; background: linear-gradient(160deg, #f0cd7c, #c8963c 45%, #a8792a);
-  transform: translateZ(-1px); box-shadow: 0 26px 30px rgba(58, 42, 31, .32); }
-.fkd-lip { position: absolute; left: 4px; right: 4px; top: calc(100% + 8px); height: 13px; border-radius: 0 0 12px 12px; transform-origin: 50% 0; transform: rotateX(-90deg);
-  background: linear-gradient(#a8792a, #7c5718); }
+.fkd-rim { position: absolute; inset: -15px; border-radius: 36px; transform: translateZ(-1px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .46 0 0 0 0 .44 0 0 0 .9 -.12'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23f)'/%3E%3C/svg%3E"),
+    linear-gradient(160deg, #ffffff, #f6f1ea 50%, #e4dcd1);
+  box-shadow: inset 0 5px 7px rgba(255, 255, 255, .95), inset 0 -8px 12px rgba(120, 100, 90, .32), inset 0 0 0 3px rgba(255, 255, 255, .5), 0 0 3px 2px rgba(255, 255, 255, .85), 0 0 9px 3px rgba(255, 255, 255, .5), 0 26px 30px rgba(58, 20, 24, .32); }
+/* the front edge: the fur turned down */
+.fkd-lip { position: absolute; left: 8px; right: 8px; top: calc(100% + 14px); height: 13px; border-radius: 0 0 12px 12px; transform-origin: 50% 0; transform: rotateX(-90deg);
+  background: linear-gradient(#e9e2d8, #c9beb1); }
+/* Santa's suit: red velvet, with his black belt and gold buckle across the back of the table */
 .fkd-felt { position: absolute; inset: 0; overflow: hidden; border-radius: 22px;
-  background: radial-gradient(ellipse 85% 75% at 50% 42%, #2f7a5a 0%, #1d5a42 58%, #123d2c 100%);
-  box-shadow: inset 0 0 0 2px rgba(255, 226, 150, .55), inset 0 0 0 5px rgba(18, 61, 44, .55), inset 0 12px 26px rgba(0, 0, 0, .38); }
-.fkd-felt::before { content: ''; position: absolute; inset: 0; opacity: .5; mix-blend-mode: overlay;
+  background: radial-gradient(ellipse 85% 75% at 50% 45%, #d1303b 0%, #a3192a 56%, #6c0c18 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(80, 0, 12, .55), inset 0 10px 18px rgba(40, 0, 8, .5), inset 0 -4px 10px rgba(40, 0, 8, .3); }
+.fkd-felt::before { content: ''; position: absolute; inset: 0; opacity: .42; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.fkd-belt { position: absolute; left: 0; right: 0; top: 13%; height: 20px;
+  background: linear-gradient(#3a3330, #161211 45%, #0b0908 70%, #2a2422);
+  box-shadow: 0 3px 5px rgba(30, 0, 6, .5), inset 0 1px 0 rgba(255, 255, 255, .12); }
+.fkd-belt::before { content: ''; position: absolute; left: 0; right: 0; top: 3px; bottom: 3px; border-top: 1px dashed rgba(255, 255, 255, .18); border-bottom: 1px dashed rgba(255, 255, 255, .18); }
+.fkd-belt::after { content: ''; position: absolute; left: 50%; top: -5px; width: 38px; height: 30px; margin-left: -19px; box-sizing: border-box; border-radius: 4px;
+  border: 5px solid #d6a03e; border-color: #f7dc8e #b07c26 #8f6420 #e9bb55;
+  box-shadow: inset 0 0 0 1px rgba(90, 60, 10, .5), 0 0 0 1px rgba(90, 60, 10, .5), 0 3px 5px rgba(20, 0, 4, .45);
+  background: linear-gradient(90deg, transparent 47%, #c8963c 47%, #f0cd7c 53%, transparent 53%), linear-gradient(#1a1513, #0b0908); }
 .fkd-mark { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-58%); font-family: 'NF Le Petit Cochon', cursive; font-size: 64px; line-height: 1;
-  color: rgba(244, 216, 146, .13); letter-spacing: .02em; pointer-events: none; user-select: none; }
+  color: rgba(255, 224, 160, .16); letter-spacing: .02em; pointer-events: none; user-select: none; }
 .fkd-glow { position: absolute; left: 6%; right: 6%; top: 14%; bottom: 4%; border-radius: 50%; transform: translateZ(.4px); opacity: 0; transition: opacity .6s;
   background: radial-gradient(closest-side, rgba(255, 236, 170, .75), rgba(214, 160, 62, .32) 55%, rgba(214, 160, 62, 0)); }
 .fkd-glow.on { opacity: 1; animation: fkdGlow 1.8s ease-in-out .2s 2; }
 @keyframes fkdGlow { 50% { opacity: .55; } }
 .fkd-sh { position: absolute; left: 50%; top: 50%; width: calc(var(--fkd-s) * 1.25); height: calc(var(--fkd-s) * 1.25); margin: calc(var(--fkd-s) * -.625) 0 0 calc(var(--fkd-s) * -.625);
-  border-radius: 38%; background: radial-gradient(closest-side, rgba(4, 18, 11, .7), rgba(4, 18, 11, .35) 55%, rgba(4, 18, 11, 0)); pointer-events: none; }
+  border-radius: 38%; background: radial-gradient(closest-side, rgba(36, 2, 8, .7), rgba(36, 2, 8, .35) 55%, rgba(36, 2, 8, 0)); pointer-events: none; }
 
 /* a die: six faces with sunk pips and softly rounded corners; three planes inside, in the body colour, fill the
    corners so the edges read as one rounded block. Fika colours: a pink die with blue pips, a blue die with white pips. */
@@ -3137,7 +3149,7 @@ FIKA_DICE_CSS
 	var stage = el('div', 'fkd-stage'); stage.setAttribute('aria-hidden', 'true');
 	var scene = el('div', 'fkd-scene'), tray = el('div', 'fkd-tray');
 	tray.appendChild(el('div', 'fkd-rim')); tray.appendChild(el('div', 'fkd-lip'));
-	var felt = el('div', 'fkd-felt'); felt.appendChild(el('span', 'fkd-mark', 'Fika')); tray.appendChild(felt);
+	var felt = el('div', 'fkd-felt'); felt.appendChild(el('span', 'fkd-belt')); felt.appendChild(el('span', 'fkd-mark', 'Fika')); tray.appendChild(felt);
 	var glow = el('div', 'fkd-glow'); tray.appendChild(glow);
 	var dice = [makeDie('pink'), makeDie('blue')];
 	dice.forEach(function (d) { tray.appendChild(d.sh); });
@@ -3311,7 +3323,7 @@ FIKA_DICE_CSS
 		var key = new T.DirectionalLight(0xfff3e6, 1.6); key.castShadow = true;
 		key.shadow.mapSize.set(512, 512); key.shadow.bias = -0.0005; key.shadow.radius = 9; key.shadow.blurSamples = 16;
 		trayN.add(key); trayN.add(key.target);
-		var catcher = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ color: 0x02120b, opacity: 0.6 }));
+		var catcher = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ color: 0x24020a, opacity: 0.6 }));
 		catcher.receiveShadow = true; catcher.matrixAutoUpdate = false; trayN.add(catcher);
 		var shape = glShape(T), aniso = r.capabilities.getMaxAnisotropy();
 		dice.forEach(function (d) {
