@@ -21,7 +21,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', '2a41fa4e7a' );
+	define( 'FIKA_XM_VERSION', '112df4ab01' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -74,7 +74,7 @@ add_action( 'wp_footer', function () {
 		return;
 	}
 	echo '<script>(function () { var k = ' . wp_json_encode( FIKA_XM_PREVIEW_KEY ) . '; document.addEventListener("click", function (e) { var a = e.target.closest ? e.target.closest("a[href]") : null; if (!a || a.host !== location.host || /\/wp-(admin|login)/.test(a.pathname)) return; try { var u = new URL(a.href); if (u.searchParams.get("fika_xm_preview") !== k) { u.searchParams.set("fika_xm_preview", k); a.href = u.toString(); } } catch (x) {} }, true); })();</script>' . "\n";
-	echo '<div style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap;z-index:2147483000;background:#123d2c;color:#fbf4e8;border:1px solid #d6a03e;border-radius:999px;padding:6px 12px;font:600 12px/1.2 Outfit,Arial,sans-serif;pointer-events:none">Preview of the Christmas look: only this link shows it</div>' . "\n";
+	echo '<div id="xmPvNote" style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap;z-index:2147483000;background:#123d2c;color:#fbf4e8;border:1px solid #d6a03e;border-radius:999px;padding:6px 12px;font:600 12px/1.2 Outfit,Arial,sans-serif;pointer-events:none">Preview of the Christmas look: only this link shows it</div>' . "\n";
 }, 99 );
 
 // the switch in the admin top bar (shop admins only)
@@ -923,16 +923,16 @@ body.xm-gc-only .wc-block-checkout__sidebar:not(:has(> :not(.fika-bagviz))) { di
 .xm-dice-pill { display: flex; align-items: center; gap: 11px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 12px 0 0; padding: 8px 16px 8px 10px;
   border-radius: 14px; background: #123d2c; color: #fbf4e8 !important; text-decoration: none !important; font: 500 14.5px/1.35 'Outfit', 'Open Sans', Arial, sans-serif;
   box-shadow: 0 8px 18px rgba(18, 61, 44, .22), inset 0 0 0 1px rgba(244, 216, 146, .35); }
-.xm-dice-pill b { color: #f4d892; font-weight: 600; }
+.xm-dice-pill > span > b { color: #f4d892; font-weight: 600; }
 a.xm-dice-pill:hover { background: #0e3022; }
 .fika-hero .fika-content > .xm-count + .xm-dice-pill { margin-top: 10px; }
 
-/* the bag and the checkout */
+/* the bag and the checkout (the text rules name the text only: the dice faces are <b> and <span> too) */
 .xm-dice-note { display: flex; align-items: center; gap: 12px; margin: 10px 0 12px; padding: 11px 14px 11px 10px; border-radius: 14px; text-align: left;
   background: #fbf4e8; border: 1px solid #e9d7bd; color: #3a2a1f; font: 400 14px/1.4 'Outfit', 'Open Sans', Arial, sans-serif; }
 .xm-dice-note > div { min-width: 0; }
-.xm-dice-note b { display: block; margin-bottom: 1px; color: #b3202c; font: 600 12.5px/1.3 'Outfit', 'Open Sans', Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
-.xm-dice-note span { display: block; }
+.xm-dice-note > div > b { display: block; margin-bottom: 1px; color: #b3202c; font: 600 12.5px/1.3 'Outfit', 'Open Sans', Arial, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.xm-dice-note > div > span { display: block; }
 .xm-dice-note.is-co { margin: 0 0 12px; font-size: 15px; }
 .xm-dice-note.is-bag .xm-dice2 { --s: 19px; gap: 6px; }
 @media (max-width: 760px) {
@@ -2873,6 +2873,8 @@ add_action( 'wp_footer', function () {
   .fkd-stage { height: 188px; }
   .fkd-scene, .fkd-tray { height: 178px; }
 }
+/* the preview link's own label (bottom of the page) steps aside while the dice are open */
+body:has(.fkd-veil.on) #xmPvNote { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .fkd-card, .fkd-veil { transition: none; }
   .fkd-roll::after, .fkd-glow.on, .fkd-res, .fkd-after, .fkd-roll.fkd-nudge { animation: none; }

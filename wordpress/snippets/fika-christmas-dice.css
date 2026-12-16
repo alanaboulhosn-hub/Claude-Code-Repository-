@@ -162,6 +162,8 @@
   .fkd-stage { height: 188px; }
   .fkd-scene, .fkd-tray { height: 178px; }
 }
+/* the preview link's own label (bottom of the page) steps aside while the dice are open */
+body:has(.fkd-veil.on) #xmPvNote { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .fkd-card, .fkd-veil { transition: none; }
   .fkd-roll::after, .fkd-glow.on, .fkd-res, .fkd-after, .fkd-roll.fkd-nudge { animation: none; }
