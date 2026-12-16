@@ -128,7 +128,9 @@
 
 	var play = el('div', 'fkd-play');
 	play.appendChild(el('div', 'fkd-label', 'Your Christmas roll'));
-	play.appendChild(el('p', 'fkd-lead', 'Roll two dice. If they add up to ' + D.sum + ', your candy is on us, up to ' + D.cap + '.'));
+	// the owner's words; the small line under them keeps the promise exact (candy up to the cap, delivery paid)
+	play.appendChild(el('p', 'fkd-lead', 'It is time to test your Christmas luck. Get a ' + D.sum + ' and get your order for free.'));
+	play.appendChild(el('p', 'fkd-fine', 'Two dice, added together. Free candy up to ' + D.cap + '; delivery is paid as usual.'));
 	var roll = el('button', 'fkd-roll'); roll.type = 'button';
 	roll.innerHTML = '<span class="fkd-roll-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="11" height="11" rx="2.6" transform="rotate(-12 8 12)"/><rect x="10.5" y="4.5" width="11" height="11" rx="2.6" transform="rotate(14 16 10)"/></svg></span><span class="fkd-roll-t">Roll the dice</span>';
 	play.appendChild(roll);

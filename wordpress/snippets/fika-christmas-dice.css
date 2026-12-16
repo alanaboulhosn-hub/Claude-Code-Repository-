@@ -91,7 +91,8 @@
 .fkd-play { padding: 6px 4px 2px; }
 .fkd-label { display: inline-flex; align-items: center; gap: 8px; color: #1d5a42; font: 600 12.5px/1.2 'Outfit', Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
 .fkd-label::before, .fkd-label::after { content: ''; width: 18px; height: 1.5px; background: #d6a03e; }
-.fkd-lead { margin: 6px 4px 14px; font-size: 16px; line-height: 1.45; color: #3a2a1f; }
+.fkd-lead { margin: 6px 4px 4px; font-size: 16px; line-height: 1.45; color: #3a2a1f; }
+.fkd-fine { margin: 0 4px 14px; font-size: 12.5px; line-height: 1.4; color: #7a6656; }
 .fkd-roll { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 320px; padding: 15px 22px;
   border: 0; border-radius: 999px; background: linear-gradient(180deg, #c52a38, #a3192a); color: #fffaf3; cursor: pointer;
   font: 700 15.5px/1.2 'Outfit', 'Open Sans', Arial, sans-serif; letter-spacing: .07em; text-transform: uppercase;

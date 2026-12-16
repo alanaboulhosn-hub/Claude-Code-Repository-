@@ -198,26 +198,84 @@
 		window.addEventListener('load', place);
 		setTimeout(place, 600);
 	}
-	/* Santa and his sleigh, drifting across the top of the hero now and then */
-	var SLEIGH = '<svg viewBox="0 0 300 96" aria-hidden="true">' +
-		'<g class="tr" fill="#f4d892"><circle cx="8" cy="66" r="1.6" opacity=".35"/><circle cx="22" cy="60" r="2" opacity=".5"/><circle cx="36" cy="66" r="1.4" opacity=".45"/><circle cx="50" cy="58" r="2.2" opacity=".7"/><path d="M64 60l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z"/></g>' +
-		// the sack and Santa
-		'<path d="M86 44c-4-10 2-20 12-20s14 9 11 19z" fill="#2b7456" stroke="#123d2c" stroke-width="1.5"/><path d="M95 25c2-4 7-4 8 0" fill="none" stroke="#d6a03e" stroke-width="2"/>' +
-		'<path d="M108 48c-2-12 3-22 13-22s15 10 13 22z" fill="#c4202e" stroke="#8c1620" stroke-width="1.5"/>' +
-		'<circle cx="124" cy="22" r="8" fill="#f6d2b8"/><path d="M116 22c0 9 3 15 8 15s9-6 9-15c-3 3-6 4-9 4s-6-1-8-4z" fill="#fff"/>' +
-		'<path d="M115 19c1-9 8-13 15-10l9 6-5 2c-4-3-11-3-19 2z" fill="#c4202e"/><path d="M114 19c5-3 13-4 20-1" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="140" cy="15" r="3.2" fill="#fff"/>' +
-		'<circle cx="127" cy="21" r="1.1" fill="#3a2a1f"/><path d="M131 33c4 2 8 1 12-2" stroke="#c4202e" stroke-width="4" stroke-linecap="round" fill="none"/>' +
-		// the sleigh
-		'<path d="M78 46h78c6 0 8 4 6 10l-4 10c-2 5-6 7-12 7H96c-10 0-16-6-18-14z" fill="#b3202c" stroke="#8c1620" stroke-width="1.8"/>' +
-		'<path d="M84 52h70" stroke="#d6a03e" stroke-width="2"/><path d="M86 82h76c8 0 12-4 12-10" fill="none" stroke="#d6a03e" stroke-width="3" stroke-linecap="round"/>' +
-		'<path d="M100 73v9M146 73v9" stroke="#d6a03e" stroke-width="2.4"/>' +
-		// reins
-		'<path d="M150 40C190 30 215 44 248 40" fill="none" stroke="#d6a03e" stroke-width="1.4"/>' +
-		// two reindeer
-		'<g class="rd"><path d="M188 46c0-7 8-10 20-10s20 3 20 9-8 9-20 9-20-1-20-8z" fill="#8a5a34"/><path d="M194 52l-8 12M200 53l-3 14M216 53l6 12M222 51l10 9" stroke="#6b4426" stroke-width="3" stroke-linecap="round" fill="none"/>' +
-		'<path d="M224 40l6-12c2-3 6-3 8 0l4 8-6 4z" fill="#8a5a34"/><path d="M231 27l-3-9m3 9 4-8m-6 1-5-2" stroke="#6b4426" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="236" cy="31" r="1" fill="#2a1d12"/></g>' +
-		'<g class="rd r2"><path d="M238 42c0-7 8-10 20-10s20 3 20 9-8 9-20 9-20-1-20-8z" fill="#9a6640"/><path d="M244 48l-8 12M250 49l-3 14M266 49l6 12M272 47l10 9" stroke="#6b4426" stroke-width="3" stroke-linecap="round" fill="none"/>' +
-		'<path d="M274 36l6-12c2-3 6-3 8 0l4 8-6 4z" fill="#9a6640"/><path d="M281 23l-3-9m3 9 4-8m-6 1-5-2" stroke="#6b4426" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="286" cy="27" r="1" fill="#2a1d12"/><circle cx="292" cy="33" r="3" fill="#e0242f" class="nose"/></g>' +
+	/* Santa and his sleigh, drifting across the top of the hero now and then: a shaded drawing (velvet sack, lacquered
+	   sleigh with gold scrollwork, two reindeer in a flying gallop, the lead one with the red nose) */
+	function deer(x, y, lead) {
+		var g = 'xms' + (lead ? 'D2' : 'D1');
+		return '<g class="rd' + (lead ? ' r2' : '') + '" transform="translate(' + x + ' ' + y + ')"><g class="gal">' +
+			// the far legs (darker), then the body, the near legs on top
+			'<g class="lh" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 38 C16 42 12 45 6 47" stroke="#4a2d18" stroke-width="4.4"/><path d="M6 47 L-8 48" stroke="#4a2d18" stroke-width="2.4"/><path d="M-8 48 l-3 1" stroke="#1d130b" stroke-width="3"/></g>' +
+			'<g class="lf" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M57 39 C62 44 66 46 71 47" stroke="#4a2d18" stroke-width="4"/><path d="M71 47 L84 49" stroke="#4a2d18" stroke-width="2.3"/><path d="M84 49 l3 0" stroke="#1d130b" stroke-width="3"/></g>' +
+			// body: brown back, paler flank, cream belly
+			'<path d="M17 25 C25 17 45 16 57 20 C64 22 69 27 69 33 C69 40 63 44 55 44 L31 44 C22 44 14 40 13 33 C12 29 14 26 17 25Z" fill="url(#' + g + ')"/>' +
+			'<path d="M24 41 C34 45 48 45 58 41 C52 43 34 44 24 41Z" fill="#efe3cc" opacity=".85"/>' +
+			'<path d="M20 26 C30 21 44 20 56 22" stroke="#3b2414" stroke-width="1.2" fill="none" opacity=".45"/>' +
+			// rump and white tail
+			'<path d="M13 27 C9 24 6 26 7 29 C9 30 11 30 14 30Z" fill="#fbf6ec"/>' +
+			// neck with its cream mane, the head and muzzle
+			'<path d="M55 24 C59 16 65 9 72 6 L78 11 C73 16 69 24 67 34 C63 33 58 29 55 24Z" fill="url(#' + g + ')"/>' +
+			'<path d="M59 27 C62 32 64 37 62 42 C66 38 68 32 68 26 C65 27 62 27 59 27Z" fill="#efe3cc"/>' +
+			'<path d="M69 5 C73 1 80 2 84 6 L92 10 C95 11 95 15 92 16 L84 16 C79 16 75 14 72 12Z" fill="url(#' + g + ')"/>' +
+			'<path d="M86 14 C89 16 92 16 93 15" stroke="#2a1a0e" stroke-width=".8" fill="none"/>' +
+			'<path d="M73 4 L66 0 L75 2Z" fill="#6b4426"/><path d="M74 4 L70 1.5" stroke="#c9a27c" stroke-width=".8"/>' +
+			'<circle cx="81.5" cy="7.5" r="1.1" fill="#1a110a"/><circle cx="81.8" cy="7.2" r=".35" fill="#fff"/>' +
+			(lead ? '<circle class="nose" cx="93.5" cy="13" r="2.7" fill="url(#xmsNose)"/>' : '<ellipse cx="93" cy="13" rx="1.6" ry="1.4" fill="#2a1a0e"/>') +
+			// antlers, branching
+			'<g fill="none" stroke="url(#xmsAnt)" stroke-width="1.8" stroke-linecap="round"><path d="M75 3 C73 -5 68 -11 60 -14 M71 -5 L64 -6 M68 -9 L69 -16 M64 -12 L58 -10"/><path d="M78 3 C80 -5 84 -10 84 -17 M82 -7 L88 -9 M84 -12 L89 -16"/></g>' +
+			// harness: a red strap with gold bells
+			'<path d="M53 21 C56 30 58 37 56 44" stroke="#9e1622" stroke-width="2.6" fill="none"/><path d="M35 18 C36 28 36 36 34 44" stroke="#9e1622" stroke-width="2.6" fill="none"/>' +
+			'<circle cx="55.5" cy="29" r="1.7" fill="url(#xmsGold)"/><circle cx="57" cy="36" r="1.7" fill="url(#xmsGold)"/><circle cx="35.6" cy="31" r="1.7" fill="url(#xmsGold)"/>' +
+			// the near legs
+			'<g class="lh" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M19 37 C14 42 10 45 5 46" stroke="#6b4426" stroke-width="5"/><path d="M5 46 L-10 44" stroke="#6b4426" stroke-width="2.6"/><path d="M-10 44 l-3 -1" stroke="#1d130b" stroke-width="3"/></g>' +
+			'<g class="lf" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M61 37 C66 42 70 44 75 44" stroke="#6b4426" stroke-width="4.6"/><path d="M75 44 L89 41" stroke="#6b4426" stroke-width="2.5"/><path d="M89 41 l3 0" stroke="#1d130b" stroke-width="3"/></g>' +
+			// the haunch and the shoulder, so the legs grow out of the body
+			'<path d="M15 27 C10 33 12 42 21 44 C28 44 31 37 28 29 C25 26 19 25 15 27Z" fill="#6b4426" opacity=".55"/><path d="M52 23 C59 24 64 31 63 39 C60 43 54 43 51 38 C49 33 49 27 52 23Z" fill="#6b4426" opacity=".45"/>' +
+			'</g></g>';
+	}
+	var SLEIGH = '<svg viewBox="0 0 380 120" aria-hidden="true"><defs>' +
+		'<linearGradient id="xmsD1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4a26"/><stop offset=".55" stop-color="#9a6a40"/><stop offset="1" stop-color="#c49a6c"/></linearGradient>' +
+		'<linearGradient id="xmsD2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e4120"/><stop offset=".55" stop-color="#8e5e36"/><stop offset="1" stop-color="#bf9466"/></linearGradient>' +
+		'<linearGradient id="xmsAnt" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8a6a48"/><stop offset="1" stop-color="#e2cba5"/></linearGradient>' +
+		'<radialGradient id="xmsNose" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ff8a80"/><stop offset=".45" stop-color="#e3202c"/><stop offset="1" stop-color="#8c0d16"/></radialGradient>' +
+		'<radialGradient id="xmsGold" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#e0ac48"/><stop offset="1" stop-color="#8f6420"/></radialGradient>' +
+		'<linearGradient id="xmsGoldL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dc8e"/><stop offset=".5" stop-color="#d6a03e"/><stop offset="1" stop-color="#9a6c22"/></linearGradient>' +
+		'<linearGradient id="xmsRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2474b"/><stop offset=".4" stop-color="#b81f2b"/><stop offset="1" stop-color="#6c0b15"/></linearGradient>' +
+		'<linearGradient id="xmsCoat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0383f"/><stop offset=".6" stop-color="#b01b27"/><stop offset="1" stop-color="#7a0f19"/></linearGradient>' +
+		'<radialGradient id="xmsSack" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#3f9a72"/><stop offset=".6" stop-color="#1f6447"/><stop offset="1" stop-color="#0f3a28"/></radialGradient>' +
+		'<linearGradient id="xmsBeard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9d2c8"/></linearGradient>' +
+		'<radialGradient id="xmsSkin" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#ffe0cc"/><stop offset="1" stop-color="#e9b08f"/></radialGradient>' +
+		'</defs>' +
+		// a trail of gold sparkle
+		'<g class="tr" fill="#f4d892"><circle cx="8" cy="78" r="1.6" opacity=".35"/><circle cx="22" cy="72" r="2" opacity=".5"/><circle cx="36" cy="80" r="1.4" opacity=".45"/><circle cx="50" cy="70" r="2.2" opacity=".7"/><path d="M62 74l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z"/></g>' +
+		// the sack, with a present peeping out
+		'<path d="M80 56 C74 44 78 30 90 26 C102 22 112 30 112 42 C112 50 108 56 104 58Z" fill="url(#xmsSack)"/>' +
+		'<path d="M86 30 C92 34 100 34 106 30" stroke="#0f3a28" stroke-width="1" fill="none" opacity=".6"/><path d="M84 44 C90 42 96 46 100 52" stroke="#0f3a28" stroke-width="1" fill="none" opacity=".5"/>' +
+		'<rect x="90" y="16" width="14" height="12" rx="1.5" transform="rotate(-12 97 22)" fill="#f2e6cf"/><path d="M97 15 L95 29 M90 22 L104 20" transform="rotate(-12 97 22)" stroke="#c4202e" stroke-width="2.2"/>' +
+		'<path d="M96 15 c-4 -5 -8 -1 -3 1 M96 15 c3 -6 8 -2 2 1" transform="rotate(-12 97 22)" stroke="#c4202e" stroke-width="1.4" fill="none"/>' +
+		// Santa: coat, belt, arm on the reins, the beard and the hat
+		'<path d="M112 60 C110 44 114 32 126 29 C138 27 146 36 147 50 L147 60Z" fill="url(#xmsCoat)"/>' +
+		'<path d="M138 30 C142 40 143 50 142 60" stroke="#fbf6ec" stroke-width="4.5" fill="none" stroke-linecap="round"/>' +
+		'<path d="M113 52 L147 51" stroke="#1f1612" stroke-width="4"/><rect x="133" y="48.5" width="6" height="5" rx="1" fill="none" stroke="url(#xmsGoldL)" stroke-width="1.6"/>' +
+		'<path d="M128 36 C136 38 146 40 156 40" stroke="url(#xmsCoat)" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+		'<path d="M151 36.5 L152 43.5" stroke="#fbf6ec" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="157.5" cy="40" rx="3.6" ry="3.2" fill="#1f1612"/>' +
+		'<circle cx="134" cy="19" r="7.5" fill="url(#xmsSkin)"/><circle cx="139.5" cy="20.5" r="2.2" fill="#f19a8c" opacity=".75"/><ellipse cx="141.6" cy="18.6" rx="2" ry="1.7" fill="#eaa287"/>' +
+		'<path d="M127 19 C125 30 131 39 139 39 C144 38 146 31 144 22 C141 25 136 25 133 23 C131 22 129 21 127 19Z" fill="url(#xmsBeard)"/>' +
+		'<path d="M136 23 C139 21 143 22 145 24 C142 25 139 25 136 23Z" fill="#fff"/><path d="M130 28 C133 31 135 34 134 37 M136 29 C139 32 140 35 139 38" stroke="#cfc6ba" stroke-width=".7" fill="none"/>' +
+		'<circle cx="137.5" cy="16.6" r=".9" fill="#2a1a10"/><path d="M135.6 14.6 C136.8 13.9 138.2 14 139.2 14.6" stroke="#f4f0ea" stroke-width="1.1" fill="none" stroke-linecap="round"/>' +
+		'<path d="M126 14 C126 5 134 1 142 6 C136 5 128 6 124 12 C121 10 118 9 114 12 C117 8 122 8 126 14Z" fill="url(#xmsRed)"/>' +
+		'<path d="M125.5 14.5 C131 11.5 138 11 143.5 13" stroke="#fbf6ec" stroke-width="4.4" stroke-linecap="round" fill="none"/><circle cx="113.5" cy="12.5" r="3.4" fill="#fbf6ec"/>' +
+		// the sleigh: lacquered red body, a scroll at the front, gold trim and runners
+		'<path d="M74 50 C70 36 78 30 86 34 L88 52Z" fill="url(#xmsRed)"/>' +
+		'<path d="M72 50 C70 64 76 78 94 81 L150 81 C166 81 176 71 178 57 L178 54 L72 52Z" fill="url(#xmsRed)"/>' +
+		'<path d="M72 52 L178 54" stroke="url(#xmsGoldL)" stroke-width="2.6" stroke-linecap="round"/>' +
+		'<path d="M178 56 C183 44 177 35 169 38 C163 41 166 49 172 47" fill="none" stroke="url(#xmsGoldL)" stroke-width="2.8" stroke-linecap="round"/>' +
+		'<path d="M96 64 C104 58 112 70 120 64 C126 60 132 66 128 70 M120 64 C130 58 140 72 150 64 C156 60 162 64 160 68" fill="none" stroke="url(#xmsGoldL)" stroke-width="1.5" stroke-linecap="round"/>' +
+		'<path d="M80 72 C92 80 140 80 166 74" stroke="#5a0a12" stroke-width="1" fill="none" opacity=".5"/>' +
+		'<path d="M96 81 L94 92 M150 81 L152 92" stroke="url(#xmsGoldL)" stroke-width="2.6" stroke-linecap="round"/>' +
+		'<path d="M74 93 L168 93 C180 93 186 87 186 79 C186 73 180 71 177 75" fill="none" stroke="url(#xmsGoldL)" stroke-width="3.2" stroke-linecap="round"/>' +
+		// the reins, from Santa's hand to the two harnesses
+		'<path d="M160 40 C188 34 204 48 222 52 M160 41 C210 34 262 50 308 46" fill="none" stroke="#5b3a1e" stroke-width="1.2"/>' +
+		deer(196, 44, false) + deer(282, 38, true) +
 		'</svg>';
 	function santa(hero) {
 		var lane = div('xm-ride', '<div class="xm-santa"><div class="b">' + SLEIGH + '</div></div>'), hd = document.querySelector('.fika-header');

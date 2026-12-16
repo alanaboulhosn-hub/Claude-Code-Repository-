@@ -414,18 +414,23 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
 
 /* Santa and his sleigh drift across the top of the big photo every half minute or so (behind the words, never in the way) */
 .xm-ride { position: absolute; left: 0; right: 0; height: 124px; z-index: 2; pointer-events: none; overflow: hidden; }
-.xm-santa { position: absolute; left: 0; top: 0; width: 300px; transform: translateX(-330px); animation: xmRide 30s linear 2s infinite; }
+.xm-santa { position: absolute; left: 0; top: 0; width: 320px; transform: translateX(-350px); animation: xmRide 30s linear 2s infinite; }
 .xm-santa .b { animation: xmBob 2.4s ease-in-out infinite; }
-.xm-santa svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 2px #fffaf3) drop-shadow(0 0 10px rgba(255, 250, 243, .9)) drop-shadow(0 6px 8px rgba(40, 20, 10, .25)); }
-.xm-santa .rd { animation: xmGallop .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 50%; }
-.xm-santa .r2 { animation-delay: -.25s; }
+.xm-santa svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 6px rgba(255, 250, 243, .75)) drop-shadow(0 8px 10px rgba(40, 20, 10, .28)); }
+.xm-santa .rd .gal { animation: xmGallop .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 50%; }
+/* the legs swing from the shoulder and the hip, front and back legs in turn: a flying gallop */
+.xm-santa .rd .lf { transform-box: fill-box; transform-origin: 0 0; animation: xmLegF .5s ease-in-out infinite alternate; }
+.xm-santa .rd .lh { transform-box: fill-box; transform-origin: 100% 0; animation: xmLegH .5s ease-in-out infinite alternate; }
+.xm-santa .r2 .gal, .xm-santa .r2 .lf, .xm-santa .r2 .lh { animation-delay: -.25s; }
 .xm-santa .nose { animation: xmTwinkle 1.4s ease-in-out infinite; }
 .xm-santa .tr { animation: xmTrail 1.2s ease-in-out infinite; }
-@keyframes xmRide { 0% { transform: translateX(-330px); } 62% { transform: translateX(calc(100vw + 40px)); } 100% { transform: translateX(calc(100vw + 40px)); } }
+@keyframes xmLegF { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
+@keyframes xmLegH { from { transform: rotate(12deg); } to { transform: rotate(-14deg); } }
+@keyframes xmRide { 0% { transform: translateX(-350px); } 62% { transform: translateX(calc(100vw + 40px)); } 100% { transform: translateX(calc(100vw + 40px)); } }
 @keyframes xmBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(1deg); } }
 @keyframes xmGallop { from { transform: translateY(1px) rotate(2deg); } to { transform: translateY(-2px) rotate(-3deg); } }
 @keyframes xmTrail { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
-@media (max-width: 760px) { .xm-ride { height: 74px; } .xm-santa { width: 180px; animation-duration: 22s; } }
+@media (max-width: 760px) { .xm-ride { height: 74px; } .xm-santa { width: 200px; animation-duration: 22s; } }
 @media (prefers-reduced-motion: reduce) { .xm-ride { display: none; } }
 
 
