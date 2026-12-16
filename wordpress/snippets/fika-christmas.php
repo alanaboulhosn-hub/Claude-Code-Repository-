@@ -21,7 +21,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', '84936b8bc0' );
+	define( 'FIKA_XM_VERSION', '7591f6ba61' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -814,24 +814,16 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
 @media (min-width: 761px) { .xm-bulb { transform: scale(1.25); } }
 
 /* Santa and his sleigh drift across the top of the big photo every half minute or so (behind the words, never in the way) */
-.xm-ride { position: absolute; left: 0; right: 0; height: 124px; z-index: 2; pointer-events: none; overflow: hidden; }
-.xm-santa { position: absolute; left: 0; top: 0; width: 320px; transform: translateX(-350px); animation: xmRide 30s linear 2s infinite; }
+.xm-ride { position: absolute; left: 0; right: 0; height: 136px; z-index: 2; pointer-events: none; overflow: hidden; }
+.xm-santa { position: absolute; left: 0; top: 12px; width: 320px; transform: translateX(-350px); animation: xmRide 30s linear 2s infinite; }
 .xm-santa .b { animation: xmBob 2.4s ease-in-out infinite; }
 .xm-santa svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 6px rgba(255, 250, 243, .75)) drop-shadow(0 8px 10px rgba(40, 20, 10, .28)); }
-.xm-santa .rd .gal { animation: xmGallop .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 50%; }
-/* the legs swing from the shoulder and the hip, front and back legs in turn: a flying gallop */
-.xm-santa .rd .lf { transform-box: fill-box; transform-origin: 0 0; animation: xmLegF .5s ease-in-out infinite alternate; }
-.xm-santa .rd .lh { transform-box: fill-box; transform-origin: 100% 0; animation: xmLegH .5s ease-in-out infinite alternate; }
-.xm-santa .r2 .gal, .xm-santa .r2 .lf, .xm-santa .r2 .lh { animation-delay: -.25s; }
 .xm-santa .nose { animation: xmTwinkle 1.4s ease-in-out infinite; }
 .xm-santa .tr { animation: xmTrail 1.2s ease-in-out infinite; }
-@keyframes xmLegF { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
-@keyframes xmLegH { from { transform: rotate(12deg); } to { transform: rotate(-14deg); } }
 @keyframes xmRide { 0% { transform: translateX(-350px); } 62% { transform: translateX(calc(100vw + 40px)); } 100% { transform: translateX(calc(100vw + 40px)); } }
 @keyframes xmBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(1deg); } }
-@keyframes xmGallop { from { transform: translateY(1px) rotate(2deg); } to { transform: translateY(-2px) rotate(-3deg); } }
 @keyframes xmTrail { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
-@media (max-width: 760px) { .xm-ride { height: 74px; } .xm-santa { width: 200px; animation-duration: 22s; } }
+@media (max-width: 760px) { .xm-ride { height: 84px; } .xm-santa { top: 10px; width: 200px; animation-duration: 22s; } }
 @media (prefers-reduced-motion: reduce) { .xm-ride { display: none; } }
 
 
@@ -1155,42 +1147,117 @@ add_action( 'wp_footer', function () {
 		setTimeout(place, 600);
 	}
 	/* Santa and his sleigh, drifting across the top of the hero now and then: a shaded drawing (velvet sack, lacquered
-	   sleigh with gold scrollwork, two reindeer in a flying gallop, the lead one with the red nose) */
-	function deer(x, y, lead) {
-		var g = 'xms' + (lead ? 'D2' : 'D1');
-		return '<g class="rd' + (lead ? ' r2' : '') + '" transform="translate(' + x + ' ' + y + ')"><g class="gal">' +
-			// the far legs (darker), then the body, the near legs on top
-			'<g class="lh" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 38 C16 42 12 45 6 47" stroke="#4a2d18" stroke-width="4.4"/><path d="M6 47 L-8 48" stroke="#4a2d18" stroke-width="2.4"/><path d="M-8 48 l-3 1" stroke="#1d130b" stroke-width="3"/></g>' +
-			'<g class="lf" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M57 39 C62 44 66 46 71 47" stroke="#4a2d18" stroke-width="4"/><path d="M71 47 L84 49" stroke="#4a2d18" stroke-width="2.3"/><path d="M84 49 l3 0" stroke="#1d130b" stroke-width="3"/></g>' +
-			// body: brown back, paler flank, cream belly
-			'<path d="M17 25 C25 17 45 16 57 20 C64 22 69 27 69 33 C69 40 63 44 55 44 L31 44 C22 44 14 40 13 33 C12 29 14 26 17 25Z" fill="url(#' + g + ')"/>' +
-			'<path d="M24 41 C34 45 48 45 58 41 C52 43 34 44 24 41Z" fill="#efe3cc" opacity=".85"/>' +
-			'<path d="M20 26 C30 21 44 20 56 22" stroke="#3b2414" stroke-width="1.2" fill="none" opacity=".45"/>' +
-			// rump and white tail
-			'<path d="M13 27 C9 24 6 26 7 29 C9 30 11 30 14 30Z" fill="#fbf6ec"/>' +
-			// neck with its cream mane, the head and muzzle
-			'<path d="M55 24 C59 16 65 9 72 6 L78 11 C73 16 69 24 67 34 C63 33 58 29 55 24Z" fill="url(#' + g + ')"/>' +
-			'<path d="M59 27 C62 32 64 37 62 42 C66 38 68 32 68 26 C65 27 62 27 59 27Z" fill="#efe3cc"/>' +
-			'<path d="M69 5 C73 1 80 2 84 6 L92 10 C95 11 95 15 92 16 L84 16 C79 16 75 14 72 12Z" fill="url(#' + g + ')"/>' +
-			'<path d="M86 14 C89 16 92 16 93 15" stroke="#2a1a0e" stroke-width=".8" fill="none"/>' +
-			'<path d="M73 4 L66 0 L75 2Z" fill="#6b4426"/><path d="M74 4 L70 1.5" stroke="#c9a27c" stroke-width=".8"/>' +
-			'<circle cx="81.5" cy="7.5" r="1.1" fill="#1a110a"/><circle cx="81.8" cy="7.2" r=".35" fill="#fff"/>' +
-			(lead ? '<circle class="nose" cx="93.5" cy="13" r="2.7" fill="url(#xmsNose)"/>' : '<ellipse cx="93" cy="13" rx="1.6" ry="1.4" fill="#2a1a0e"/>') +
-			// antlers, branching
-			'<g fill="none" stroke="url(#xmsAnt)" stroke-width="1.8" stroke-linecap="round"><path d="M75 3 C73 -5 68 -11 60 -14 M71 -5 L64 -6 M68 -9 L69 -16 M64 -12 L58 -10"/><path d="M78 3 C80 -5 84 -10 84 -17 M82 -7 L88 -9 M84 -12 L89 -16"/></g>' +
-			// harness: a red strap with gold bells
-			'<path d="M53 21 C56 30 58 37 56 44" stroke="#9e1622" stroke-width="2.6" fill="none"/><path d="M35 18 C36 28 36 36 34 44" stroke="#9e1622" stroke-width="2.6" fill="none"/>' +
-			'<circle cx="55.5" cy="29" r="1.7" fill="url(#xmsGold)"/><circle cx="57" cy="36" r="1.7" fill="url(#xmsGold)"/><circle cx="35.6" cy="31" r="1.7" fill="url(#xmsGold)"/>' +
-			// the near legs
-			'<g class="lh" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M19 37 C14 42 10 45 5 46" stroke="#6b4426" stroke-width="5"/><path d="M5 46 L-10 44" stroke="#6b4426" stroke-width="2.6"/><path d="M-10 44 l-3 -1" stroke="#1d130b" stroke-width="3"/></g>' +
-			'<g class="lf" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M61 37 C66 42 70 44 75 44" stroke="#6b4426" stroke-width="4.6"/><path d="M75 44 L89 41" stroke="#6b4426" stroke-width="2.5"/><path d="M89 41 l3 0" stroke="#1d130b" stroke-width="3"/></g>' +
-			// the haunch and the shoulder, so the legs grow out of the body
-			'<path d="M15 27 C10 33 12 42 21 44 C28 44 31 37 28 29 C25 26 19 25 15 27Z" fill="#6b4426" opacity=".55"/><path d="M52 23 C59 24 64 31 63 39 C60 43 54 43 51 38 C49 33 49 27 52 23Z" fill="#6b4426" opacity=".45"/>' +
-			'</g></g>';
+	   sleigh with gold scrollwork, two reindeer in a flying gallop, the lead one with the red nose).
+	   The reindeer gallop for real: every leg has two joints (shoulder and knee, hip and hock), each turning through the
+	   poses of a gallop (SVG animation, one clock for all); the body rises and pitches with the stride, and the reins and
+	   traces are worked out from the same poses, so they stay fixed to each reindeer's halter and collar. */
+	var GAL = {
+		dur: '0.66s', kt: '0;0.2;0.4;0.6;0.8;1', ks: '.45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1',
+		// [upper, lower] angles in degrees (0 = straight down; minus = reaching forward)
+		front: [[-64, 4], [-50, 12], [-30, 18], [0, 34], [-8, 104], [-64, 4]],
+		hind: [[58, 12], [24, 58], [-20, 44], [-28, 26], [16, 12], [58, 12]],
+		bodyY: [-2.2, -1, 1.4, 1.6, 0, -2.2], bodyR: [0, -3, -1.5, 3, 1.5, 0]
+	};
+	var DEER_C = [42, 32];                                 // the body turns about this point
+	function smil(type, vals, extra) {
+		return '<animateTransform attributeName="transform" type="' + type + '" dur="' + GAL.dur + '" repeatCount="indefinite" calcMode="spline" keyTimes="' +
+			GAL.kt + '" keySplines="' + GAL.ks + '" values="' + vals.join(';') + '"' + (extra || '') + '/>';
+	}
+	// a leg hung from (x, y): front (knee bends back) or hind (thigh and hock), near (lit) or far (in shadow)
+	function leg(front, x, y, near, begin) {
+		var P = front ? GAL.front : GAL.hind, L = front ? 17 : 19, c = near ? 'url(#xmsLeg)' : '#4a2d18', b = begin ? ' begin="' + begin + '"' : '';
+		var upper = front ? 'M-3.8 -4 C-4.4 6 -2.8 ' + (L - 5) + ' -2.1 ' + L + ' L2.1 ' + L + ' C3 ' + (L - 5) + ' 4.2 6 4 -4Z'
+			: 'M-6 -6 C-6.8 5 -3.6 ' + (L - 6) + ' -2.2 ' + L + ' L2.4 ' + L + ' C4.6 ' + (L - 7) + ' 7 3 5.6 -6Z';
+		var e = L + 14;
+		return '<g transform="translate(' + x + ' ' + y + ')"><g>' + smil('rotate', P.map(function (q) { return q[0]; }), b) +
+			'<path d="' + upper + '" fill="' + c + '"/><circle cx="0" cy="' + L + '" r="2.2" fill="' + (near ? '#6f4728' : '#43291a') + '"/>' +
+			'<g>' + smil('rotate', P.map(function (q) { return q[1] + ' 0 ' + L; }), b) +
+			'<path d="M-2 ' + L + ' L-1.6 ' + e + ' L1.7 ' + e + ' L2 ' + L + 'Z" fill="' + c + '"/>' +
+			'<path d="M-1.7 ' + (e - 4) + ' L1.8 ' + (e - 4) + ' L1.8 ' + e + ' L-1.7 ' + e + 'Z" fill="' + (near ? '#efe4d0' : '#bfb3a0') + '"/>' +
+			'<path d="M-2.4 ' + e + ' L2.8 ' + e + ' L3.4 ' + (e + 3.2) + ' L0.4 ' + (e + 3.2) + ' L0.2 ' + (e + 1.6) + ' L-0.1 ' + (e + 3.2) + ' L-2.2 ' + (e + 3.2) + 'Z" fill="#1d130b"/>' +
+			'</g></g></g>';
+	}
+	function deer(lead) {
+		var nose = lead ? '<circle class="nose" cx="99.5" cy="8.6" r="2.8" fill="url(#xmsNose)"/>' : '<path d="M97.6 6.8 C99.6 6.4 101 7.6 100.6 9.4 C99.4 10 98 9.6 97.6 6.8Z" fill="#24170d"/>';
+		var antler = function (dx, col, w) {
+			return '<g transform="translate(' + dx + ' 0)" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+				'<path d="M83 -1 C79 -8 72 -14 70 -22 C68 -30 72 -37 80 -41"/><path d="M82 -4 C86 -7 89 -11 89 -15"/><path d="M89 -15 C90 -17 92 -18 94 -18"/>' +
+				'<path d="M76.5 -11 C79.5 -14 81.5 -18 81.5 -22"/><path d="M70 -24 C66.5 -27 63.5 -30 62.5 -34"/><path d="M76 -39 C76.5 -43.5 75.5 -46.5 73.5 -48.5"/>' +
+				'<path d="M80 -41 C83.5 -42 85.5 -45 85.5 -48"/></g>';
+		};
+		return '<g class="rd' + (lead ? ' r2' : '') + '"><g>' + smil('translate', GAL.bodyY.map(function (v) { return '0 ' + v; })) +
+			'<g>' + smil('rotate', GAL.bodyR.map(function (v) { return v + ' ' + DEER_C[0] + ' ' + DEER_C[1]; })) +
+			// the far legs, in shadow
+			leg(false, 23, 34, false, '-0.06s') + leg(true, 61, 37, false, '-0.05s') +
+			// the far antler, behind the head
+			antler(4, '#a88a66', 1.9) +
+			// tail, body, white rump, cream belly
+			'<path d="M12 25 C8 21 4 22 5 26 C6 29 10 29 13 28Z" fill="#f6efe2"/>' +
+			'<path d="M22 21 C34 17 50 16 62 19 C70 21 75 29 73 37 C71 45 63 49 55 48 C45 47 35 48 27 47 C17 46 10 40 11 32 C12 26 16 22 22 21Z" fill="url(#xmsBody)"/>' +
+			'<path d="M12 27 C10 31 11 37 15 40 C17 35 17 30 15 26Z" fill="#efe4d0" opacity=".9"/>' +
+			'<path d="M28 46 C38 48.5 50 48.5 60 46.5 C54 47.5 38 47.8 28 46Z" fill="#e8dcc6"/>' +
+			'<path d="M24 22 C36 18.5 50 18 60 20.5" stroke="#3a2414" stroke-width="1.4" fill="none" opacity=".4"/>' +
+			// neck, cream mane, head and muzzle, ear, eye
+			'<path d="M56 21 C62 13 70 5 79 1 L89 7 C83 13 78 23 76 36 C69 34 61 28 56 21Z" fill="url(#xmsBody)"/>' +
+			'<path d="M69 33 C72 26 77 17 84 11 L87 13 C83 20 81 29 80 38 C78 41 74 40 72 38 C71 37 70 35 69 33Z" fill="#efe4d0"/>' +
+			'<path d="M70.6 35.6 L71.4 39 L73 36.8 L74.4 40.2 L75.6 37.6 L77.4 40.6 L78.6 37.4 L80 38.6 L80 37 C77 38 73 37.6 70.6 35.6Z" fill="#efe4d0"/>' +
+			'<path d="M78 1 C82 -4 90 -4 94 0 L100.5 5 C102.5 7 102 10.5 99 10.8 L92 11.6 C87.6 11.8 83.6 9.6 80.6 7.4Z" fill="url(#xmsHead)"/>' +
+			'<path d="M92.4 10.6 C95 11.6 98 11.4 100 10.6" stroke="#2a1a0e" stroke-width=".7" fill="none"/>' +
+			'<path d="M80.5 0.5 C77 -2.5 73 -3 71 -2 C73 0.5 77 2.6 81 3Z" fill="#6b4426"/><path d="M79.5 1 C77 -0.6 74.5 -1.2 73 -1" stroke="#cfae86" stroke-width=".9" fill="none"/>' +
+			'<ellipse cx="88.6" cy="1.8" rx="1.5" ry="1.25" fill="#160e08"/><circle cx="89.1" cy="1.3" r=".45" fill="#fff"/><path d="M86.6 0.4 C87.8 -0.6 89.6 -0.6 90.8 0.2" stroke="#3a2414" stroke-width=".6" fill="none"/>' +
+			nose +
+			// halter: noseband, cheek strap, the ring where the rein is tied
+			'<path d="M93.6 2.2 C95.4 5 95.6 8.4 94 11.2" stroke="#9e1622" stroke-width="1.5" fill="none"/><path d="M83 3.6 L93.8 6.6" stroke="#9e1622" stroke-width="1.3"/>' +
+			'<circle cx="94.6" cy="7.2" r="1.4" fill="none" stroke="url(#xmsGold)" stroke-width="1"/>' +
+			antler(0, 'url(#xmsAnt)', 2.3) +
+			// harness: a red collar with gold bells, a girth band and a saddle pad
+			'<path d="M60.5 14.5 Q72 18.5 79.5 31" fill="none" stroke="#6e0c16" stroke-width="4.6" stroke-linecap="round"/><path d="M60.5 14.5 Q72 18.5 79.5 31" fill="none" stroke="#c4202e" stroke-width="3" stroke-linecap="round"/>' +
+			'<path d="M61 13.6 Q72.6 17.6 80.3 30.2" fill="none" stroke="#f0c86a" stroke-width=".6" opacity=".8"/>' +
+			'<path d="M67.4 19 l.3 2.2 M72.6 22.4 l.2 2.2 M76.6 26.8 l0 2.2" stroke="#7a5a1e" stroke-width=".7"/>' +
+			'<circle cx="67.8" cy="22.6" r="1.7" fill="url(#xmsGold)"/><circle cx="72.9" cy="26" r="1.7" fill="url(#xmsGold)"/><circle cx="76.7" cy="30.4" r="1.7" fill="url(#xmsGold)"/>' +
+			// the near legs, with the haunch and shoulder over their tops
+			leg(false, 21, 33, true) + leg(true, 62, 37, true) +
+			'<path d="M14 25 C9 31 11 41 19 45 C26 47 31 40 30 32 C29 26 22 23 14 25Z" fill="url(#xmsBody)"/>' +
+			'<path d="M15 28 C13 33 14 39 18 42" stroke="#3a2414" stroke-width=".8" fill="none" opacity=".35"/>' +
+			'<path d="M55 23 C63 25 68 33 66.5 41.5 C63 46 56.5 44.5 54 39 C52 33 52.5 27 55 23Z" fill="url(#xmsBody)"/>' +
+			// saddle pad on the back, the girth band from it round the belly
+			'<path d="M50.5 22 C52.5 31 53.5 40 52.6 48" fill="none" stroke="#7d0f19" stroke-width="3.4"/><path d="M50.5 22 C52.5 31 53.5 40 52.6 48" fill="none" stroke="#b81f2b" stroke-width="2.2"/>' +
+			'<path d="M37 19.4 C42 16.8 50 16.6 55 18.6 L55.6 23.4 C50 25.4 42.4 25.4 37.4 23.8Z" fill="url(#xmsRed)" stroke="url(#xmsGoldL)" stroke-width=".9"/>' +
+			'<circle cx="52.9" cy="44" r="1.1" fill="url(#xmsGold)"/>' +
+			'</g></g></g>';
+	}
+	// where a point of a reindeer is at each pose of the stride (the reins follow it), placed at (x, y) and scale k
+	function deerAt(x, y, k, px, py) {
+		return GAL.bodyR.map(function (r, i) {
+			var a = r * Math.PI / 180, dx = px - DEER_C[0], dy = py - DEER_C[1];
+			var qx = DEER_C[0] + dx * Math.cos(a) - dy * Math.sin(a), qy = DEER_C[1] + dx * Math.sin(a) + dy * Math.cos(a) + GAL.bodyY[i];
+			return [x + qx * k, y + qy * k];
+		});
+	}
+	// a slack line from a (a fixed point, or one per pose) to each pose of b, moving with the stride
+	function line(a, bs, sag, w, col) {
+		var vals = bs.map(function (b, i) {
+			var a0 = a[0].length ? a[0 + i] : a;
+			var mx = (a0[0] + b[0]) / 2, my = (a0[1] + b[1]) / 2 + sag;
+			return 'M' + (+a0[0]).toFixed(1) + ' ' + (+a0[1]).toFixed(1) + ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1);
+		});
+		return '<path d="' + vals[0] + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"><animate attributeName="d" dur="' + GAL.dur +
+			'" repeatCount="indefinite" calcMode="spline" keyTimes="' + GAL.kt + '" keySplines="' + GAL.ks + '" values="' + vals.join(';') + '"/></path>';
+	}
+	var D1 = [210, 47, 0.68], D2 = [294, 41, 0.68], HAND = [158.5, 40.5];
+	function harness() {
+		var h1 = deerAt(D1[0], D1[1], D1[2], 94.6, 7.2), h2 = deerAt(D2[0], D2[1], D2[2], 94.6, 7.2);
+		var c1 = deerAt(D1[0], D1[1], D1[2], 72.6, 22.8), c2 = deerAt(D2[0], D2[1], D2[2], 72.6, 22.8);
+		var t1 = deerAt(D1[0], D1[1], D1[2], 52.5, 40);
+		// traces: from the sleigh's front to the near reindeer's collar, and on from its girth to the lead's collar
+		return line([176, 59], c1, 3, 1.3, '#4a3020') + line(t1, c2, 2, 1.2, '#4a3020') +
+			// the reins: from Santa's hand, one to each halter
+			line(HAND, h1, 5, 1, '#2b1a0f') + line(HAND, h2, 7, 1, '#2b1a0f');
 	}
 	var SLEIGH = '<svg viewBox="0 0 380 120" aria-hidden="true"><defs>' +
-		'<linearGradient id="xmsD1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4a26"/><stop offset=".55" stop-color="#9a6a40"/><stop offset="1" stop-color="#c49a6c"/></linearGradient>' +
-		'<linearGradient id="xmsD2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e4120"/><stop offset=".55" stop-color="#8e5e36"/><stop offset="1" stop-color="#bf9466"/></linearGradient>' +
+		'<linearGradient id="xmsBody" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="49"><stop offset="0" stop-color="#5a3619"/><stop offset=".45" stop-color="#8a5a32"/><stop offset=".8" stop-color="#a8784a"/><stop offset="1" stop-color="#cdb08a"/></linearGradient>' +
+		'<linearGradient id="xmsHead" gradientUnits="userSpaceOnUse" x1="0" y1="-3" x2="0" y2="12"><stop offset="0" stop-color="#6a4322"/><stop offset=".6" stop-color="#94643a"/><stop offset="1" stop-color="#c9a984"/></linearGradient>' +
+		'<linearGradient id="xmsLeg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a3820"/><stop offset=".5" stop-color="#7d5230"/><stop offset="1" stop-color="#4e301a"/></linearGradient>' +
 		'<linearGradient id="xmsAnt" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8a6a48"/><stop offset="1" stop-color="#e2cba5"/></linearGradient>' +
 		'<radialGradient id="xmsNose" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ff8a80"/><stop offset=".45" stop-color="#e3202c"/><stop offset="1" stop-color="#8c0d16"/></radialGradient>' +
 		'<radialGradient id="xmsGold" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#e0ac48"/><stop offset="1" stop-color="#8f6420"/></radialGradient>' +
@@ -1229,9 +1296,10 @@ add_action( 'wp_footer', function () {
 		'<path d="M80 72 C92 80 140 80 166 74" stroke="#5a0a12" stroke-width="1" fill="none" opacity=".5"/>' +
 		'<path d="M96 81 L94 92 M150 81 L152 92" stroke="url(#xmsGoldL)" stroke-width="2.6" stroke-linecap="round"/>' +
 		'<path d="M74 93 L168 93 C180 93 186 87 186 79 C186 73 180 71 177 75" fill="none" stroke="url(#xmsGoldL)" stroke-width="3.2" stroke-linecap="round"/>' +
-		// the reins, from Santa's hand to the two harnesses
-		'<path d="M160 40 C188 34 204 48 222 52 M160 41 C210 34 262 50 308 46" fill="none" stroke="#5b3a1e" stroke-width="1.2"/>' +
-		deer(196, 44, false) + deer(282, 38, true) +
+		// the two reindeer, then their traces and reins
+		'<g transform="translate(' + D1[0] + ' ' + D1[1] + ') scale(' + D1[2] + ')">' + deer(false) + '</g>' +
+		'<g transform="translate(' + D2[0] + ' ' + D2[1] + ') scale(' + D2[2] + ')">' + deer(true) + '</g>' +
+		harness() +
 		'</svg>';
 	function santa(hero) {
 		var lane = div('xm-ride', '<div class="xm-santa"><div class="b">' + SLEIGH + '</div></div>'), hd = document.querySelector('.fika-header');
@@ -1239,7 +1307,7 @@ add_action( 'wp_footer', function () {
 		function place() {
 			var top = 0;
 			if (hd) { var hr = hero.getBoundingClientRect(), r = hd.getBoundingClientRect(); top = Math.max(0, r.bottom - hr.top); }
-			lane.style.top = (top + (small ? 52 : 70)) + 'px';
+			lane.style.top = (top + (small ? 42 : 60)) + 'px';
 		}
 		hero.appendChild(lane);
 		place();
