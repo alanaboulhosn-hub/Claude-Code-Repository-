@@ -135,6 +135,8 @@
 .fkd-sum .is-total { margin-top: 4px; padding-top: 7px; border-top: 1px dashed rgba(122, 102, 86, .35); }
 .fkd-sum .is-total b { font-size: 16.5px; }
 .fkd-sum s { color: #a8927c; font-weight: 400; margin-right: 4px; }
+.fkd-conf { margin: 2px 0 8px; }
+.fkd-done .fkd-h { font-size: 30px; }
 .fkd-note { margin: 0 0 14px; font-size: 13.5px; color: #7a6656; overflow-wrap: anywhere; }
 .fkd-go { display: block; width: 100%; padding: 15px 18px; border: 0; border-radius: 999px; background: #1d5a42; color: #fffaf3; cursor: pointer; box-sizing: border-box;
   font: 700 15px/1.2 'Outfit', 'Open Sans', Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; }

@@ -21,7 +21,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', 'a3e664d246' );
+	define( 'FIKA_XM_VERSION', '55459bed92' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -2977,6 +2977,8 @@ add_action( 'wp_footer', function () {
 .fkd-sum .is-total { margin-top: 4px; padding-top: 7px; border-top: 1px dashed rgba(122, 102, 86, .35); }
 .fkd-sum .is-total b { font-size: 16.5px; }
 .fkd-sum s { color: #a8927c; font-weight: 400; margin-right: 4px; }
+.fkd-conf { margin: 2px 0 8px; }
+.fkd-done .fkd-h { font-size: 30px; }
 .fkd-note { margin: 0 0 14px; font-size: 13.5px; color: #7a6656; overflow-wrap: anywhere; }
 .fkd-go { display: block; width: 100%; padding: 15px 18px; border: 0; border-radius: 999px; background: #1d5a42; color: #fffaf3; cursor: pointer; box-sizing: border-box;
   font: 700 15px/1.2 'Outfit', 'Open Sans', Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; }
@@ -3144,7 +3146,7 @@ FIKA_DICE_CSS
 	var x = el('button', 'fkd-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); card.appendChild(x);
 	if (demo) { var tag = el('div', 'fkd-demo', 'Preview'); tag.appendChild(el('span', null, ' · no order placed')); card.appendChild(tag); }
 	var title = el('h2', 'fkd-h', 'Order confirmed'); title.id = 'fkdTitle'; card.appendChild(title);
-	card.appendChild(el('p', 'fkd-thanks', 'Thank you' + (D.first ? ', ' + D.first : '') + '. We are packing your sweets with care.'));
+	var thanks = el('p', 'fkd-thanks', 'Thank you' + (D.first ? ', ' + D.first : '') + '. We are packing your sweets with care.'); card.appendChild(thanks);
 
 	var stage = el('div', 'fkd-stage'); stage.setAttribute('aria-hidden', 'true');
 	var scene = el('div', 'fkd-scene'), tray = el('div', 'fkd-tray');
@@ -3174,10 +3176,12 @@ FIKA_DICE_CSS
 	res.appendChild(rh); res.appendChild(rp); card.appendChild(res);
 
 	var after = el('div', 'fkd-after'); after.hidden = true;
+	after.appendChild(el('div', 'fkd-label fkd-conf', 'Your order confirmation'));
 	var box = el('div', 'fkd-sum'); after.appendChild(box);
 	if (D.email) { after.appendChild(el('p', 'fkd-note', 'Your receipt is on its way to ' + D.email + '.')); }
-	var go = el('button', 'fkd-go', 'Keep shopping'); go.type = 'button'; after.appendChild(go);
-	if (D.account) { var my = el('a', 'fkd-link', 'See my orders'); my.href = D.account; after.appendChild(my); }
+	// the owner: after the roll, thank them and show the confirmation; nothing sends them off to shop.
+	// The button only closes the popup and brings the order page underneath back to its top.
+	var go = el('button', 'fkd-go', 'See my order details'); go.type = 'button'; after.appendChild(go);
 	var again = null;
 	if (demo) { again = el('button', 'fkd-again', 'Roll again (preview)'); again.type = 'button'; after.appendChild(again); }
 	card.appendChild(after);
@@ -3620,6 +3624,8 @@ FIKA_DICE_CSS
 		tv.appendChild(document.createTextNode(money(total)));
 		box.appendChild(row(cod ? 'Total, cash on delivery' : 'Total', tv, 'is-total'));
 		box.appendChild(row('Delivery', D.days));
+		title.textContent = 'Thank you for your order';
+		thanks.textContent = (D.first ? D.first + ', w' : 'W') + 'e are packing your sweets with care.';
 		play.hidden = true; res.hidden = false; after.hidden = false;
 		card.classList.add('fkd-done');
 		seat();
@@ -3645,7 +3651,7 @@ FIKA_DICE_CSS
 		if (rolled) {
 			// preview only: back to the start for another throw
 			res.hidden = true; after.hidden = true; play.hidden = false; chip.className = 'fkd-chip';
-			glow.classList.remove('on'); card.classList.remove('fkd-won', 'fkd-done');
+			glow.classList.remove('on'); card.classList.remove('fkd-won', 'fkd-done'); title.textContent = 'Order confirmed'; thanks.textContent = 'Thank you' + (D.first ? ', ' + D.first : '') + '. We are packing your sweets with care.';
 		}
 		throwDice(a, b, function () {
 			setTimeout(function () { busy = false; show(a, b, numbers()); }, reduce ? 0 : 140);
@@ -3683,7 +3689,12 @@ FIKA_DICE_CSS
 		if (e.shiftKey && (document.activeElement === first || !card.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
 		else if (!e.shiftKey && (document.activeElement === last || !card.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
 	}
-	veil.addEventListener('click', function (e) { if (e.target === veil || e.target === x || e.target === go) { close(); } });
+	veil.addEventListener('click', function (e) {
+		if (e.target === veil || e.target === x || e.target === go) {
+			close();
+			if (e.target === go) { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (er) { window.scrollTo(0, 0); } }
+		}
+	});
 	function open() {
 		// the usual "Order confirmed" popup, if it opened anyway (no session storage in this browser)
 		[].forEach.call(document.querySelectorAll('.fkoc-veil'), function (n) { n.parentNode.removeChild(n); });
