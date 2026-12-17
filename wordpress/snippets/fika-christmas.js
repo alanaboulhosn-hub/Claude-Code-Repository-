@@ -661,4 +661,39 @@
 			setTimeout(function () { if (p.parentNode) { p.parentNode.removeChild(p); } }, 1250);
 		}, { passive: true });
 	});
+
+	/* ---------- the usual "Order confirmed" popup, for orders without a dice roll (fika-order-confirmed.php) ----------
+	   The owner: thank them and show the order confirmation; nothing sends them off to shop. Only while Christmas is on:
+	   the title and line lose their exclamation marks, a heading names the confirmation, the button only closes the
+	   popup (and brings the page back to its top) and the "See my orders" link goes. */
+	safe(function () {
+		function fix(v) {
+			var card = v.querySelector('.fkoc-card');
+			if (!card || card.getAttribute('data-xm')) { return; }
+			card.setAttribute('data-xm', '1');
+			var h = card.querySelector('.fkoc-h'), p = card.querySelector('.fkoc-p'), sum = card.querySelector('.fkoc-sum');
+			var go = card.querySelector('.fkoc-go'), my = card.querySelector('.fkoc-link');
+			if (h) { h.textContent = 'Thank you for your order'; }
+			if (p) {
+				var m = /^Thank you, (.+?)! /.exec(p.textContent || '');
+				p.textContent = (m ? m[1] + ', w' : 'W') + 'e are packing your sweets with care.';
+			}
+			if (sum && !card.querySelector('.xm-oc-conf')) {
+				var l = document.createElement('div'); l.className = 'xm-oc-conf'; l.textContent = 'Your order confirmation';
+				sum.parentNode.insertBefore(l, sum);
+			}
+			if (go) {
+				go.textContent = 'See my order details';
+				go.addEventListener('click', function () { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } });
+			}
+			if (my && my.parentNode) { my.parentNode.removeChild(my); }
+		}
+		function look() { var v = document.querySelector('.fkoc-veil'); if (v) { fix(v); } }
+		look();
+		if (window.MutationObserver) {
+			var mo = new MutationObserver(look);
+			mo.observe(document.body, { childList: true });
+			setTimeout(function () { mo.disconnect(); }, 20000);
+		}
+	});
 })();

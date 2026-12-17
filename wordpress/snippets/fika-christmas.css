@@ -489,3 +489,10 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
 /* a bag holding only gift cards: no Fika Club grams, no bag drawing, no delivery dates at checkout */
 body.xm-gc-only .fika-signcard, body.xm-gc-only .fika-bagviz, body.xm-gc-only .fika-eta { display: none !important; }
 body.xm-gc-only .wc-block-checkout__sidebar:not(:has(> :not(.fika-bagviz))) { display: none !important; }
+
+/* the usual "Order confirmed" popup at Christmas: a heading over the order confirmation (fika-christmas.js) */
+.xm-oc-conf { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; color: var(--xm-pine, #1d5a42);
+  font: 600 12.5px/1.2 'Outfit', Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.xm-oc-conf::before, .xm-oc-conf::after { content: ''; width: 18px; height: 1.5px; background: #d6a03e; }
+.fkoc-card[data-xm] .fkoc-h { margin-left: 34px; margin-right: 34px; font-size: 30px; line-height: 1.1; }
+@media (max-width: 480px) { .fkoc-card[data-xm] .fkoc-h { font-size: 28px; } }

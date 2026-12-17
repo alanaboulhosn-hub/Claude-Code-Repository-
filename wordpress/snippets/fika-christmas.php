@@ -21,7 +21,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', '55459bed92' );
+	define( 'FIKA_XM_VERSION', '5160e77340' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -890,6 +890,13 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
 /* a bag holding only gift cards: no Fika Club grams, no bag drawing, no delivery dates at checkout */
 body.xm-gc-only .fika-signcard, body.xm-gc-only .fika-bagviz, body.xm-gc-only .fika-eta { display: none !important; }
 body.xm-gc-only .wc-block-checkout__sidebar:not(:has(> :not(.fika-bagviz))) { display: none !important; }
+
+/* the usual "Order confirmed" popup at Christmas: a heading over the order confirmation (fika-christmas.js) */
+.xm-oc-conf { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; color: var(--xm-pine, #1d5a42);
+  font: 600 12.5px/1.2 'Outfit', Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.xm-oc-conf::before, .xm-oc-conf::after { content: ''; width: 18px; height: 1.5px; background: #d6a03e; }
+.fkoc-card[data-xm] .fkoc-h { margin-left: 34px; margin-right: 34px; font-size: 30px; line-height: 1.1; }
+@media (max-width: 480px) { .fkoc-card[data-xm] .fkoc-h { font-size: 28px; } }
 /* ---------- Christmas dice: the notes before ordering, with two small 3D dice (fika-christmas-dice-note.js) ---------- */
 .xm-dice2 { --s: 22px; display: inline-flex; gap: 7px; flex: none; padding: 2px 3px; perspective: 260px; }
 .xm-die { --h: calc(var(--s) / 2); position: relative; display: block; width: var(--s); height: var(--s); transform-style: preserve-3d;
@@ -1608,6 +1615,41 @@ add_action( 'wp_footer', function () {
 			document.body.appendChild(p);
 			setTimeout(function () { if (p.parentNode) { p.parentNode.removeChild(p); } }, 1250);
 		}, { passive: true });
+	});
+
+	/* ---------- the usual "Order confirmed" popup, for orders without a dice roll (fika-order-confirmed.php) ----------
+	   The owner: thank them and show the order confirmation; nothing sends them off to shop. Only while Christmas is on:
+	   the title and line lose their exclamation marks, a heading names the confirmation, the button only closes the
+	   popup (and brings the page back to its top) and the "See my orders" link goes. */
+	safe(function () {
+		function fix(v) {
+			var card = v.querySelector('.fkoc-card');
+			if (!card || card.getAttribute('data-xm')) { return; }
+			card.setAttribute('data-xm', '1');
+			var h = card.querySelector('.fkoc-h'), p = card.querySelector('.fkoc-p'), sum = card.querySelector('.fkoc-sum');
+			var go = card.querySelector('.fkoc-go'), my = card.querySelector('.fkoc-link');
+			if (h) { h.textContent = 'Thank you for your order'; }
+			if (p) {
+				var m = /^Thank you, (.+?)! /.exec(p.textContent || '');
+				p.textContent = (m ? m[1] + ', w' : 'W') + 'e are packing your sweets with care.';
+			}
+			if (sum && !card.querySelector('.xm-oc-conf')) {
+				var l = document.createElement('div'); l.className = 'xm-oc-conf'; l.textContent = 'Your order confirmation';
+				sum.parentNode.insertBefore(l, sum);
+			}
+			if (go) {
+				go.textContent = 'See my order details';
+				go.addEventListener('click', function () { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); } });
+			}
+			if (my && my.parentNode) { my.parentNode.removeChild(my); }
+		}
+		function look() { var v = document.querySelector('.fkoc-veil'); if (v) { fix(v); } }
+		look();
+		if (window.MutationObserver) {
+			var mo = new MutationObserver(look);
+			mo.observe(document.body, { childList: true });
+			setTimeout(function () { mo.disconnect(); }, 20000);
+		}
 	});
 })();
 /* ---------- Christmas dice: the notes before ordering (fika-christmas-dice.php) ----------
