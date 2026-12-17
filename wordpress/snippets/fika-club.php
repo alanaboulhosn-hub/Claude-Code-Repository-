@@ -176,6 +176,18 @@ add_action( 'rest_api_init', function () {
 			if ( count( $rec['sent'] ) >= 5 ? true : ! fika_club_ip_ok() ) {
 				return new WP_REST_Response( array( 'error' => 'Too many codes asked for. Please try again in an hour, or tap Skip.' ), 429 );
 			}
+			// the code on WhatsApp, to the phone typed at checkout (fika-wa-codes.php; owner, 17 Dec 2026)
+			if ( function_exists( 'fika_wa_ready' ) && fika_wa_ready() ) {
+				$to = fika_wa_to( (string) $req->get_param( 'phone' ) );
+				if ( '' === $to ) {
+					return new WP_REST_Response( array( 'error' => 'Please type your phone number above first.', 'phone' => true ), 400 );
+				}
+				$r = fika_wa_code_send( 'club|' . strtolower( $email ), $to );
+				if ( $r['ok'] ) {
+					return array( 'sent' => true, 'to' => fika_wa_show( $to ) );
+				}
+				return new WP_REST_Response( array( 'error' => $r['error'], 'wait' => isset( $r['wait'] ) ? $r['wait'] : 0 ), empty( $r['wait'] ) ? 400 : 429 );
+			}
 			$code          = (string) random_int( 100000, 999999 );
 			$rec['hash']   = fika_club_hash( $email, $code );
 			$rec['exp']    = $now + 15 * MINUTE_IN_SECONDS;
@@ -199,13 +211,34 @@ add_action( 'rest_api_init', function () {
 			$code  = preg_replace( '/\D+/', '', (string) $req->get_param( 'code' ) );
 			$k     = fika_club_key( $email );
 			$rec   = get_transient( $k );
+			$wa    = function_exists( 'fika_wa_ready' ) && fika_wa_ready();
+			$to    = '';
+			if ( $wa ) {
+				// the WhatsApp code: right code, for this email, sent to this phone
+				$to = fika_wa_to( (string) $req->get_param( 'phone' ) );
+				if ( strlen( (string) $req->get_param( 'password' ) ) < 6 && ! email_exists( $email ) ) {
+					// before the code is used up: a right code works once
+					return new WP_REST_Response( array( 'error' => 'Choose a password of at least 6 characters above, then tap Confirm again.', 'password' => true ), 400 );
+				}
+				$c  = is_email( $email ) ? fika_wa_code_check( 'club|' . strtolower( $email ), $code, $to ) : array( 'r' => 'none' );
+				if ( 'none' === $c['r'] ) {
+					return new WP_REST_Response( array( 'error' => 'Please ask for a code first.' ), 400 );
+				}
+				if ( 'expired' === $c['r'] ) {
+					return new WP_REST_Response( array( 'error' => 'This code has expired. Tap "Resend code" for a new one.' ), 400 );
+				}
+				if ( 'bad' === $c['r'] ) {
+					return new WP_REST_Response( array( 'error' => 'That code isn’t right. Check WhatsApp and try again.' ), 400 );
+				}
+				$rec = array( 'hash' => 'wa', 'exp' => time() + 60, 'tries' => 0 );
+			}
 			if ( ! is_email( $email ) ? true : ! is_array( $rec ) || empty( $rec['hash'] ) ) {
 				return new WP_REST_Response( array( 'error' => 'Please ask for a code first.' ), 400 );
 			}
 			if ( (int) $rec['exp'] < time() ? true : (int) $rec['tries'] >= 5 ) {
 				return new WP_REST_Response( array( 'error' => 'This code has expired. Tap "Resend code" for a new one.' ), 400 );
 			}
-			if ( ! hash_equals( $rec['hash'], fika_club_hash( $email, $code ) ) ) {
+			if ( ! $wa && ! hash_equals( $rec['hash'], fika_club_hash( $email, $code ) ) ) {
 				$rec['tries'] = (int) $rec['tries'] + 1;
 				set_transient( $k, $rec, HOUR_IN_SECONDS );
 				return new WP_REST_Response( array( 'error' => 5 - $rec['tries'] > 0 ? 'That code isn’t right. Check the email and try again.' : 'Too many tries. Tap "Resend code" for a new one.' ), 400 );
@@ -220,7 +253,9 @@ add_action( 'rest_api_init', function () {
 			}
 			$first = sanitize_text_field( (string) $req->get_param( 'first' ) );
 			$last  = sanitize_text_field( (string) $req->get_param( 'last' ) );
-			$GLOBALS['fika_club_verified'] = strtolower( $email );
+			if ( ! $wa ) {
+				$GLOBALS['fika_club_verified'] = strtolower( $email ); // the email code proved the email
+			}
 			$uid = wc_create_new_customer( $email, '', $pw, array( 'first_name' => $first, 'last_name' => $last ) );
 			unset( $GLOBALS['fika_club_verified'] );
 			if ( is_wp_error( $uid ) ) {
@@ -247,7 +282,9 @@ add_action( 'rest_api_init', function () {
 				update_user_meta( $uid, 'shipping_phone', $phone );
 			}
 			update_user_meta( $uid, 'billing_email', $email );
-			$n = fika_link_past_orders( $uid ); // confirms the email, joins earlier orders, updates totals and rewards
+			// confirms the account and joins earlier orders (by the phone with the WhatsApp code, else by the email),
+			// then updates totals and rewards
+			$n = $wa ? fika_link_past_orders_phone( $uid, $to ) : fika_link_past_orders( $uid );
 			update_user_meta( $uid, 'fika_club_joined_n', (int) $n );
 			update_user_meta( $uid, 'fika_club_joined', time() );
 			wc_set_customer_auth_cookie( $uid );
@@ -291,6 +328,7 @@ add_action( 'wp_footer', function () {
 		'login'   => add_query_arg( 'redirect_to', rawurlencode( wc_get_checkout_url() ), wc_get_page_permalink( 'myaccount' ) ),
 		'back'    => wc_get_checkout_url(),
 		'bf'      => function_exists( 'fika_bf_on' ) && fika_bf_on() ? 1 : 0, // Black Friday: rewards and tastes wait for the next order
+		'wa'      => function_exists( 'fika_wa_ready' ) && fika_wa_ready() ? 1 : 0, // the code comes on WhatsApp (fika-wa-codes.php)
 	);
 	echo '<script>window.FIKA_CLUB = ' . wp_json_encode( $cfg ) . ';</script>';
 	echo <<<'FIKA_CLUB'
@@ -384,25 +422,33 @@ add_action( 'wp_footer', function () {
       return lab ? lab.querySelector('input[type=checkbox]') : null;
     }
     function emailVal() { var e = document.getElementById('email'); return e ? e.value.trim() : ''; }
+    // the phone typed at checkout (the code comes there on WhatsApp)
+    function phoneVal() { var p = document.getElementById('contact-fika-phone'); if (p && p.value.trim()) return p.value.trim(); var cd = customer(), sa = cd.shippingAddress || {}, ba = cd.billingAddress || {}; return sa.phone || ba.phone || ''; }
+    var WA = !!C.wa, SKIP = WA ? 'Skip, confirm later' : 'Skip, confirm later by email';
     function render() {
       if (!box) return;
       var em = emailVal();
       if (state.ok) {
         box.className = 'fkc-box is-ok';
-        box.innerHTML = '<p class="fkc-msg ok" style="font-size:15px"><b style="color:#145c33">Email confirmed.</b> Welcome to Fika Club! Loading your rewards…</p>';
+        box.innerHTML = '<p class="fkc-msg ok" style="font-size:15px"><b style="color:#145c33">' + (WA ? 'Phone confirmed.' : 'Email confirmed.') + '</b> Welcome to Fika Club. Loading your rewards…</p>';
         return;
       }
       box.className = 'fkc-box';
       if (!state.sent) {
-        box.innerHTML = '<p>To join <b>Fika Club</b>, we email you a 6-digit code. Your earlier orders then join your account straight away.</p>' +
-          '<button type="button" class="fkc-go" data-k="send">Email me my code</button><p class="fkc-msg"></p>' +
-          '<div class="fkc-links"><button type="button" data-k="skip">Skip, confirm later by email</button></div>';
+        box.innerHTML = (WA
+          ? '<p>To join <b>Fika Club</b>, we send a 6-digit code on WhatsApp to your phone number. Your earlier orders then join your account straight away.</p>' +
+            '<button type="button" class="fkc-go" data-k="send">Send my code on WhatsApp</button>'
+          : '<p>To join <b>Fika Club</b>, we email you a 6-digit code. Your earlier orders then join your account straight away.</p>' +
+            '<button type="button" class="fkc-go" data-k="send">Email me my code</button>') + '<p class="fkc-msg"></p>' +
+          '<div class="fkc-links"><button type="button" data-k="skip">' + SKIP + '</button></div>';
       } else {
-        box.innerHTML = '<p>We’ve emailed a 6-digit code to <b>' + esc(state.email) + '</b>. Type it here to join Fika Club.</p>' +
+        box.innerHTML = (WA
+          ? '<p>We’ve sent a 6-digit code on WhatsApp to <b>' + esc(state.to) + '</b>. Type it here to join Fika Club.</p>'
+          : '<p>We’ve emailed a 6-digit code to <b>' + esc(state.email) + '</b>. Type it here to join Fika Club.</p>') +
           '<input class="fkc-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······" aria-label="6-digit code">' +
-          '<button type="button" class="fkc-go" data-k="verify">Confirm my email</button><p class="fkc-msg"></p>' +
-          '<div class="fkc-links"><button type="button" data-k="send">Resend code</button><button type="button" data-k="skip">Skip, confirm later by email</button></div>' +
-          '<p style="font-size:12.5px;color:#6c7b9c">Can’t see it? Check your junk folder. It can take a minute.</p>';
+          '<button type="button" class="fkc-go" data-k="verify">' + (WA ? 'Confirm my phone' : 'Confirm my email') + '</button><p class="fkc-msg"></p>' +
+          '<div class="fkc-links"><button type="button" data-k="send">Resend code</button><button type="button" data-k="skip">' + SKIP + '</button></div>' +
+          '<p style="font-size:12.5px;color:#6c7b9c">' + (WA ? 'Wrong number? Change it above to get a new code.' : 'Can’t see it? Check your junk folder. It can take a minute.') + '</p>';
         var inp = box.querySelector('.fkc-code');
         inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); if (inp.value.length === 6) verify(); });
         cool();
@@ -419,11 +465,13 @@ add_action( 'wp_footer', function () {
     function send() {
       var em = emailVal();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { msg('Type your email address above first.'); var e = document.getElementById('email'); if (e) e.focus(); return; }
+      var ph = phoneVal();
+      if (WA && ph.replace(/\D/g, '').length < 7) { msg('Type your phone number above first: the code comes there on WhatsApp.'); var pe = document.getElementById('contact-fika-phone'); if (pe) pe.focus(); return; }
       var b = box.querySelector('[data-k="send"]'); if (b) { b.disabled = true; }
-      api('club-code', { method: 'POST', body: { email: em } }).then(function (j) {
+      api('club-code', { method: 'POST', body: { email: em, phone: ph } }).then(function (j) {
         if (j.exists) { box.innerHTML = '<p>This email already has a <b>Fika Club</b> account. <a href="' + esc(C.login) + '">Log in</a> to use your rewards, or untick the box to order as a guest.</p>'; return; }
-        if (j.sent) { state.sent = true; state.email = em; state.cool = Date.now() + 60000; render(); var i = box.querySelector('.fkc-code'); if (i) i.focus(); msg('Code sent.', true); return; }
-        if (j.wait) { state.sent = true; state.email = em; state.cool = Date.now() + j.wait * 1000; render(); }
+        if (j.sent) { state.sent = true; state.email = em; state.phone = ph; state.to = j.to || ph; state.cool = Date.now() + 60000; render(); var i = box.querySelector('.fkc-code'); if (i) i.focus(); msg('Code sent.', true); return; }
+        if (j.wait) { state.sent = true; state.email = em; state.phone = state.phone || ph; state.to = state.to || ph; state.cool = Date.now() + j.wait * 1000; render(); }
         if (b) b.disabled = false; msg(j.error || 'We could not send the code. Please try again, or tap Skip.');
       }, function () { if (b) b.disabled = false; msg('No connection. Please try again, or tap Skip.'); });
     }
@@ -431,6 +479,7 @@ add_action( 'wp_footer', function () {
       var inp = box.querySelector('.fkc-code'), code = inp ? inp.value : '';
       if (code.length !== 6) { msg('The code has 6 digits.'); return; }
       if (emailVal().toLowerCase() !== state.email.toLowerCase()) { state.sent = false; render(); msg('Your email changed. Tap the button to get a code for the new one.'); return; }
+      if (WA && phoneVal().replace(/\D/g, '') !== String(state.phone || '').replace(/\D/g, '')) { state.sent = false; state.cool = 0; clearTimeout(timer); render(); msg('Your phone number changed. Tap the button to get a code on the new one.'); return; }
       var pw = document.querySelector('.wc-block-checkout input[type=password]');
       var cd = customer(), sa = cd.shippingAddress || {}, ba = cd.billingAddress || {};
       var ph = document.getElementById('contact-fika-phone');
@@ -438,9 +487,9 @@ add_action( 'wp_footer', function () {
       api('club-verify', { method: 'POST', body: { email: state.email, code: code, password: pw ? pw.value : '', first: sa.first_name || ba.first_name || '', last: sa.last_name || ba.last_name || '', phone: ph ? ph.value : (sa.phone || ba.phone || ''), address: { shipping: sa, billing: ba } } }).then(function (j) {
         if (j.ok) { state.ok = true; render(); setTimeout(function () { var u = new URL(C.back, location.href); u.searchParams.set('fika_club', 'welcome'); location.replace(u.toString()); }, 900); return; }
         if (j.exists) { box.innerHTML = '<p>This email already has a <b>Fika Club</b> account. <a href="' + esc(C.login) + '">Log in</a> to use your rewards.</p>'; return; }
-        b.disabled = false; b.textContent = 'Confirm my email'; msg(j.error || 'Something went wrong. Please try again.');
+        b.disabled = false; b.textContent = WA ? 'Confirm my phone' : 'Confirm my email'; msg(j.error || 'Something went wrong. Please try again.');
         if (j.password) { var p = document.querySelector('.wc-block-checkout input[type=password]'); if (p) { p.scrollIntoView({ block: 'center', behavior: 'smooth' }); p.focus({ preventScroll: true }); } }
-      }, function () { b.disabled = false; b.textContent = 'Confirm my email'; msg('No connection. Please try again.'); });
+      }, function () { b.disabled = false; b.textContent = WA ? 'Confirm my phone' : 'Confirm my email'; msg('No connection. Please try again.'); });
     }
     function sync() {
       var cb = tick(), wrap = cb ? cb.closest('.wc-block-checkout__create-account') : null;
@@ -469,7 +518,7 @@ add_action( 'wp_footer', function () {
       sync(); if (!box) return;
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
       box.classList.remove('is-hold'); void box.offsetWidth; box.classList.add('is-hold');
-      msg(state.sent ? 'Type the 6-digit code from your email to join Fika Club, or tap Skip.' : 'Tap "Email me my code" to join Fika Club, or tap Skip.');
+      msg(state.sent ? (WA ? 'Type the 6-digit code from WhatsApp to join Fika Club, or tap Skip.' : 'Type the 6-digit code from your email to join Fika Club, or tap Skip.') : (WA ? 'Tap "Send my code on WhatsApp" to join Fika Club, or tap Skip.' : 'Tap "Email me my code" to join Fika Club, or tap Skip.'));
     }, true);
     return;
   }
@@ -496,7 +545,7 @@ add_action( 'wp_footer', function () {
     var s = S, l = lane(s), name = s.name ? ', ' + esc(s.name) : '';
     var h = '<button type="button" class="fkc-x" data-k="close" aria-label="Close">×</button><span class="fkc-tag">FIKA CLUB</span>' +
       '<h2 class="fkc-h" id="fkcTitle">Welcome to Fika Club' + name + '!</h2>' +
-      '<p class="fkc-p">' + (s.joined ? 'We found ' + s.joined + ' earlier order' + (s.joined === 1 ? '' : 's') + ' under your email' : 'Your fish starts swimming with this order') + '</p>' + l.html +
+      '<p class="fkc-p">' + (s.joined ? 'We found ' + s.joined + ' earlier order' + (s.joined === 1 ? '' : 's') + (C.wa ? ' with your phone number' : ' under your email') : 'Your fish starts swimming with this order') + '</p>' + l.html +
       '<div class="fkc-sum">' + (s.delivered ? '<span class="dl"><b>' + kg(s.delivered) + '</b> delivered</span>' : '') + (s.placed ? '<span class="dl"><b>' + kg(s.placed) + '</b> on the way</span>' : '') +
       (s.bag ? '<span class="bg">+ <b>' + kg(s.bag) + '</b> this bag</span>' : '') + ((s.delivered + s.placed) && s.bag ? '<span>= <b>' + kg(s.delivered + s.placed + s.bag) + '</b></span>' : '') + '</div>';
     s.spins.forEach(function (sp, i) {
