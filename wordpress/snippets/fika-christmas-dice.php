@@ -254,7 +254,7 @@ add_action( 'wp_footer', function () {
 	}
 }, 97 );
 
-// ---------- the order emails: one line for a winner, above the order table ----------
+// ---------- the order emails: one line about the roll, above the order table (a win, or "next order rolls again") ----------
 add_action( 'woocommerce_email_before_order_table', function ( $order, $sent_to_admin = false, $plain_text = false, $email = null ) {
 	if ( $sent_to_admin || ! $order instanceof WC_Order || ! is_object( $email ) || empty( $email->id )
 		|| ! in_array( $email->id, array( 'customer_processing_order', 'customer_on_hold_order', 'customer_invoice' ), true ) ) {
@@ -262,15 +262,20 @@ add_action( 'woocommerce_email_before_order_table', function ( $order, $sent_to_
 	}
 	$d   = $order->get_meta( '_fika_dice' );
 	$fee = fika_dice_fee( $order );
-	if ( ! is_array( $d ) || ! $fee ) {
+	if ( ! is_array( $d ) || ( ! $fee && ! empty( $d['win'] ) ) ) {
 		return;
 	}
-	$off  = -(float) $fee->get_total();
-	$full = fika_dice_candy( $order ) - $off <= 0.004;
 	$head = sprintf( 'You rolled %1$d + %2$d = %3$d on the Christmas dice.', $d['a'], $d['b'], (int) $d['a'] + (int) $d['b'] );
-	$text = $full
-		? sprintf( 'Your candy is on us: %s off. You pay only the delivery.', fika_dice_money( $off, $order ) )
-		: sprintf( '%s off your candy, the top prize of the Christmas dice.', fika_dice_money( $off, $order ) );
+	if ( $fee ) {
+		$off  = -(float) $fee->get_total();
+		$full = fika_dice_candy( $order ) - $off <= 0.004;
+		$text = $full
+			? sprintf( 'Your candy is on us: %s off. You pay only the delivery.', fika_dice_money( $off, $order ) )
+			: sprintf( '%s off your candy, the top prize of the Christmas dice.', fika_dice_money( $off, $order ) );
+	} else {
+		// owner, 18 Dec 2026: a roll that was not a 6 is told too, with the reason to come back
+		$text = sprintf( 'Not a 6 this time. Your next order rolls again, and a 6 makes your candy free, up to %s.', fika_dice_cap_text() );
+	}
 	if ( $plain_text ) {
 		echo esc_html( $head . ' ' . $text ) . "\n\n";
 		return;

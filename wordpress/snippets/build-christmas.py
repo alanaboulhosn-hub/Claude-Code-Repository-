@@ -27,7 +27,7 @@ for f in sorted((d.parent / 'email-assets' / 'christmas').glob('fika-email-xm-*.
     name = f.stem.replace('fika-email-xm-', '')
     if name == 'logo-base':
         continue
-    q = Image.open(f).convert('RGBA').quantize(colors=192 if name == 'logo' else 64, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+    q = Image.open(f).convert('RGBA').quantize(colors=192 if name == 'logo' else 128 if name == 'garland' or name.startswith('s-') else 64, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
     buf = io.BytesIO(); q.save(buf, 'PNG', optimize=True)
     imgs[name] = base64.b64encode(buf.getvalue()).decode()
 mail = (d / 'fika-christmas-emails.php').read_text().replace('<?php', '', 1).strip()

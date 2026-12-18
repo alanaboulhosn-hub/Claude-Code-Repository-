@@ -229,6 +229,15 @@ body.fika-xm .fika-acct .fa-card a { color: var(--xm-pine) !important; }
 body.fika-xm .fika-acct .fa-card a:hover, body.fika-xm .fika-acct .fa-card a:focus-visible { background: var(--xm-cream-2) !important; }
 body.fika-xm .fika-acct .fa-card a.fa-out { color: var(--xm-muted) !important; }
 body.fika-xm.woocommerce-account #customer_login > div.fika-pick { box-shadow: 0 0 0 3px var(--xm-pine), 0 6px 24px rgba(18, 61, 44, .12) !important; }
+body.fika-xm .fika-code { background: var(--xm-cream-2) !important; color: var(--xm-ink) !important; }
+body.fika-xm .fika-code > b { color: var(--xm-pine) !important; }
+body.fika-xm .fika-code-in { background: var(--xm-paper) !important; color: var(--xm-ink) !important; }
+body.fika-xm .fika-code-in:focus { border-color: var(--xm-pine) !important; box-shadow: 0 0 0 4px rgba(18, 61, 44, .15) !important; }
+body.fika-xm .fika-code-btn { background: var(--xm-red) !important; }
+body.fika-xm .fika-code-btn:hover { background: var(--xm-red-d) !important; }
+body.fika-xm .fika-code-link { color: var(--xm-pine) !important; }
+body.fika-xm .fika-code-err { background: var(--xm-paper) !important; color: var(--xm-red-d) !important; }
+body.fika-xm .fika-code-num summary { color: var(--xm-muted) !important; }
 body.fika-xm .fika-past { background: var(--xm-cream-2) !important; }
 body.fika-xm .fika-past b { color: var(--xm-pine) !important; }
 body.fika-xm .fika-past-btn { background: var(--xm-red) !important; }
