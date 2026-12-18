@@ -140,7 +140,7 @@ add_filter( 'woocommerce_is_purchasable', function ( $ok, $product ) {
 	$key = static function ( $v ) {
 		return is_string( $v ) && hash_equals( FIKA_XM_PREVIEW_KEY, $v );
 	};
-	return get_option( 'fika_xm_on' ) || $key( $_GET['fika_xm_preview'] ?? '' ) || $key( $_POST['fika_xm_preview'] ?? '' ) || $key( $_COOKIE['fika_xm_preview'] ?? '' );
+	return get_option( 'fika_xm_on' ) || $key( $_GET['fika_xm_preview'] ?? '' ) || $key( $_POST['fika_xm_preview'] ?? '' ) || $key( $_COOKIE['fika_xm_preview'] ?? '' ) || $key( $_SERVER['HTTP_X_FIKA_PREVIEW'] ?? '' );
 	// phpcs:enable
 }, 20, 2 );
 add_action( 'woocommerce_before_calculate_totals', function ( $cart ) {
@@ -192,6 +192,88 @@ add_action( 'woocommerce_checkout_create_order_line_item', function ( $item, $ke
 	$item->add_meta_data( 'Sent to', 'mail' === $g['send'] ? $g['email'] : 'The buyer, to pass on', true );
 	$item->add_meta_data( '_fika_gc', $g, true );
 }, 20, 3 );
+
+// ---------- the iPhone app (fika-app-api.php): the season and the gift card, as on the website ----------
+// GET /fika/v1/app/season tells the app whether the Christmas look is on (or, with the preview key in the
+// X-Fika-Preview header, shows it to whoever holds that key), with the gift card's rules. While this snippet is off the
+// route does not exist, so the app shows no Christmas and no gift cards.
+if ( ! function_exists( 'fika_gc_app_look' ) ) {
+	function fika_gc_app_look() {
+		$k = isset( $_SERVER['HTTP_X_FIKA_PREVIEW'] ) ? (string) wp_unslash( $_SERVER['HTTP_X_FIKA_PREVIEW'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$preview = '' !== $k && hash_equals( FIKA_XM_PREVIEW_KEY, $k );
+		return array( (bool) get_option( 'fika_xm_on' ) || $preview, $preview && ! get_option( 'fika_xm_on' ) );
+	}
+}
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'fika/v1', '/app/season', array(
+		'methods'             => 'GET',
+		'permission_callback' => '__return_true',
+		'callback'            => function () {
+			list( $on, $preview ) = fika_gc_app_look();
+			$out = array( 'christmas' => $on ? 1 : 0, 'preview' => $preview ? 1 : 0 );
+			if ( $on && fika_gc_product_id() ) {
+				$until        = new DateTime( FIKA_GC_SHIP_UNTIL, wp_timezone() );
+				$out['gift'] = array(
+					'min'        => FIKA_GC_MIN,
+					'max'        => FIKA_GC_MAX,
+					'picks'      => array( 10, 25, 50, 100 ),
+					'months'     => FIKA_GC_MONTHS,
+					'whish'      => FIKA_GC_WHISH,
+					'hold_hours' => FIKA_GC_HOLD_HOURS,
+					'free_from'  => FIKA_GC_FREE_SHIP_FROM,
+					'free_until' => $until->format( 'j F' ),
+					'free_open'  => time() <= (int) ( new DateTime( FIKA_GC_SHIP_UNTIL . ' 23:59:59', wp_timezone() ) )->format( 'U' ) ? 1 : 0,
+				);
+			}
+			$r = new WP_REST_Response( $out );
+			$r->header( 'Cache-Control', 'no-store' );
+			return $r;
+		},
+	) );
+} );
+// The app puts a gift card in its Store API cart with POST cart/extensions {namespace: "fika-giftcard", data: {...}}:
+// the same checks and the same cart line as the gift card window above.
+add_action( 'init', function () {
+	if ( ! function_exists( 'woocommerce_store_api_register_update_callback' ) ) {
+		return;
+	}
+	woocommerce_store_api_register_update_callback( array(
+		'namespace' => 'fika-giftcard',
+		'callback'  => function ( $data ) {
+			$fail = function ( $msg ) {
+				throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'fika_gc', $msg, 400 );
+			};
+			list( $on ) = fika_gc_app_look();
+			if ( ! $on || ! fika_gc_product_id() ) {
+				$fail( 'Gift cards are not available right now.' );
+			}
+			$data = is_array( $data ) ? $data : array();
+			$amt  = round( (float) str_replace( ',', '.', (string) ( $data['amount'] ?? '' ) ), 2 );
+			$to   = fika_gc_clean( $data['to'] ?? '', 30 );
+			$from = fika_gc_clean( $data['from'] ?? '', 30 );
+			$msg  = fika_gc_clean( $data['msg'] ?? '', 140 );
+			$send = 'me' === ( $data['send'] ?? '' ) ? 'me' : 'mail';
+			$mail = sanitize_email( (string) ( $data['email'] ?? '' ) );
+			if ( $amt < FIKA_GC_MIN || $amt > FIKA_GC_MAX ) {
+				$fail( 'Please choose an amount from $' . FIKA_GC_MIN . ' to $' . FIKA_GC_MAX . '.' );
+			}
+			if ( '' === $to || '' === $from ) {
+				$fail( 'Please write who it is for and who it is from.' );
+			}
+			if ( 'mail' === $send && ! is_email( $mail ) ) {
+				$fail( 'Please check their email address.' );
+			}
+			$GLOBALS['fika_gc_adding'] = true;
+			$key = WC()->cart->add_to_cart( fika_gc_product_id(), 1, 0, array(), array(
+				'fika_gc' => array( 'amount' => $amt, 'to' => $to, 'from' => $from, 'msg' => $msg, 'send' => $send, 'email' => 'mail' === $send ? $mail : '', 'k' => wp_generate_password( 8, false ), 'app' => 1 ),
+			) );
+			unset( $GLOBALS['fika_gc_adding'] );
+			if ( ! $key ) {
+				$fail( 'The gift card could not be added. Please try again.' );
+			}
+		},
+	) );
+}, 20 );
 
 // ---------- Whish Money: offered only when the bag holds a gift card ----------
 if ( ! function_exists( 'fika_gc_define_gateway' ) ) {
