@@ -157,6 +157,31 @@ if ( ! function_exists( 'fika_wa_ready' ) ) {
 	}
 }
 
+// ---------- read-only status for shop managers: setup flags and recent results (never the token or a code) ----------
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'fika/v1', '/wa-status', array(
+		'methods'             => 'GET',
+		'permission_callback' => function () { return current_user_can( 'manage_woocommerce' ); },
+		'callback'            => function () {
+			$o   = fika_wa_opt();
+			$log = get_option( 'fika_wa_log', array() );
+			return array(
+				'on'       => ! empty( $o['on'] ),
+				'ready'    => fika_wa_ready(),
+				'phone_id' => '' !== $o['phone_id'],
+				'token'    => '' !== (string) get_option( 'fika_wa_token', '' ),
+				'template' => $o['template'],
+				'lang'     => $o['lang'],
+				'button'   => ! empty( $o['button'] ),
+				'version'  => $o['version'],
+				'log'      => is_array( $log ) ? array_map( function ( $l ) {
+					return array( 'when' => wp_date( 'j M, H:i', (int) $l['t'] ), 'n' => $l['n'], 'ok' => (bool) $l['ok'], 'e' => $l['e'] );
+				}, $log ) : array(),
+			);
+		},
+	) );
+} );
+
 // ---------- WooCommerce > WhatsApp codes ----------
 add_action( 'admin_menu', function () {
 	add_submenu_page( 'woocommerce', 'WhatsApp codes', 'WhatsApp codes', 'manage_woocommerce', 'fika-wa-codes', function () {
