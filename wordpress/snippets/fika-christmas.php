@@ -21,7 +21,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', '457a8e8f7e' );
+	define( 'FIKA_XM_VERSION', '65f57ea8a8' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -2966,6 +2966,34 @@ add_action( 'rest_api_init', function () {
 		},
 	) );
 } );
+
+// a bag holding only gift cards needs no address: nothing is delivered. Checkout hides the billing form for every
+// order (fika-checkout.php copies the delivery address into it), so for these bags it shows the billing form again,
+// with the first and last name only, and WooCommerce no longer asks for an address it would never see.
+function fika_gc_cart_only() {
+	if ( ! did_action( 'wp_loaded' ) || ! function_exists( 'WC' ) || ! WC()->cart || WC()->cart->is_empty() ) {
+		return false;
+	}
+	foreach ( WC()->cart->get_cart() as $ci ) {
+		if ( ! fika_gc_is_item( $ci ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+add_filter( 'woocommerce_get_country_locale', function ( $locale ) {
+	if ( fika_gc_cart_only() ) {
+		foreach ( array( 'company', 'address_1', 'address_2', 'city', 'state', 'postcode' ) as $f ) {
+			$locale['LB'][ $f ] = array_merge( $locale['LB'][ $f ] ?? array(), array( 'required' => false, 'hidden' => true ) );
+		}
+	}
+	return $locale;
+}, 40 );
+add_action( 'wp_footer', function () {
+	if ( function_exists( 'is_checkout' ) && is_checkout() && fika_gc_cart_only() ) {
+		echo '<style>body.xm-gc-only .wp-block-woocommerce-checkout-billing-address-block,body.xm-gc-only .wc-block-checkout__billing-fields{display:block!important}</style>';
+	}
+}, 40 );
 
 // a bag holding only gift cards: the checkout hides the Fika Club grams, the bag drawing and the delivery dates
 add_filter( 'body_class', function ( $classes ) {
