@@ -20,6 +20,13 @@
  * - The app's own reads: POST /fika/v1/app/me (name, contact, delivery address, Fika Club kilograms) and
  *   POST /fika/v1/app/orders (the last 20 orders). POST /fika/v1/app/web gives a one-time link (2 minutes) that opens
  *   a My account page inside the app already signed in (Rewards, My details, Delete account).
+ * - Fika Club in the app (the same lane, gifts and spins as the website, from fika-loyalty.php, fika-taste.php and
+ *   fika-bag-rewards.php, so the numbers always match): POST /fika/v1/app/club (the lane, saved rewards and what a
+ *   bag can unlock), POST /fika/v1/app/club/claim { lap, g } (the website's own claim, POST /fika/v1/swim-claim) and
+ *   POST /fika/v1/app/club/spin { lap, g, filter, bag } (the website's own wheel, POST /fika/v1/taste-spin). A gift
+ *   that only this bag reaches is claimed at checkout through the Store API (POST /wc/store/v1/cart/extensions,
+ *   namespace fika-app, data { claim: "lap:g" }), with the app's bag loaded, then put on that bag; saved rewards go on
+ *   and off the bag with the Store API's own apply / remove coupon, which keeps the website's rules.
  * - Nothing here sends an email or a WhatsApp message by itself: only the same sign-up, code and confirmation
  *   steps as the website, each with the website's limits.
  * Installed with the Code Snippets plugin. Source: wordpress/snippets/fika-app-api.php
@@ -199,6 +206,81 @@ add_filter( 'rest_post_dispatch', function ( $res, $server, $req ) {
 	return $res;
 }, 10, 3 );
 
+// ---------- Fika Club: what the app shows (the website's own numbers) ----------
+if ( ! function_exists( 'fika_app_club' ) ) {
+	function fika_app_club() {
+		if ( ! function_exists( 'fika_swim_state' ) || ! defined( 'FIKA_SWIM_LAP' ) ) {
+			return array( 'on' => 0 );
+		}
+		$s = fika_swim_state();
+		if ( ! $s ) {
+			return array( 'on' => 0 );
+		}
+		$open = array();
+		foreach ( $s['open'] as $o ) {
+			$open[] = array( 'code' => $o[0], 'title' => $o[1], 'text' => $o[2], 'co' => $o[3], 'amount' => (float) $o[4], 'need' => (int) $o[5] );
+		}
+		$bag = function_exists( 'fika_brw_data' ) ? fika_brw_data( get_current_user_id() ) : null;
+		if ( $bag ) {
+			unset( $bag['uid'] );
+		}
+		return array(
+			'on'    => 1,
+			'goal'  => FIKA_SWIM_LAP,
+			'name'  => $s['name'],
+			'lap'   => (int) $s['lap'],
+			'd'     => (int) $s['d'],  // delivered, in this lap
+			'o'     => (int) $s['o'],  // on its way, in this lap
+			'u'     => (int) $s['u'],  // delivered in this lap (below 0 when only orders on their way reach it)
+			'p'     => (int) $s['p'],  // an order is on its way: the bag does not unlock
+			'wn'    => (string) $s['wn'],
+			'cps'   => $s['cps'],
+			'spins' => $s['spins'],
+			'open'  => $open,
+			'bag'   => $bag,
+			'bf'    => function_exists( 'fika_swim_bf' ) && fika_swim_bf() ? 1 : 0,
+		);
+	}
+	// run one of the website's own Club routes for the signed-in customer and pass its answer on
+	function fika_app_club_call( $route, $params ) {
+		$req = new WP_REST_Request( 'POST', $route );
+		foreach ( $params as $k => $v ) {
+			$req->set_param( $k, $v );
+		}
+		$res  = rest_do_request( $req );
+		$data = $res->get_data();
+		if ( $res->get_status() >= 400 ) {
+			$msg = is_array( $data ) && ! empty( $data['error'] ) ? $data['error'] : ( is_array( $data ) && ! empty( $data['message'] ) ? $data['message'] : 'Something went wrong. Please try again.' );
+			return fika_app_error( 'fika_club', $msg, 400 );
+		}
+		return $data;
+	}
+}
+
+// a gift only this bag reaches, claimed at checkout and put on the app's bag (Store API, the bag loaded)
+add_action( 'init', function () {
+	if ( ! function_exists( 'woocommerce_store_api_register_update_callback' ) ) {
+		return;
+	}
+	woocommerce_store_api_register_update_callback( array(
+		'namespace' => 'fika-app',
+		'callback'  => function ( $data ) {
+			$uid = get_current_user_id();
+			$key = is_array( $data ) && isset( $data['claim'] ) ? (string) $data['claim'] : '';
+			if ( ! $uid || ! function_exists( 'fika_swim_claim' ) || ! preg_match( '/^(\d{1,3}):(\d{3,5})$/', $key, $m ) ) {
+				throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'fika_club', 'This reward does not exist.', 400 );
+			}
+			$cl = fika_swim_claim( $uid, (int) $m[1], (int) $m[2] );
+			if ( is_wp_error( $cl ) ) {
+				throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'fika_club', $cl->get_error_message(), 400 );
+			}
+			if ( ! in_array( wc_strtolower( $cl['code'] ), array_map( 'wc_strtolower', WC()->cart->get_applied_coupons() ), true ) ) {
+				( new \Automattic\WooCommerce\StoreApi\Utilities\CartController() )->apply_coupon( $cl['code'] );
+			}
+		},
+	) );
+}, 20 );
+
 // ---------- routes ----------
 add_action( 'rest_api_init', function () {
 	$open = function () {
@@ -366,6 +448,36 @@ add_action( 'rest_api_init', function () {
 				);
 			}
 			return $out;
+		},
+	) );
+
+	// Fika Club: the lane, saved rewards and what a bag can unlock
+	register_rest_route( 'fika/v1', '/app/club', array(
+		'methods'             => 'POST',
+		'permission_callback' => $signed,
+		'callback'            => function () {
+			return fika_app_club();
+		},
+	) );
+	// tap a gift the delivered orders reach: the website's own claim
+	register_rest_route( 'fika/v1', '/app/club/claim', array(
+		'methods'             => 'POST',
+		'permission_callback' => $signed,
+		'callback'            => function ( WP_REST_Request $req ) {
+			return fika_app_club_call( '/fika/v1/swim-claim', array( 'lap' => (int) $req->get_param( 'lap' ), 'g' => (int) $req->get_param( 'g' ) ) );
+		},
+	) );
+	// the mystery wheel: the website's own spin (the shop picks the candy)
+	register_rest_route( 'fika/v1', '/app/club/spin', array(
+		'methods'             => 'POST',
+		'permission_callback' => $signed,
+		'callback'            => function ( WP_REST_Request $req ) {
+			return fika_app_club_call( '/fika/v1/taste-spin', array(
+				'lap'    => (int) $req->get_param( 'lap' ),
+				'g'      => (int) $req->get_param( 'g' ),
+				'filter' => sanitize_key( (string) $req->get_param( 'filter' ) ),
+				'bag'    => (int) $req->get_param( 'bag' ),
+			) );
 		},
 	) );
 
