@@ -156,7 +156,7 @@ add_action( 'woocommerce_after_edit_account_form', function () {
 			echo '<p class="fika-del-error" role="alert">' . esc_html( $error ) . '</p>';
 		}
 		echo '<p><label for="fika_del_password">Your password, to confirm it is you</label>';
-		echo '<input type="password" id="fika_del_password" name="fika_del_password" autocomplete="current-password" required></p>';
+		echo '<input type="password" class="woocommerce-Input input-text" id="fika_del_password" name="fika_del_password" autocomplete="current-password" required></p>';
 		wp_nonce_field( 'fika_del_' . $user->ID, 'fika_del_nonce' );
 		echo '<input type="hidden" name="fika_del" value="1">';
 		echo '<p><button type="submit" class="button fika-del-go">Delete my account for good</button></p>';
@@ -169,7 +169,7 @@ add_action( 'woocommerce_after_edit_account_form', function () {
 
 add_action( 'wp_footer', function () {
 	if ( ! empty( $GLOBALS['fika_del_css'] ) ) {
-		echo '<style>.fika-del{margin-top:34px;padding-top:26px;border-top:1px solid #f3dbe6;scroll-margin-top:120px;color:#33405c}.fika-del h3{margin-top:0}.fika-del p{max-width:560px}.fika-del summary{cursor:pointer;color:#004AAD;font-weight:600;padding:6px 0}.fika-del form{margin-top:12px}.fika-del label{display:block;margin-bottom:6px}.fika-del input[type=password]{width:100%;max-width:360px}.fika-del .fika-del-go{background:#fff!important;color:#a3123a!important;border:1.5px solid #a3123a!important}.fika-del .fika-del-error{color:#a3123a;font-weight:600}.fika-del .fika-del-wait{background:#fdeaf2;padding:12px 14px;border-radius:10px}.fika-del .fika-del-small{color:#6b7894;font-size:14px}</style>';
+		echo '<style>.fika-del{margin-top:34px;padding-top:26px;border-top:1px solid #f3dbe6;scroll-margin-top:120px;color:#33405c}.fika-del h3{margin-top:0}.fika-del p{max-width:560px}.fika-del summary{cursor:pointer;color:#004AAD;font-weight:600;padding:6px 0}.fika-del form{margin-top:12px}.fika-del label{display:block;margin-bottom:6px}.fika-del input[type=password]{width:100%;max-width:360px;box-sizing:border-box}.fika-del button.fika-del-go,.woocommerce .fika-del button.button.fika-del-go{background:#fff!important;background-color:#fff!important;background-image:none!important;color:#a3123a!important;border:1.5px solid #a3123a!important;box-shadow:none!important}.fika-del button.fika-del-go:hover{background-color:#fdeaf2!important}.fika-del .fika-del-error{color:#a3123a;font-weight:600}.fika-del .fika-del-wait{background:#fdeaf2;padding:12px 14px;border-radius:10px}.fika-del .fika-del-small{color:#6b7894;font-size:14px}</style>';
 	}
 	if ( isset( $_GET['fika-account-deleted'] ) && ! is_user_logged_in() ) { // phpcs:ignore WordPress.Security.NonceVerification
 		echo '<div class="fika-del-done" role="status" style="position:fixed;left:16px;right:16px;bottom:20px;z-index:99999;max-width:480px;margin:0 auto;background:#004AAD;color:#fff;padding:14px 18px;border-radius:12px;font-size:15px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.18)">Your account has been deleted. Thank you for being part of Fika.</div>';
