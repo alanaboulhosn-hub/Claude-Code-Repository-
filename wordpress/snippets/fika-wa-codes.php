@@ -162,10 +162,20 @@ add_action( 'rest_api_init', function () {
 	register_rest_route( 'fika/v1', '/wa-status', array(
 		'methods'             => 'GET',
 		'permission_callback' => function () { return current_user_can( 'manage_woocommerce' ); },
-		'callback'            => function () {
+		'callback'            => function ( $req ) {
 			$o   = fika_wa_opt();
 			$log = get_option( 'fika_wa_log', array() );
+			$meta = null;
+			// ?meta=1: ask Meta (read only) about the sending number; nothing is sent
+			if ( $req->get_param( 'meta' ) && '' !== $o['phone_id'] ) {
+				$res  = wp_remote_get( 'https://graph.facebook.com/' . rawurlencode( $o['version'] ) . '/' . rawurlencode( $o['phone_id'] ) . '?fields=display_phone_number,verified_name,status,code_verification_status,quality_rating,platform_type,name_status,messaging_limit_tier,account_mode', array(
+					'timeout' => 15,
+					'headers' => array( 'Authorization' => 'Bearer ' . get_option( 'fika_wa_token', '' ) ),
+				) );
+				$meta = is_wp_error( $res ) ? array( 'error' => $res->get_error_message() ) : json_decode( wp_remote_retrieve_body( $res ), true );
+			}
 			return array(
+				'meta'     => $meta,
 				'on'       => ! empty( $o['on'] ),
 				'ready'    => fika_wa_ready(),
 				'phone_id' => '' !== $o['phone_id'],
