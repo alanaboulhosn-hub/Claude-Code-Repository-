@@ -449,7 +449,7 @@ add_action( 'wp_footer', function () {
             '<button type="button" class="fkc-go" data-k="send">Send my code on WhatsApp</button>'
           : '<p>To join <b>Fika Club</b>, we email you a 6-digit code. Your earlier orders then join your account straight away.</p>' +
             '<button type="button" class="fkc-go" data-k="send">Email me my code</button>') + '<p class="fkc-msg"></p>' +
-          '<div class="fkc-links"><button type="button" data-k="skip">' + SKIP + '</button></div>' + mailLink();
+          '<div class="fkc-links"><button type="button" data-k="skip">' + SKIP + '</button></div>';
       } else {
         box.innerHTML = (WA
           ? '<p>We’ve sent a 6-digit code on WhatsApp to <b>' + esc(state.to) + '</b>. Type it here to join Fika Club.</p>'
@@ -463,8 +463,8 @@ add_action( 'wp_footer', function () {
         cool();
       }
     }
-    // WhatsApp not working for them: the code by email instead
-    function mailLink() { return WA ? '<div class="fkc-links"><button type="button" data-k="mail">No WhatsApp? Email me the code instead</button></div>' : ''; }
+    // WhatsApp first; once a code was sent (or the send failed), the code by email instead
+    function mailLink() { return WA ? '<div class="fkc-links fkc-mail"><button type="button" data-k="mail">Didn’t get it? Email me the code instead</button></div>' : ''; }
     function msg(t, ok) { var m = box ? box.querySelector('.fkc-msg') : null; if (m) { m.textContent = t || ''; m.className = 'fkc-msg' + (ok ? ' ok' : ''); } }
     function cool() {
       var b = box ? box.querySelector('[data-k="send"]') : null;
@@ -484,6 +484,7 @@ add_action( 'wp_footer', function () {
         if (j.sent) { state.sent = true; state.email = em; state.phone = ph; state.to = j.to || ph; state.cool = Date.now() + 60000; render(); var i = box.querySelector('.fkc-code'); if (i) i.focus(); msg('Code sent.', true); return; }
         if (j.wait) { state.sent = true; state.email = em; state.phone = state.phone || ph; state.to = state.to || ph; state.cool = Date.now() + j.wait * 1000; render(); }
         if (b) b.disabled = false; msg(j.error || 'We could not send the code. Please try again, or tap Skip.');
+        if (WA && !box.querySelector('.fkc-mail')) box.insertAdjacentHTML('beforeend', mailLink());
       }, function () { if (b) b.disabled = false; msg('No connection. Please try again, or tap Skip.'); });
     }
     function verify() {

@@ -657,8 +657,10 @@ if ( ! function_exists( 'fika_phone_code_on' ) ) {
 			. '<form method="post" action="' . $act . '">' . $hid
 			. '<input type="tel" name="fika_code_phone" autocomplete="tel" placeholder="e.g. 03 123 456" value="' . esc_attr( $have ? fika_wa_show( $have ) : '' ) . '" aria-label="Phone number" required>'
 			. '<button type="submit" name="fika_code_do" value="phone" class="fika-code-link">Send the code to this number</button></form></details>';
-		// WhatsApp not working for them: the confirmation link by email instead (owner, 19 Dec 2026)
-		$h .= '<form method="post" action="' . $act . '" class="fika-code-mail">' . $hid . '<button type="submit" name="fika_code_do" value="email" class="fika-code-link">No WhatsApp? Get a link by email instead</button></form>';
+		// WhatsApp first; once a code was sent (or the send failed), the confirmation link by email instead (owner, 19 Dec 2026)
+		if ( $to || in_array( $e, array( 'fail', 'many', 'wait', 'phone' ), true ) ) {
+			$h .= '<form method="post" action="' . $act . '" class="fika-code-mail">' . $hid . '<button type="submit" name="fika_code_do" value="email" class="fika-code-link">Didn&rsquo;t get it? Get a link by email instead</button></form>';
+		}
 		return $h . '</div>';
 	}
 }
