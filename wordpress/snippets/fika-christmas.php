@@ -21,7 +21,7 @@
  */
 
 if ( ! defined( 'FIKA_XM_VERSION' ) ) {
-	define( 'FIKA_XM_VERSION', '65f57ea8a8' );
+	define( 'FIKA_XM_VERSION', '52383a01fb' );
 }
 if ( ! defined( 'FIKA_XM_PREVIEW_KEY' ) ) {
 	define( 'FIKA_XM_PREVIEW_KEY', '7c2e94b1d8' ); // ?fika_xm_preview=<key>: the look for whoever opens that link only
@@ -899,6 +899,9 @@ body.fika-xm .xm-count { margin: 0; background: var(--xm-cream-2); box-shadow: n
 /* a bag holding only gift cards: no Fika Club grams, no bag drawing, no delivery dates at checkout */
 body.xm-gc-only .fika-signcard, body.xm-gc-only .fika-bagviz, body.xm-gc-only .fika-eta { display: none !important; }
 body.xm-gc-only .wc-block-checkout__sidebar:not(:has(> :not(.fika-bagviz))) { display: none !important; }
+/* on a phone the bag picture normally stands in for the order summary: with a gift card only, show the summary (the card and the total) */
+body.xm-gc-only .wc-block-checkout.is-mobile .wc-block-checkout__sidebar .wp-block-woocommerce-checkout-order-summary-block,
+body.xm-gc-only .wc-block-checkout.is-small .wc-block-checkout__sidebar .wp-block-woocommerce-checkout-order-summary-block { display: block !important; }
 
 /* the usual "Order confirmed" popup at Christmas: a heading over the order confirmation (fika-christmas.js) */
 .xm-oc-conf { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; color: var(--xm-pine, #1d5a42);
