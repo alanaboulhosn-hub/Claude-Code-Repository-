@@ -159,6 +159,17 @@ if ( ! function_exists( 'fika_wa_ready' ) ) {
 
 // ---------- read-only status for shop managers: setup flags and recent results (never the token or a code) ----------
 add_action( 'rest_api_init', function () {
+	// the on/off switch, as on the settings page: POST { on: 1 | 0 } (shop managers only)
+	register_rest_route( 'fika/v1', '/wa-switch', array(
+		'methods'             => 'POST',
+		'permission_callback' => function () { return current_user_can( 'manage_woocommerce' ); },
+		'callback'            => function ( $req ) {
+			$o       = fika_wa_opt();
+			$o['on'] = $req->get_param( 'on' ) ? 1 : 0;
+			update_option( 'fika_wa', $o, false );
+			return array( 'on' => $o['on'], 'ready' => fika_wa_ready() );
+		},
+	) );
 	register_rest_route( 'fika/v1', '/wa-status', array(
 		'methods'             => 'GET',
 		'permission_callback' => function () { return current_user_can( 'manage_woocommerce' ); },
