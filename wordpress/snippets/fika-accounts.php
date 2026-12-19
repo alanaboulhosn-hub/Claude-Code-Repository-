@@ -635,7 +635,7 @@ if ( ! function_exists( 'fika_phone_code_on' ) ) {
 			'none'    => 'Please ask for a code first.',
 			'wait'    => 'We just sent a code. You can ask for a new one in a minute.',
 			'many'    => 'Too many codes asked for. Please try again in an hour.',
-			'fail'    => 'We could not send the code to this number on WhatsApp. Please check the number below.',
+			'fail'    => 'We could not send the code to this number on WhatsApp. Please check the number below, or get a link by email instead.',
 			'phone'   => 'Please check the phone number: we could not read it.',
 			'sent'    => '',
 		);
@@ -657,6 +657,8 @@ if ( ! function_exists( 'fika_phone_code_on' ) ) {
 			. '<form method="post" action="' . $act . '">' . $hid
 			. '<input type="tel" name="fika_code_phone" autocomplete="tel" placeholder="e.g. 03 123 456" value="' . esc_attr( $have ? fika_wa_show( $have ) : '' ) . '" aria-label="Phone number" required>'
 			. '<button type="submit" name="fika_code_do" value="phone" class="fika-code-link">Send the code to this number</button></form></details>';
+		// WhatsApp not working for them: the confirmation link by email instead (owner, 19 Dec 2026)
+		$h .= '<form method="post" action="' . $act . '" class="fika-code-mail">' . $hid . '<button type="submit" name="fika_code_do" value="email" class="fika-code-link">No WhatsApp? Get a link by email instead</button></form>';
 		return $h . '</div>';
 	}
 }
@@ -799,6 +801,14 @@ add_action( 'template_redirect', function () {
 			$back( '' );
 		}
 		$do = sanitize_key( wp_unslash( $_POST['fika_code_do'] ) );
+		if ( 'email' === $do ) {
+			// the confirmation link by email; one every 2 minutes at most (the time is saved before it goes out)
+			if ( time() - (int) get_user_meta( $uid, 'fika_link_sent', true ) >= 2 * MINUTE_IN_SECONDS ) {
+				fika_send_confirm( $uid );
+			}
+			wp_safe_redirect( add_query_arg( 'fika-check', '1', $acct ) ); // "check your email", logged in or not
+			exit;
+		}
 		if ( 'phone' === $do ) {
 			$raw = sanitize_text_field( wp_unslash( $_POST['fika_code_phone'] ?? '' ) );
 			$to  = fika_wa_to( $raw );
@@ -935,7 +945,7 @@ add_action( 'woocommerce_account_dashboard', function () {
 	if ( fika_email_confirmed( $uid ) ) {
 		return;
 	}
-	if ( fika_phone_code_on() ) {
+	if ( fika_phone_code_on() && ! isset( $_GET['fika-check'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		echo fika_code_box( $uid, fika_code_token( $uid ), isset( $_GET['e'] ) ? sanitize_key( wp_unslash( $_GET['e'] ) ) : '' ); // phpcs:ignore WordPress.Security.EscapeOutput,WordPress.Security.NonceVerification
 		$GLOBALS['fika_code_css'] = true;
 		return;
