@@ -1,9 +1,9 @@
 ---
-name: fika-reel-review
+name: clips
 description: Analyse, rate and improve Fika's Instagram Reels (and Stories or video ads) against the owner's structure - a triple hook (written, visual, audio) that sparks emotion or curiosity, a body of nested hook loops with rising peaks, and a payoff that is anticipated all the way through and never disappoints. Use whenever the owner sends a Reel, a draft, a script, a storyboard or an idea for one and wants it reviewed, scored, rated, critiqued, "is this good?", "will this work?", "what should I change?", or before posting; also to review the owner's posted Reels with their Instagram numbers, and to plan a Reel's structure before filming. Use fika-video-edit to make the changes.
 ---
 
-# Fika Reel review (hook, nested loops, payoff)
+# Clips: Fika Reel review (hook, nested loops, payoff)
 
 Fika is a Swedish pick-and-mix shop in Lebanon (swedishfikalb.com). The owner posts Reels and wants each one to keep
 people watching to the end and leave them wanting the candy. This skill is how a Reel is judged: the same structure,

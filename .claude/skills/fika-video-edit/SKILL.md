@@ -32,7 +32,7 @@ job; a first version is a draft, not a final.
 ## How to work
 
 Before sending a cut (and whenever the owner asks how a Reel will do), review and score it with the
-**fika-reel-review** skill: triple hook, nested loops, payoff. Fix what it finds, then send.
+**clips** skill: triple hook, nested loops, payoff. Fix what it finds, then send.
 
 
 1. **Look at the footage.** For each clip:
