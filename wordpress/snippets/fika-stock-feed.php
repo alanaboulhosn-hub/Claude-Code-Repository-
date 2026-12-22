@@ -206,6 +206,21 @@ add_action( 'rest_api_init', function () {
 	) );
 } );
 
+// shop admins (and the checks) can read the link here too
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'fika/v1', '/stock-link', array(
+		'methods'             => 'GET',
+		'show_in_index'       => false,
+		'callback'            => function () {
+			$res = new WP_REST_Response( array( 'url' => rest_url( 'fika/v1/stock-feed/' . fika_stock_key() ) ) );
+			$res->header( 'Cache-Control', 'no-store, private' );
+			$res->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
+			return $res;
+		},
+		'permission_callback' => fn() => current_user_can( 'manage_options' ),
+	) );
+} );
+
 add_action( 'admin_menu', function () {
 	add_submenu_page( 'woocommerce', 'Stock link', 'Stock link', 'manage_options', 'fika-stock-link', function () {
 		if ( ! current_user_can( 'manage_options' ) ) {

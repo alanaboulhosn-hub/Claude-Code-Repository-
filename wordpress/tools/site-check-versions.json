@@ -49,9 +49,10 @@
     352,
     353,
     354,
-    355
+    355,
+    356
   ],
-  "code-snippets": "4.1.1",
+  "code-snippets": "4.2.0",
   "hostinger-ai-assistant": "3.1.8",
   "litespeed-cache": "7.9.4",
   "woocommerce": "11.3.2",

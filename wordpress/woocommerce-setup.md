@@ -3417,6 +3417,11 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   by every sync, for agents (one ArtifactData get).
 - Updates: the scheduled task "Fika inventory sync" runs `sync.js` three times a day; "Update now" on the page starts
   it at once.
-- Live connection, NOT installed (waits for the owner): `wordpress/snippets/fika-stock-feed.php`, a read-only connector
-  link that the page can read every minute. Tested outside the shop: same rows as `sync.js`, no customer data, wrong
-  key = not found.
+- Live connection, installed 22 Dec 2026 with the owner's OK: snippet 356 (`wordpress/snippets/fika-stock-feed.php`,
+  matches git, active, in `_active_snippets`), a read-only connector (MCP over HTTP, one tool `stock_feed`) behind a
+  secret link. The link is under WooCommerce > Stock link (or GET /wp-json/fika/v1/stock-link as an admin); never print
+  or commit it. "Make a new link" there stops the old one. The owner adds it in Claude as a custom connector named
+  exactly "Fika shop"; the page then reads orders every minute while it is open, and falls back to the three daily
+  updates without it. Checked live: same 206 orders and 37 products as `sync.js`, no customer data, no login = 401,
+  wrong key = 404; site check after it: 47 pass, 0 fail.
+- The Team Lead (daily) and the monthly CFO report read `meta/report`.
