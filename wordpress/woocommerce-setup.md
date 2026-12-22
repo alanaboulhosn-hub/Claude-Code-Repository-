@@ -3399,3 +3399,23 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   live from completed orders. Of the 11 delivered, 5 belong to accounts; 6 are guest orders with no account for
   their email (they join automatically if the customer confirms an account with that email).
 - Owner: the Orders tab of the FIKA sheet is not to be edited by Claude.
+
+## 22 Dec 2026: Fika inventory, the stock page (owner asked)
+- Page (private to the owner): https://claude.ai/artifact/9essoNYKhsQYsRr3ZzU4pS "Fika inventory". It replaces the
+  inventory tabs of the FIKA sheet (which is only read, never changed). Page source and data are not in git: the repo is
+  public.
+- How it counts: the last count of a candy + what came in - what left. Website orders leave the shelf when they are
+  packed (`_fika_packed_at`), 100 g a unit; Ready Mix 500 g a bag by the recipe entered in Setup (a guess until then);
+  mystery taste 50 g. Orders placed but not packed are kept aside. A failed or cancelled order that was packed waits
+  for the owner to say where the bag went.
+- `wordpress/tools/inventory/`: `engine.js` the maths (the page has the same file inside; tests in `engine.test.js`),
+  `sync.js` reads the shop's orders and products (kilograms only, nothing about customers) and prints the documents to
+  write, `summary.js` prints a short stock report for the agents.
+- Database (the page's own, ArtifactData): `candies/{id}`, `moves/{id}` (kind count | in | out | back), `batches/{id}`,
+  `mixes/{product id}` (recipes), `packs/{id}` (packaging), `web/{YYYY-MM}` (orders in grams), `meta/shop`
+  (products, when each was off the shop), `meta/settings`.
+- Updates: the scheduled task "Fika inventory sync" runs `sync.js` three times a day; "Update now" on the page starts
+  it at once.
+- Live connection, NOT installed (waits for the owner): `wordpress/snippets/fika-stock-feed.php`, a read-only connector
+  link that the page can read every minute. Tested outside the shop: same rows as `sync.js`, no customer data, wrong
+  key = not found.

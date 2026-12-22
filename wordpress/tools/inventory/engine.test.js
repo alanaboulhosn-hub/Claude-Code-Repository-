@@ -1,0 +1,75 @@
+// node wordpress/tools/inventory/engine.test.js : checks the stock maths on made-up numbers
+'use strict';
+const assert = require('assert'), E = require('./engine.js');
+const D = (d, h) => Date.parse(d + 'T' + (h || '12:00') + ':00+02:00'), NOW = D('2027-01-20', '18:00');
+const near = (a, b, m) => assert(Math.abs(a - b) < 0.0015, (m || '') + ' got ' + a + ', wanted ' + b);
+const C = [{id: '1', pid: 1, name: 'A', group: 'sour', pack: 3}, {id: '2', pid: 2, name: 'B', group: 'sour', pack: 2}, {id: '3', pid: 3, name: 'C', group: 'sweet', pack: 1}, {id: 'new', pid: null, name: 'N', group: 'sweet', pack: 2}];
+const P = [1, 2, 3].map(id => ({id, name: 'p' + id, on: true, pub: true})).concat({id: 50, name: 'mix', mix: true, on: true, pub: true});
+const cnt = (c, kg, d, h, x) => Object.assign({id: 'c' + c + d, kind: 'count', at: D(d, h), session: d, lines: [{c, kg}]}, x);
+const ord = (n, d, s, p, o) => Object.assign({n, d, t: D(d), s, p: p ? D(p[0], p[1]) : 0, l: {}}, o);
+const base = o => Object.assign({candies: C, moves: [], batches: [], mixes: [{id: '50', bag: 500, rest: 'sour', parts: []}], packaging: [], web: [], settings: {}, shop: {at: NOW, products: P, off: {}}}, o);
+const run = o => E.compute(base(o), NOW);
+const T = [];
+const test = (n, f) => T.push([n, f]);
+
+test('an order leaves when packed; before that it is only kept', () => {
+  const R = run({moves: [cnt('1', 10, '2027-01-10')], web: [{orders: [ord(1, '2027-01-11', 'processing', ['2027-01-12'], {l: {1: 500}}), ord(2, '2027-01-19', 'processing', null, {l: {1: 300}})]}]});
+  near(R.byId['1'].kg, 9.5); near(R.byId['1'].reserved, 0.3); near(R.byId['1'].free, 9.2); assert.equal(R.open.length, 1); near(R.pull['1'], 0.3);
+});
+test('packed before the count does not count twice; packed after an earlier order does', () => {
+  const R = run({moves: [cnt('1', 10, '2027-01-10')], web: [{orders: [ord(1, '2027-01-09', 'completed', ['2027-01-10', '09:00'], {l: {1: 500}}), ord(2, '2027-01-09', 'completed', ['2027-01-10', '15:00'], {l: {1: 200}})]}]});
+  near(R.byId['1'].kg, 9.8);
+});
+test('a failed order that was packed stays out until it is put back', () => {
+  const w = [{orders: [ord(1, '2027-01-11', 'failed', ['2027-01-12'], {l: {1: 1000}, r: 'Return_assign_to_merchant'}), ord(2, '2027-01-11', 'cancelled', null, {l: {1: 1000}})]}], m = cnt('1', 10, '2027-01-10');
+  let R = run({moves: [m], web: w}); near(R.byId['1'].kg, 9); assert.equal(R.back.length, 1);
+  R = run({moves: [m, {id: 'back-1', kind: 'back', order: 1, to: 'shelf', at: D('2027-01-15')}], web: w}); near(R.byId['1'].kg, 10); assert(R.back[0].d);
+  R = run({moves: [m, {id: 'back-1', kind: 'back', order: 1, to: 'waste', at: D('2027-01-15')}], web: w}); near(R.byId['1'].kg, 9);
+});
+test('a mix is shared over what is in stock in its group', () => {
+  let R = run({moves: [cnt('1', 10, '2027-01-10'), cnt('2', 10, '2027-01-10'), cnt('3', 10, '2027-01-10')], web: [{orders: [ord(1, '2027-01-11', 'completed', ['2027-01-12'], {m: {50: 1000}})]}]});
+  near(R.byId['1'].kg, 9.5); near(R.byId['2'].kg, 9.5); near(R.byId['3'].kg, 10);
+  R = run({moves: [cnt('1', 10, '2027-01-10'), cnt('2', 0, '2027-01-10'), cnt('3', 10, '2027-01-10')], web: [{orders: [ord(1, '2027-01-11', 'completed', ['2027-01-12'], {m: {50: 1000}})]}]});
+  near(R.byId['1'].kg, 9); near(R.byId['2'].kg, 0);
+});
+test('a set recipe is taken exactly', () => {
+  const R = run({mixes: [{id: '50', bag: 500, sure: true, rest: 'sour', parts: [{c: '1', g: 300}, {c: '3', g: 200}]}], moves: [cnt('1', 10, '2027-01-10'), cnt('2', 10, '2027-01-10'), cnt('3', 10, '2027-01-10')], web: [{orders: [ord(1, '2027-01-11', 'completed', ['2027-01-12'], {m: {50: 1000}})]}]});
+  near(R.byId['1'].kg, 9.4); near(R.byId['2'].kg, 10); near(R.byId['3'].kg, 9.6);
+});
+test('a new recipe leaves the bags before it alone', () => {
+  const mixes = [{id: '50', bag: 500, sure: true, rest: 'sour', parts: [{c: '3', g: 500}], old: [{until: D('2027-01-14'), sure: true, rest: 'sour', parts: [{c: '1', g: 500}]}]}], w = [{orders: [ord(1, '2027-01-11', 'completed', ['2027-01-12'], {m: {50: 500}}), ord(2, '2027-01-15', 'completed', ['2027-01-15'], {m: {50: 500}})]}];
+  const R = run({mixes, moves: [cnt('1', 10, '2027-01-10'), cnt('2', 10, '2027-01-10'), cnt('3', 10, '2027-01-10')], web: w});
+  near(R.byId['1'].kg, 9.5); near(R.byId['3'].kg, 9.5);
+});
+test('batches in, gifts out, and the before and after', () => {
+  const R = run({moves: [cnt('1', 2, '2027-01-10'), {id: 'rc', kind: 'in', batch: 'b', at: D('2027-01-12'), lines: [{c: '1', kg: 9}, {c: 'new', kg: 4}]}, {id: 'g', kind: 'out', reason: 'gift', at: D('2027-01-13'), lines: [{c: '1', kg: 0.5}]}]});
+  near(R.byId['1'].kg, 10.5); near(R.byId['new'].kg, 4); assert.equal(R.byId['new'].known, true);
+  const g = R.log.find(x => x.id === 'g'); near(g.lines[0].b, 11); near(g.lines[0].a, 10.5); near(g.b, 15); near(g.a, 14.5);
+});
+test('a second count measures what left without being written down', () => {
+  const R = run({moves: [cnt('1', 40, '2027-01-01'), cnt('1', 12, '2027-01-19')], web: [{orders: [ord(1, '2027-01-05', 'completed', ['2027-01-06'], {l: {1: 25000}})]}]});
+  near(R.byId['1'].last.exp, 15); near(R.byId['1'].last.diff, -3); near(R.totals.measured, 3 / 25); near(R.byId['1'].kg, 12);
+});
+test('days without stock do not lower the speed', () => {
+  const o = []; for (let i = 1; i <= 9; i++) o.push(ord(i, '2027-01-0' + i, 'completed', ['2027-01-0' + i, '13:00'], {l: {1: 1000}}));
+  const R = run({moves: [cnt('1', 9, '2026-12-31')], web: [{orders: o}]});
+  near(R.byId['1'].kg, 0); assert(R.byId['1'].rate > 0.95 && R.byId['1'].rate < 1.05, 'rate ' + R.byId['1'].rate); assert.equal(R.byId['1'].status, 'out');
+  assert(R.alerts.some(a => a.k === 'shop-on')); assert(R.alerts.some(a => a.k === 'missing'));
+});
+test('the next order is shared so that candies end together, in whole packs', () => {
+  const o = []; for (let i = 1; i <= 19; i++) o.push(ord(i, '2027-01-' + String(i).padStart(2, '0'), 'completed', ['2027-01-' + String(i).padStart(2, '0'), '13:00'], {l: {1: 2000, 2: 1000, 3: 500}}));
+  const R = run({moves: [cnt('1', 60, '2026-12-31'), cnt('2', 60, '2026-12-31'), cnt('3', 60, '2026-12-31')], web: [{orders: o}]});
+  const p = E.plan(R, {kg: 200, arrive: '2027-02-10', pace: 3.5, loss: 0, growth: 0, season: {}, each: true});
+  near(p.lines.reduce((t, l) => t + l.kg, 0), p.kg); assert(Math.abs(p.kg - 200) <= 3); for (const l of p.lines) near(l.kg / l.pack, Math.round(l.kg / l.pack));
+  const ends = p.lines.filter(l => l.kg > l.pack).map(l => E.dnum(l.end)); assert(Math.max(...ends) - Math.min(...ends) <= 7, 'ends ' + ends);
+});
+test('landed cost: candy at its price, the rest by weight', () => {
+  const b = E.landed({fx: 1.1, lines: [{c: '1', packs: 10, kg: 30, price: 10}, {c: '2', packs: 10, kg: 20, price: 20}], costs: [{name: 'Transport', usd: 500}, {name: 'Customs', usd: null}]});
+  near(b.total, 830); near(b.per, 16.6); near(b.by['1'], 110 / 30 + 10); assert.deepEqual(b.open, ['Customs']);
+});
+test('packaging follows the orders', () => {
+  const [p] = E.packs([{id: 'x', name: 'Bags', count: 100, at: D('2027-01-10'), per: 'mix', n: 1, low: 99}], [ord(1, '2027-01-11', 'completed', ['2027-01-12'], {m: {50: 1500}})], NOW);
+  assert.equal(p.left, 97); assert.equal(p.low_now, true);
+});
+let bad = 0; for (const [n, f] of T) try { f(); console.log('ok   ' + n); } catch (e) { bad++; console.log('FAIL ' + n + ': ' + e.message); }
+console.log(bad ? bad + ' failed' : 'All ' + T.length + ' passed'); process.exit(bad ? 1 : 0);
