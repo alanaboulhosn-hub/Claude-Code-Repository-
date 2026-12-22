@@ -4,15 +4,19 @@
  *   node wordpress/tools/inventory/summary.js --db <dir>
  * --db  folder with the page's saved documents, one ArtifactData list with out_dir per collection:
  *       candies, moves, batches, mixes, packs, web, meta
+ * sync.js uses it too and saves the text in the page's database as meta/report, so an agent reads one document.
  * Same maths as the page (engine.js). Prints kilograms only, nothing about customers. Reads nothing online.
  */
 'use strict';
 const fs = require('fs'), path = require('path'), E = require('./engine.js');
-const i = process.argv.indexOf('--db'), DB = i < 0 ? '' : process.argv[i + 1];
+// DB: the folder; fresh: newer web months {'2026-12': doc} and meta/shop that are not in the folder yet
+function report(DB, fresh) {
+fresh = fresh || {};
 const read = c => { try { return fs.readdirSync(path.join(DB, c)).filter(f => f.endsWith('.json')).map(f => Object.assign({}, JSON.parse(fs.readFileSync(path.join(DB, c, f), 'utf8')), {id: f.slice(0, -5)})); } catch (e) { return []; } };
 const meta = Object.fromEntries(read('meta').map(d => [d.id, d])), candies = read('candies');
-if (!candies.length) { console.error('No candies in ' + DB + '/candies: list the collections first'); process.exit(1); }
-const R = E.compute({candies, moves: read('moves'), batches: read('batches'), mixes: read('mixes'), packaging: read('packs'), web: read('web'), settings: meta.settings || {}, shop: meta.shop || {}}, Date.now());
+if (!candies.length) return '';
+const web = read('web').filter(d => !(fresh.web || {})[d.id]).concat(Object.values(fresh.web || {})), shop = fresh.shop || meta.shop || {};
+const R = E.compute({candies, moves: read('moves'), batches: read('batches'), mixes: read('mixes'), packaging: read('packs'), web, settings: meta.settings || {}, shop}, Date.now());
 const t = R.totals, k = E.kgs, C = R.candies.filter(c => !c.archived), out = [];
 out.push('STOCK ' + R.today + ': ' + k(t.kg) + ' on the shelf' + (t.kg - t.low > 1 ? ' (an estimate, could be as low as ' + k(t.low) + ')' : '') + ', ' + k(t.reserved) + ' of it for ' + R.open.length + ' orders to pack. Website orders read ' + (R.shopAt ? Math.round((R.now - R.shopAt) / 36e5) + ' hours ago' : 'never') + '. Last full count: ' + (R.lastFull ? E.nice(E.dayOf(R.lastFull.at)) : 'never') + '.');
 out.push('PACE: ' + t.pace14.toFixed(2) + ' kg a day over 14 days, ' + t.paceBatch.toFixed(2) + ' kg a day since the last batch landed. Order point ' + k(t.point) + ', reached about ' + E.nice(t.orderBy) + '.');
@@ -21,4 +25,11 @@ const low = C.filter(c => c.status === 'low' || c.status === 'check').sort((a, b
 out.push('RUNNING LOW: ' + (low.map(c => c.name + ' ' + k(c.kg) + ', ' + E.dayN(c.days || 0)).join('; ') || 'none'));
 out.push('SOLD OUT: ' + (gone.map(c => c.name + (c.onWay ? ' (' + k(c.onWay) + ' coming)' : ' (nothing coming)')).join('; ') || 'none'));
 out.push('NEEDS THE OWNER:'); for (const a of R.alerts) out.push('- [' + (a.sev === 1 ? 'now' : a.sev === 2 ? 'soon' : 'when possible') + '] ' + a.title + ': ' + a.text);
-console.log(out.join('\n'));
+return out.join('\n');
+}
+module.exports = report;
+if (require.main === module) {
+  const i = process.argv.indexOf('--db'), t = i < 0 ? '' : report(process.argv[i + 1]);
+  if (!t) { console.error('No candies there: list the collections into that folder first'); process.exit(1); }
+  console.log(t);
+}

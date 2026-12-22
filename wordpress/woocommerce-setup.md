@@ -3413,7 +3413,8 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   write, `summary.js` prints a short stock report for the agents.
 - Database (the page's own, ArtifactData): `candies/{id}`, `moves/{id}` (kind count | in | out | back), `batches/{id}`,
   `mixes/{product id}` (recipes), `packs/{id}` (packaging), `web/{YYYY-MM}` (orders in grams), `meta/shop`
-  (products, when each was off the shop), `meta/settings`.
+  (products, when each was off the shop), `meta/settings`, `meta/report` {at, text}: the stock report in words, written
+  by every sync, for agents (one ArtifactData get).
 - Updates: the scheduled task "Fika inventory sync" runs `sync.js` three times a day; "Update now" on the page starts
   it at once.
 - Live connection, NOT installed (waits for the owner): `wordpress/snippets/fika-stock-feed.php`, a read-only connector

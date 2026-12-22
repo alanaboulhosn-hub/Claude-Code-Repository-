@@ -5,7 +5,8 @@
  *
  *   node wordpress/tools/inventory/sync.js --db <dir> --out <dir> [--all]
  *
- * --db   folder with the saved documents of the page (ArtifactData list with out_dir): meta/shop.json, web/<month>.json
+ * --db   folder with the saved documents of the page (ArtifactData list with out_dir): meta/shop.json, web/<month>.json;
+ *        with candies, moves, batches, mixes and packs there too it also writes meta/report (summary.js)
  * --out  folder for the new documents; the script prints the exact list of writes (only documents that changed)
  * --all  every order since the shop opened (first load); without it, orders since the start of the month before last
  * Needs WP_USER and WP_APP_PASSWORD in the environment.
@@ -101,7 +102,11 @@ async function row(o, mixIds) {
     const g = (p.categories || []).map(c => c.slug); if (g.includes('sour')) r.group = 'sour'; else if (g.includes('sweet')) r.group = 'sweet';
     return r;
   }).sort((a, b) => a.id - b.id);
-  put('meta', 'shop', {at: now, by: 'sync', products: P, off: E.offLines(prev.off, P, now)});
+  const shop = {at: now, by: 'sync', products: P, off: E.offLines(prev.off, P, now)};
+  put('meta', 'shop', shop);
+  // with the page's other collections in --db too: a short stock report in words, for the agents that brief the owner
+  const text = DB && require('./summary.js')(DB, {shop, web: Object.fromEntries(Object.entries(months).map(([k, l]) => [k, {id: k, month: k, orders: l}]))});
+  if (text) put('meta', 'report', {at: now, text});
   fs.writeFileSync(path.resolve(OUT, 'writes.json'), JSON.stringify(writes, null, 1));
   const open = Object.values(months).flat().filter(o => E.orderState(o).st === 'open').length;
   console.log('Read ' + orders.length + ' orders since ' + from + (tests ? ' (' + tests + ' test orders left out)' : '') + ' and ' + products.length + ' products; ' + open + ' to pack. ' + (notes.join('; ') || 'No order changed') + '.');
