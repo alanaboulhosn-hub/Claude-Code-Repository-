@@ -27,11 +27,11 @@ const list = (a, max) => { const m = max || 4; const s = a.slice(0, m); const re
 const DEFAULTS = {count_days: 7, low_days: 10, loss: 0.10, growth: 0.10, order_days: 17, lead_air: 10, lead_sea: 70, landed: 16, retail: 28, pace: 0, season: {12: 1.5}, tubs: [{id: 'plastic', name: 'Plastic tub', kg: 0.11}, {id: 'glass', name: 'Glass tub', kg: 0.2}], since: '2026-09-28', bb_days: 30};
 const settingsOf = s => Object.assign({}, DEFAULTS, s || {});
 
-// where an order stands for the shelf
+// where an order stands for the shelf. Owner, 22 Dec 2026: only orders marked Fulfilled on the WP Admin orders page change
+// any figure. As on that page, an order never marked either way counts as Fulfilled once it is Completed.
 function orderState(o) {
   let p = num(o.p);
-  if (!p && /Collected|Deliver|Return/i.test(o.r || '')) p = num(o.t) + DAY;
-  if (!p && o.s === 'completed') p = num(o.c) || num(o.t);
+  if (!p && o.s === 'completed') p = o.r ? num(o.t) + DAY : num(o.c) || num(o.t);
   if (p) return {st: /^(failed|cancelled|undelivered|refunded)$/.test(o.s) ? 'back' : 'gone', at: p};
   if (o.s === 'processing' || o.s === 'on-hold' || o.s === 'completed') return {st: 'open', at: num(o.t)};
   return {st: 'none', at: num(o.t)};
@@ -76,7 +76,7 @@ function compute(input, now) {
   ev.sort((a, b) => a.at - b.at || a.pr - b.pr || (a.id < b.id ? -1 : 1));
 
   const bal = {}, st = {};
-  for (const c of C) { bal[c.id] = 0; st[c.id] = {known: false, ev: [], useSince: 0, last: null, zeros: [], peak: 0, reserved: 0, diffs: [], got: 0, first: 0}; }
+  for (const c of C) { bal[c.id] = 0; st[c.id] = {known: false, ev: [], useSince: 0, last: null, zeros: [], peak: 0, diffs: [], got: 0, first: 0}; }
   const known = () => { let t = 0; for (const c of C) if (st[c.id].known) t += Math.max(0, bal[c.id]); return t; };
   const log = [];
   let unmatched = 0;
@@ -128,8 +128,7 @@ function compute(input, now) {
     if (e.type === 'web' || e.type === 'open') {
       const g = share(e.ref, Math.min(e.at, now), true);
       for (const id in g) {
-        if (e.type === 'open') st[id].reserved += g[id] / 1000;
-        else { const row = step(id, -g[id] / 1000, e); if (row) lines.push({c: id, d: row.d, b: row.b, a: row.a}); }
+        if (e.type !== 'open') { const row = step(id, -g[id] / 1000, e); if (row) lines.push({c: id, d: row.d, b: row.b, a: row.a}); }
       }
       if (e.type === 'open') continue;
     } else if (e.type === 'back') {
@@ -164,7 +163,7 @@ function compute(input, now) {
   for (const c of C) use[c.id] = {};
   const T = d => tot[d] || (tot[d] = {l: 0, m: 0, x: 0, o: 0, n: 0});
   for (const o of orders) {
-    if (o.st !== 'gone' && o.st !== 'open') continue;
+    if (o.st !== 'gone') continue;
     const a = alloc[o.n]; if (!a) continue;
     const d = o.d || dayOf(num(o.t)), t = T(d);
     t.l += a.parts.l / 1000; t.m += a.parts.m / 1000; t.x += a.parts.x / 1000; t.n++;
@@ -195,11 +194,11 @@ function compute(input, now) {
   const loss = measured == null ? num(S.loss) : measured;
   const hint = measured == null ? Math.max(loss, su >= 10 ? Math.min(0.6, Math.max(0, sd / su)) : 0) : measured;
 
-  let kg = 0, low = 0, value = 0, reserved = 0;
+  let kg = 0, low = 0, value = 0;
   for (const c of C) {
     const s = st[c.id], b = bal[c.id];
     c.raw = r3(b); c.known = s.known; c.kg = s.known ? r3(Math.max(0, b)) : 0;
-    c.reserved = r3(s.reserved); c.free = r3(Math.max(0, c.kg - s.reserved)); c.last = s.last; c.ev = s.ev; c.peak = s.peak; c.useSince = r3(s.useSince); c.diffs = s.diffs;
+    c.last = s.last; c.ev = s.ev; c.peak = s.peak; c.useSince = r3(s.useSince); c.diffs = s.diffs;
     const old = s.last ? (now - s.last.at) / DAY : 999;
     c.low = old > 10 && c.kg > 0 ? r3(Math.max(0, c.kg - hint * s.useSince)) : c.kg;
     c.onWay = r3(onWay[c.id] || 0); c.eta = etaOf[c.id] || null;
@@ -217,7 +216,7 @@ function compute(input, now) {
     c.rate = n14 < 5 ? (n45 ? u45 / Math.max(n45, 7) : 0) : 0.6 * u14 / n14 + 0.4 * u45 / n45;
     c.share = shT > 0 ? shU / shT : 0; c.shareDays = shN;
     c.daily = c.rate * (1 + loss);
-    c.days = c.kg <= ZERO ? 0 : c.daily > 0.001 ? c.free / c.daily : null;
+    c.days = c.kg <= ZERO ? 0 : c.daily > 0.001 ? c.kg / c.daily : null;
     c.runOut = c.days ? now + Math.min(c.days, 720) * DAY : null;
     c.sold30 = r3(sum(use[c.id], tn - 29, tn)); c.soldAll = r3(sum(use[c.id], fn, tn));
     const z = s.zeros[s.zeros.length - 1]; c.outSince = c.known && c.kg <= ZERO && z ? z[0] : null;
@@ -232,7 +231,7 @@ function compute(input, now) {
     else if (c.days != null && c.days <= num(S.low_days)) c.status = 'low';
     else if (c.days == null || c.days > 150) c.status = 'slow';
     else c.status = 'ok';
-    if (!c.archived) { kg += c.kg; low += c.low; value += c.value; reserved += c.reserved; }
+    if (!c.archived) { kg += c.kg; low += c.low; value += c.value; }
   }
   // best sellers carry 70% of the demand
   const act = C.filter(c => !c.archived);
@@ -240,7 +239,7 @@ function compute(input, now) {
   let acc = 0; shares.forEach((c, i) => { c.rank = i + 1; c.part = c.share / stot; c.tier = acc < 0.7 ? 'A' : acc < 0.9 ? 'B' : 'C'; acc += c.part; });
 
   const coming = way.reduce((t, b) => t + (b.lines || []).reduce((q, l) => q + num(l.kg), 0), 0);
-  const totals = {kg: r3(kg), low: r3(low), reserved: r3(reserved), onWay: r3(coming), value, retail: kg * num(S.retail), pace14, pace7, paceBatch, pace, loss, measured, hint, since};
+  const totals = {kg: r3(kg), low: r3(low), onWay: r3(coming), value, retail: kg * num(S.retail), pace14, pace7, paceBatch, pace, loss, measured, hint, since};
   const perDay = Math.max(pace, 0.01) * (1 + loss);
   totals.point = pace * 1.1 * num(S.order_days);
   totals.pointNow = pace14 * 1.1 * num(S.order_days);
@@ -294,8 +293,6 @@ function alerts(R, input) {
   const age = R.lastFull ? Math.floor((now - R.lastFull.at) / DAY) : null;
   if (!R.shopAt) push('sync', 1, 'Website orders are not in yet', 'The stock stays still until the first update from the shop.', 'sync');
   else if (now - R.shopAt > 30 * HOUR) push('sync', 1, 'Website orders are ' + Math.round((now - R.shopAt) / HOUR) + ' hours old', 'Orders placed since then have not left the shelf in these figures.', 'sync');
-  const short = C.filter(c => R.pull[c.id] && c.known && c.kg + 0.001 < R.pull[c.id]);
-  if (short.length) push('short', 1, 'Not enough for the orders to pack', list(short.map(c => c.name + ' (needs ' + kgs(R.pull[c.id]) + ', has ' + kgs(c.kg) + ')')), 'pack');
   if (age == null) push('count', 1, 'Count the shelf once to start', 'Every figure here grows from a count.', 'count');
   else if (age >= num(S.count_days)) push('count', age > 14 ? 1 : 2, 'Count the shelf', 'The last full count was ' + nice(dayOf(R.lastFull.at)) + ', ' + age + ' days ago. Until you count, these figures are an estimate.', 'count');
   for (const b of R.way) {

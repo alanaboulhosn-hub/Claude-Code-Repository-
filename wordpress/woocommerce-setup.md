@@ -3406,7 +3406,9 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   public.
 - How it counts: the last count of a candy + what came in - what left. Website orders leave the shelf when they are
   packed (`_fika_packed_at`), 100 g a unit; Ready Mix 500 g a bag by the recipe entered in Setup (a guess until then);
-  mystery taste 50 g. Orders placed but not packed are kept aside. A failed or cancelled order that was packed waits
+  mystery taste 50 g. Owner's rule (22 Dec 2026): ONLY orders marked
+  Fulfilled on the WP Admin orders page change any figure (stock, pace, days left, sales, order point); the rest are
+  only listed as not fulfilled yet, even when the courier has them. A failed or cancelled order that was packed waits
   for the owner to say where the bag went.
 - `wordpress/tools/inventory/`: `engine.js` the maths (the page has the same file inside; tests in `engine.test.js`),
   `sync.js` reads the shop's orders and products (kilograms only, nothing about customers) and prints the documents to

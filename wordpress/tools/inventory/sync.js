@@ -109,6 +109,6 @@ async function row(o, mixIds) {
   if (text) put('meta', 'report', {at: now, text});
   fs.writeFileSync(path.resolve(OUT, 'writes.json'), JSON.stringify(writes, null, 1));
   const open = Object.values(months).flat().filter(o => E.orderState(o).st === 'open').length;
-  console.log('Read ' + orders.length + ' orders since ' + from + (tests ? ' (' + tests + ' test orders left out)' : '') + ' and ' + products.length + ' products; ' + open + ' to pack. ' + (notes.join('; ') || 'No order changed') + '.');
+  console.log('Read ' + orders.length + ' orders since ' + from + (tests ? ' (' + tests + ' test orders left out)' : '') + ' and ' + products.length + ' products; ' + open + ' not fulfilled yet. ' + (notes.join('; ') || 'No order changed') + '.');
   console.log('WRITES\n' + JSON.stringify(writes));
 })().catch(e => { console.error('SYNC FAILED: ' + e.message); process.exit(1); });

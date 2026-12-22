@@ -12,9 +12,13 @@ const run = o => E.compute(base(o), NOW);
 const T = [];
 const test = (n, f) => T.push([n, f]);
 
-test('an order leaves when packed; before that it is only kept', () => {
+test('only a fulfilled order changes a figure', () => {
   const R = run({moves: [cnt('1', 10, '2027-01-10')], web: [{orders: [ord(1, '2027-01-11', 'processing', ['2027-01-12'], {l: {1: 500}}), ord(2, '2027-01-19', 'processing', null, {l: {1: 300}})]}]});
-  near(R.byId['1'].kg, 9.5); near(R.byId['1'].reserved, 0.3); near(R.byId['1'].free, 9.2); assert.equal(R.open.length, 1); near(R.pull['1'], 0.3);
+  near(R.byId['1'].kg, 9.5); assert.equal(R.open.length, 1); near(R.pull['1'], 0.3); near(R.byId['1'].soldAll, 0.5);
+  // collected by the courier but not marked Fulfilled: still not counted
+  const Q = run({moves: [cnt('1', 10, '2027-01-10')], web: [{orders: [ord(1, '2027-01-11', 'processing', null, {l: {1: 500}, r: 'Collected_By_Pickup'})]}]}); near(Q.byId['1'].kg, 10); near(Q.byId['1'].soldAll, 0);
+  // Completed and never marked: the orders page shows it as Fulfilled
+  const Z = run({moves: [cnt('1', 10, '2027-01-10')], web: [{orders: [ord(1, '2027-01-11', 'completed', null, {l: {1: 500}, c: D('2027-01-14')})]}]}); near(Z.byId['1'].kg, 9.5);
 });
 test('packed before the count does not count twice; packed after an earlier order does', () => {
   const R = run({moves: [cnt('1', 10, '2027-01-10')], web: [{orders: [ord(1, '2027-01-09', 'completed', ['2027-01-10', '09:00'], {l: {1: 500}}), ord(2, '2027-01-09', 'completed', ['2027-01-10', '15:00'], {l: {1: 200}})]}]});
