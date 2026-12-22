@@ -87,5 +87,30 @@ test('the specialist: the order point covers the trip, and a sold-out candy is n
   assert(r['1'].point >= r['1'].rate * 17 - 0.01); assert(r['1'].by > '2027-02-01' && !r['1'].late); assert(r['2'].late); assert(r['2'].order > r['1'].order); assert.equal(A.orderBy, r['1'].by);
 });
 
+// 100 days of made-up orders: a rush after each batch, candy 1 wanted twice as much as 2 and 3, candy 3 sold out for the second half
+const long = o => { o = Object.assign({days: 100, k: 6, floor: 0.3, tau: 14}, o); const os = [], z = E.dnum('2027-01-20') - o.days; let n = 1;
+  for (let i = 0; i < o.days; i++) { const age = i % 60, kg = o.k * (o.floor + (1 - o.floor) * Math.exp(-age / o.tau)), d = E.dstr(z + i), has = i < 50 ? [1, 2, 3] : [1, 2], W = i < 50 ? 4 : 3; for (const c of has) os.push(ord(n++, d, 'completed', [d, '15:00'], {l: {[c]: Math.round(1000 * kg * (c === 1 ? 2 : 1) / W)}})); }
+  const bt = [0, 60].map(i => ({id: 'b' + i, status: 'in', received: D(E.dstr(z + i), '09:00'), lines: []}));
+  return Object.assign({web: [{orders: os}], batches: bt, moves: [cnt('1', 900, E.dstr(z)), cnt('2', 900, E.dstr(z)), cnt('3', 1, E.dstr(z)), {id: 'x', kind: 'in', at: D(E.dstr(z), '13:00'), lines: [{c: '3', kg: 0.01}]}], settings: {since: E.dstr(z), loss: 0}}, o.more); };
+test('the forecast: a sold-out candy keeps its place, and the split adds up to all sales', () => {
+  const b = long(), z = E.dnum('2027-01-20') - 100, off = {3: [[D(E.dstr(z + 50), '01:00'), null]]}; b.shop = {at: NOW, products: P, off}; b.moves = b.moves.filter(m => m.kind === 'count').map(m => m.lines[0].c === '3' ? Object.assign({}, m, {lines: [{c: '3', kg: 900}]}) : m);
+  const R = run(b), p = R.fc.part; near(p['1'] + p['2'] + p['3'], 1); assert(Math.abs(p['1'] - 0.5) < 0.03 && Math.abs(p['3'] - 0.25) < 0.03, JSON.stringify(p));
+});
+test('the forecast: finds the rush and the fade, and beats the plain average on past dates', () => {
+  const R = run(long({more: {}})), t = R.fc.test; assert(t && t.n > 5); assert(t.off < 0.25, 'off ' + t.off); assert(t.off < t.old);
+  const tn = E.dnum('2027-01-20'); assert(R.fc.full(tn + 30, [tn + 30]) > 1.6 * R.fc.full(tn + 29), 'a delivery brings a rush');
+});
+test('the forecast: an order not fulfilled yet leaves its day out instead of counting it as a slow day', () => {
+  const b = long(), a = run(b).fc.to; b.web[0].orders.push(ord(9999, '2027-01-18', 'processing', null, {l: {1: 5000}})); const R = run(b); assert.equal(a, '2027-01-19'); assert.equal(R.fc.to, '2027-01-17'); assert.equal(R.fc.orders, run(long()).fc.orders);
+});
+test('the forecast: one very large order does not lift the days around it', () => {
+  const b = long(), a = run(long()).fc, x = b.web[0].orders; x.push(ord(9998, '2027-01-15', 'completed', ['2027-01-15', '16:00'], {l: {1: 20000}})); const f = run(b).fc, tn = E.dnum('2027-01-20'); near(f.full(tn + 5) - a.full(tn + 5), 20 / f.days, 'spread');
+});
+test('the next order: sent before the first best seller runs short, lands with stock left, ends together', () => {
+  const b = long(); b.moves = [cnt('1', 60, '2027-01-19', '18:00'), cnt('2', 60, '2027-01-19', '18:00'), cnt('3', 60, '2027-01-19', '18:00')]; const R = run(b), F = R.fc; assert.equal(F.first.id, '1'); assert.equal(F.lead, 10);
+  const left = F.run(F.arrive - E.dnum(R.today) + 1).left.pop(); assert(left['1'] > 0, 'still there when it lands'); const p = E.plan(R, {kg: F.kg, arrive: E.dstr(F.arrive)}); assert(Math.abs(p.kg - F.kg) <= 3);
+  const e = p.lines.filter(l => l.packs > 0).map(l => E.dnum(l.end)); assert(Math.max(...e) - Math.min(...e) <= 5, 'ends ' + e); assert(Math.min(...e) >= F.arrive + 90, 'covers the 90 days');
+});
+
 let bad = 0; for (const [n, f] of T) try { f(); console.log('ok   ' + n); } catch (e) { bad++; console.log('FAIL ' + n + ': ' + e.message); }
 console.log(bad ? bad + ' failed' : 'All ' + T.length + ' passed'); process.exit(bad ? 1 : 0);

@@ -3434,3 +3434,11 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   second way, reads demand per candy, and gives each candy an order point, an order-by date and its part of the next order.
   Its words and the figures go to `meta/review` (Batches screen, "Inventory Specialist") and into `meta/report`, which the
   Team Lead reads. It never changes stock, orders or the shop.
+- Demand forecast (22 Dec 2026, owner: base it on all orders; `engine.js` `demand` and `apply`): learns from every order marked
+  Fulfilled since 16 August; days holding an unfulfilled order wait until it is fulfilled. Total = average of (a) the rush and
+  fade after a batch lands and (b) the recent daily level, both corrected for the share of wanted candies on the shelf. Split =
+  each candy's weight against the others on the shelf the same days; Ready Mixes by recipe. Orders of 5 kg or more are spread out.
+  Tried on past dates (`selfTest`, run again every day): off by 34% four weeks ahead, the earlier way (average since the batch,
+  +10% a month, December x 1.5) by 62% and always too high, so those two assumptions are gone. The split was off by about 19%.
+  Order date: first best seller at its order point with the longest recent delivery time (34 days for batch 3). Size: every
+  candy on the shelf `cover_days` (90) after landing, plus a reserve. `review.js` checks all orders since August against the shop.

@@ -7,9 +7,12 @@
  *   node wordpress/tools/inventory/review.js --db <dir> --out <dir> --save notes.json   adds the agent's words, prints WRITES
  *
  * --db  folder with the page's saved documents (one ArtifactData list with out_dir per collection) and versions.json
- * --kg  size of the next order; without it, the size of the last batch ordered
+ * --kg  size of the next order; without it, what the forecast says is needed
  * notes.json = {"headline": "...", "notes": ["...", ...]}
  * Only READS the shop (WP_USER, WP_APP_PASSWORD). Order numbers and kilograms only, nothing about customers.
+ *
+ * Demand, order points, dates and quantities come from the forecast in engine.js (demand, apply), which is tested here on past
+ * dates every day. What follows is only used while there are too few orders for a forecast.
  *
  * How the order point of a candy is worked out (kilograms on the shelf + on the way):
  *   what it will sell while an order is travelling + a safety stock. The safety stock is the larger of the planned spare days
@@ -43,7 +46,20 @@ function recount(R, moves, raw) {
   return bad;
 }
 
+function analyseFc(R, opt) {
+  const D = R.fc, tn = dnum(R.today), t = R.totals, day = i => i == null ? null : dstr(i), size = num(opt.kg) || D.kg, arrive = dstr(D.arrive), plan = E.plan(R, {arrive, kg: size}), q = {}; for (const l of plan.lines) q[l.c.id] = l;
+  const seen = (c, a, b) => { let u = 0, s = 0, n = 0; for (let i = a; i <= b; i++) { const m = i * DAY + 10 * 36e5; if ((c.outs || []).some(z => m >= z[0] && (!z[1] || m < z[1]))) continue; n++; u += num(R.use[c.id][dstr(i)]); const x = R.tot[dstr(i)]; s += x ? x.l + x.m + x.x + x.o : 0; } return {n, u, share: s ? u / s : 0}; };
+  const rows = R.candies.filter(c => D.rows[c.id]).map(c => {
+    const r = D.rows[c.id], l = q[c.id], w1 = seen(c, tn - 28, tn - 1), w0 = seen(c, tn - 63, tn - 29);
+    return {id: c.id, name: c.name, tier: c.tier || '-', rank: c.rank || null, kg: c.kg, way: c.onWay, rate: r3(c.need / (1 + D.loss)), part: Math.round(1000 * D.part[c.id]) / 10, sold30: c.sold30, change: w1.n >= 14 && w0.n >= 14 && w1.u + w0.u >= 1.5 && w0.share > 0 ? Math.round(100 * (w1.share / w0.share - 1)) : null, point: r.point, by: day(r.by), quick: day(r.quick), end: day(r.end), gap: day(r.gap), gapDays: r.gapDays, late: r.late, sure: !D.isNew(c), order: l ? r3(l.kg) : 0, lasts: l ? l.end : null, pack: num(c.pack) || 1};
+  }).sort((a, b) => (a.rank || 99) - (b.rank || 99));
+  const mid = rows.map(r => r.change).filter(x => x != null).sort((a, b) => a - b), m = mid.length ? mid[Math.floor(mid.length / 2)] : 0; for (const r of rows) if (r.change != null) r.change = Math.round(((1 + r.change / 100) / (1 + m / 100) - 1) * 100);
+  const big = R.orders.filter(o => o.st === 'gone' && E.orderKg(o) >= BIG).map(o => ({n: o.n, d: o.d, kg: E.orderKg(o)})).slice(-5);
+  return {rows, late: D.late.map(c => c.name), short: D.short.map(c => ({name: c.name, end: day(D.rows[c.id].end)})), big, lead: D.lead, slow: D.lead, quick: D.quick, size, orderBy: t.orderBy, first: D.first ? D.first.name : '', lastBy: t.lastBy, arrive, end: plan.end, left: plan.leftAtArrival, planKg: plan.kg};
+}
+
 function analyse(R, opt) {
+  if (R.fc) return analyseFc(R, opt);
   const S = R.S, t = R.totals, tn = dnum(R.today), C = R.candies.filter(c => !c.archived), lead = num(S.lead_air) || 10, spare = Math.max(0, num(S.order_days) - lead);
   const f = i => (1 + t.loss) * Math.pow(1 + num(S.growth), Math.max(0, i - tn) / 30.4) * (num((S.season || {})[+dstr(i).slice(5, 7)]) || 1);
   const lastB = (opt.batches || []).filter(b => (b.lines || []).length && b.status !== 'plan').sort((a, b) => String(b.ordered || b.eta).localeCompare(String(a.ordered || a.eta)))[0];
@@ -89,11 +105,17 @@ function analyse(R, opt) {
   return {rows, late, big: big.slice(-5), lead, slow, spare, size, orderBy, first: a ? a.name : '', orderBySlow: b ? b.bySlow : null, firstSlow: b ? b.name : '', arrive, end: plan.end, planKg: plan.kg};
 }
 
+// kilograms of each candy expected to sell in the next 14 days
+function next14(R) { const L = R.fc.run(14), q = {}; for (const id in L.sold) if (L.sold[id] > 0.001) q[id] = r3(L.sold[id] / (1 + R.fc.loss)); return q; }
 // how good was the forecast of two weeks ago
 function forecast(hist, R) {
   const tn = dnum(R.today), h = (hist || []).filter(x => tn - dnum(x.d) >= 14).sort((a, b) => b.d.localeCompare(a.d))[0];
   if (!h) return null;
   const n = tn - dnum(h.d); let want = 0, got = 0; const off = [];
+  if (h.v === 2) { // kilograms expected in the 14 days after it, sold-out candies and deliveries included
+    const a = dnum(h.d); for (const id of Object.keys(R.byId)) { const e = num(h.r[id]); let u = 0; for (let i = a; i < a + 14; i++) u += num((R.use[id] || {})[dstr(i)]); want += e; got += u; if (Math.abs(u - e) > 1 && Math.abs(u - e) > 0.5 * e) off.push({name: R.byId[id].name, expected: r3(e), sold: r3(u)}); }
+    return {since: h.d, until: dstr(a + 14), expected: r3(want), sold: r3(got), off};
+  }
   for (const [id, r] of Object.entries(h.r || {})) { const c = R.byId[id]; if (!c || c.kg <= 0.02) continue; let u = 0; for (let i = tn - n; i < tn; i++) u += num((R.use[id] || {})[dstr(i)]); want += r * n; got += u; if (Math.abs(u - r * n) > 1 && Math.abs(u - r * n) > 0.5 * r * n) off.push({name: c.name, expected: r3(r * n), sold: r3(u)}); }
   return {since: h.d, expected: r3(want), sold: r3(got), off};
 }
@@ -123,8 +145,8 @@ async function rawOrders(after) {
   if (!candies.length || !web.length) throw new Error('No candies or orders in ' + DB);
   const now = Date.now(), R = E.compute({candies, moves, batches, mixes: read(DB, 'mixes'), packaging: read(DB, 'packs'), web, settings: meta.settings || {}, shop}, now);
   R.byN = {}; const dup = []; for (const w of web) for (const o of w.orders || []) { if (R.byN[o.n]) dup.push(o.n); R.byN[o.n] = o; }
-  const counts = moves.filter(m => m.kind === 'count').map(m => num(m.at)), from = Math.min(...(counts.length ? counts : [now - 60 * DAY]), now - 45 * DAY) - 30 * DAY;
-  const J = (await rawOrders(new Date(Math.max(from, Date.parse('2026-08-01'))).toISOString().slice(0, 19))).filter(o => !/TEST ORDER/i.test(o.customer_note || '') && !/^(checkout-draft|auto-draft|trash|pending)$/.test(o.status));
+  // every order since the first day: the forecast learns from all of them
+  const J = (await rawOrders('2026-08-01T00:00:00')).filter(o => !/TEST ORDER/i.test(o.customer_note || '') && !/^(checkout-draft|auto-draft|trash|pending)$/.test(o.status));
   const checks = [], ck = (ok, name, text) => checks.push({ok: !!ok, name, text}), M = (o, k) => { const m = (o.meta_data || []).find(x => x.key === k); return m ? m.value : ''; };
   const raw = [], diff = [], price = [], waiting = [], sent = [], mixId = new Set(Object.values(R.products).filter(p => p.mix).map(p => String(p.id)));
   let moved = 0;
@@ -159,18 +181,26 @@ async function rawOrders(after) {
   const gm = Object.values(R.products).filter(p => p.mix && p.on && !(R.mixes[p.id] && R.mixes[p.id].sure)); ck(!gm.length, 'Mix recipes', gm.length ? gm.map(p => p.name).join(', ') + ': no exact recipe yet, so their candies are shared out by estimate.' : 'Every mix on sale has its recipe.');
   for (const b of batches.filter(b => b.status === 'in' && num(b.received) > now - 30 * DAY)) { const sh = (b.lines || []).filter(l => l.got != null && Math.abs(num(l.got) - num(l.kg)) > 0.05); if (sh.length) ck(false, b.name + ' against the invoice', sh.map(l => (R.byId[l.c] || {name: l.c}).name + ' ' + l.got + ' of ' + l.kg + ' kg').join('; ')); }
   const A = analyse(R, {batches, kg: arg('kg')}), old = meta.review || {}, fc = forecast(old.hist, R);
-  const hist = (old.hist || []).filter(h => h.d !== R.today && dnum(R.today) - dnum(h.d) < 36).concat({d: R.today, kg: R.totals.kg, r: Object.fromEntries(R.candies.filter(c => c.kg > 0.02).map(c => [c.id, r3(c.rate)]))});
-  const t = R.totals, V = {at: now, checks, kg: t.kg, pace14: r3(t.pace14), pace: r3(t.pace), lead: A.lead, slow: A.slow, size: A.size, orderBy: A.orderBy, orderBySlow: A.orderBySlow, late: A.late, first: A.first, end: A.end, rows: A.rows, forecast: fc, hist};
+  const hist = (old.hist || []).filter(h => h.d !== R.today && dnum(R.today) - dnum(h.d) < 36).concat(R.fc ? {v: 2, d: R.today, kg: R.totals.kg, r: next14(R)} : {d: R.today, kg: R.totals.kg, r: Object.fromEntries(R.candies.filter(c => c.kg > 0.02).map(c => [c.id, r3(c.rate)]))});
+  const t = R.totals, V = {at: now, checks, kg: t.kg, pace14: r3(t.pace14), pace: r3(t.pace), lead: A.lead, slow: A.slow, size: A.size, orderBy: A.orderBy, orderBySlow: A.orderBySlow, late: A.late, short: A.short || [], quick: A.quick || null, lastBy: A.lastBy || null, arrive: A.arrive, left: A.left == null ? null : A.left, next: R.fc ? {days: R.fc.days, orders: R.fc.orders, before: t.before == null ? null : r3(t.before), d14: r3(t.next14), d28: r3(t.next28), after28: t.after28 == null ? null : r3(t.after28), after90: t.after90 == null ? null : r3(t.after90), low: r3(R.fc.low), high: r3(R.fc.high), mix: r3(R.fc.mix), test: R.fc.test, test56: R.fc.test56} : null, first: A.first, end: A.end, rows: A.rows, forecast: fc, hist};
   fs.writeFileSync(file, JSON.stringify(V));
   const d = x => x ? nice(x) : '-', L = [];
   L.push('CHECKS'); for (const c of checks) L.push((c.ok ? 'OK    ' : 'LOOK  ') + c.name + ': ' + c.text);
-  L.push('', 'SHELF ' + kgs(t.kg) + (t.kg - t.low > 1 ? ' (estimate, could be ' + kgs(t.low) + ')' : '') + ', on the way ' + kgs(t.onWay) + '. Sold a day: last 14 days ' + kgs(t.pace14) + ', last 7 days ' + kgs(t.pace7) + ', since the last batch ' + kgs(t.paceBatch) + '. Planning pace ' + kgs(t.pace) + '.');
+  L.push('', 'SHELF ' + kgs(t.kg) + (t.kg - t.low > 1 ? ' (estimate, could be ' + kgs(t.low) + ')' : '') + ', on the way ' + kgs(t.onWay) + '. Sold a day: last 14 days ' + kgs(t.pace14) + ', last 7 days ' + kgs(t.pace7) + ', since the last batch ' + kgs(t.paceBatch) + '.' + (R.fc ? '' : ' Planning pace ' + kgs(t.pace) + '.'));
+  const D = R.fc; if (D) {
+    const p = x => Math.round(100 * x) + '%', T = D.test, land = R.way[0] && R.way[0].eta;
+    L.push('FORECAST, from ' + D.orders + ' fulfilled orders between ' + nice(D.from) + ' and ' + nice(D.to) + ' (days with an unfulfilled order are left for later): ' + (t.before == null ? 'next 14 days ' + kgs(t.next14) + ' a day, next 28 days ' + kgs(t.next28) + ' a day' : 'until ' + R.way[0].name + ' lands ' + kgs(t.before) + ' a day') + (t.after28 == null ? '' : '; first 28 days after ' + R.way[0].name + ' lands (' + nice(land || R.today) + ') ' + kgs(t.after28) + ' a day, about ' + Math.round(28 * t.after28) + ' kg, between ' + Math.round(28 * t.after28 * D.low) + ' and ' + Math.round(28 * t.after28 * D.high) + '; first 90 days ' + kgs(t.after90) + ' a day') + '. ' + p(D.onNow) + ' of what people want is on the shelf now. Ready Mixes are ' + p(D.mix) + ' of sales.');
+    if (T) L.push('HOW GOOD IT IS: made again for ' + T.n + ' past dates, four weeks ahead it was off by ' + p(T.off) + ' (' + (T.bias > 0 ? 'too high' : 'too low') + ' by ' + p(Math.abs(T.bias)) + ' on average); the earlier way was off by ' + p(T.old) + '.' + (D.test56 ? ' Eight weeks ahead: ' + p(D.test56.off) + ' (' + D.test56.n + ' dates).' : '') + ' Only ' + D.fills.filter(i => i <= dnum(R.today)).length + ' batches have landed so far, so the rush after a delivery is the least certain part.');
+  }
   if (A.big.length) L.push('Orders of ' + BIG + ' kg or more inside these figures: ' + A.big.map(b => '#' + b.n + ' ' + kgs(b.kg) + ' on ' + nice(b.d)).join(', '));
-  L.push('NEXT ORDER: ' + A.size + ' kg by ' + d(A.orderBy) + ' (first best seller at its order point: ' + (A.first || 'none') + ') with ' + A.lead + ' days from order to shelf; by ' + d(A.orderBySlow) + ' (' + A.firstSlow + ') if it takes ' + A.slow + ' days, the longest recent one. It would last until about ' + d(A.end) + '.');
+  if (D) {
+    L.push('NEXT ORDER: about ' + A.size + ' kg, sent by ' + d(A.orderBy) + ' (' + (A.first || 'none') + ' reaches its order point first), on the shelf ' + d(A.arrive) + ' if it takes ' + A.lead + ' days like the slowest recent batch. If it only takes ' + A.quick + ' days it can wait until ' + d(A.lastBy) + '. About ' + kgs(A.left) + ' would be left when it lands; with it everything lasts until about ' + d(A.end) + '.');
+    if (A.short.length) L.push('LIKELY TO RUN OUT BEFORE THAT ORDER CAN LAND: ' + A.short.map(x => x.name + ' ' + d(x.end)).join(', '));
+  } else L.push('NEXT ORDER: ' + A.size + ' kg by ' + d(A.orderBy) + ' (first best seller at its order point: ' + (A.first || 'none') + ') with ' + A.lead + ' days from order to shelf; by ' + d(A.orderBySlow) + ' (' + A.firstSlow + ') if it takes ' + A.slow + ' days, the longest recent one. It would last until about ' + d(A.end) + '.');
   if (A.late.length) L.push('ALREADY AT OR PAST THEIR ORDER POINT, NOTHING COMING: ' + A.late.join(', '));
-  L.push(fc ? 'FORECAST of ' + nice(fc.since) + ': expected ' + kgs(fc.expected) + ', sold ' + kgs(fc.sold) + '. ' + (fc.off.map(o => o.name + ' expected ' + o.expected + ', sold ' + o.sold).join('; ') || 'No candy far off.') : 'FORECAST: no forecast is 14 days old yet.');
-  L.push('', 'rank | candy | shelf kg | coming kg | g/day planned | sold 30 d kg | demand vs the other candies, last 3 weeks against 3 before | order point kg | order by | order by if slow | runs out | empty before the batch lands | next order kg');
-  for (const r of A.rows) L.push([r.rank || '-', r.name + (r.sure ? '' : ' (little data)'), r.kg, r.way, Math.round(r.rate * 1000), r.sold30, r.change == null ? '-' : (r.change > 0 ? '+' : '') + r.change + '%', r.point, d(r.by), d(r.bySlow), d(r.end), r.gapDays ? r.gapDays + ' days from ' + d(r.gap) : '-', r.order].join(' | '));
+  L.push(fc ? 'FORECAST MADE ON ' + nice(fc.since) + ': expected ' + kgs(fc.expected) + ', sold ' + kgs(fc.sold) + '. ' + (fc.off.map(o => o.name + ' expected ' + o.expected + ', sold ' + o.sold).join('; ') || 'No candy far off.') : 'LIVE CHECK: no forecast is 14 days old yet.');
+  L.push('', 'rank | candy | shelf kg | coming kg | g/day wanted when on the shelf | sold 30 d kg | demand vs the other candies, recent weeks against the weeks before | order point kg | order by | latest if delivery is quick | runs out | empty before the batch lands | next order kg');
+  for (const r of A.rows) L.push([r.rank || '-', r.name + (r.sure ? '' : ' (little data)'), r.kg, r.way, Math.round(r.rate * 1000), r.sold30, r.change == null ? '-' : (r.change > 0 ? '+' : '') + r.change + '%', r.point, d(r.by), d(D ? r.quick : r.bySlow), d(r.end), r.gapDays ? r.gapDays + ' days from ' + d(r.gap) : '-', r.order].join(' | '));
   console.log(L.join('\n'));
 })().catch(e => { console.error('REVIEW FAILED: ' + e.message); process.exit(1); });
 module.exports = {recount, analyse, forecast};
