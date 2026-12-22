@@ -3424,4 +3424,6 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   exactly "Fika shop"; the page then reads orders every minute while it is open, and falls back to the three daily
   updates without it. Checked live: same 206 orders and 37 products as `sync.js`, no customer data, no login = 401,
   wrong key = 404; site check after it: 47 pass, 0 fail.
+  The owner added the connector the same evening (no sign-in: the secret is in the link); the page saved the shop's
+  orders by itself at 21:55 (`meta/shop` by: live), with two orders marked packed at 21:51.
 - The Team Lead (daily) and the monthly CFO report read `meta/report`.
