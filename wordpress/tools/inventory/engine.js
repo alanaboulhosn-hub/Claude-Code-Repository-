@@ -280,7 +280,7 @@ function compute(input, now) {
  * Chosen in December 2026 by forecasting past dates with only what was known then (see selfTest): four weeks ahead it is off by
  * about a third, the earlier way (average since the batch, +10% a month, December x 1.5) by two thirds and always too high.
  */
-const BIG_KG = 5, HL = 21, FIT_HL = 60, SHELF = 0.5, Z = {A: 1.65, B: 1.28, C: 0.84};
+const BIG_KG = 5, HL = 21, FIT_HL = 60, SHELF = 0.5, Z = {A: 1.65, B: 1.65, C: 1.65}; // owner, 22 Dec 2026: no candy may run short, so small sellers get the same reserve
 function demand(R, input) {
   const tn = dnum(R.today), gone = R.orders.filter(o => o.st === 'gone' && o.d);
   if (gone.length < 50) return null;
@@ -366,20 +366,40 @@ function demand(R, input) {
   // kilograms that leave on day i with a full shelf; `more`: days on which another batch lands
   D.full = (i, more) => (F(i, 1, more ? D.fills.concat(more) : D.fills) + extra) * lift * (1 + D.loss);
   // day by day from today: what sells, what runs out, what the batches on the way (and `more` = [{at, kg: {candy: kg}}]) bring
-  D.run = (n, more, noway) => {
-    const kg = {}, arr = {}, out = {end: {}, gap: {}, gapDays: {}, tot: [], left: [], lost: 0, sold: {}}; for (const c of act) kg[c.id] = c.kg;
+  // v, for the simulation: g = all sales times this, f = one candy's place times this, s = its shelf times this, late = days the batches are late
+  D.run = (n, more, noway, v) => {
+    v = v || {}; const late = num(v.late);
+    const kg = {}, arr = {}, out = {end: {}, gap: {}, gapDays: {}, tot: [], left: [], lost: 0, sold: {}}; for (const c of act) kg[c.id] = c.kg * (v.s ? v.s[c.id] : 1);
     const put = (at, id, k) => { const i = Math.max(tn, at); (arr[i] = arr[i] || {})[id] = num((arr[i] || {})[id]) + k; };
-    if (!noway) for (const b of R.way) for (const l of b.lines || []) put(Math.max(tn + 1, dnum(b.eta || R.today)), l.c, num(l.kg));
+    if (!noway) for (const b of R.way) for (const l of b.lines || []) put(Math.max(tn + 1, dnum(b.eta || R.today) + late), l.c, num(l.kg));
     for (const m of more || []) for (const id in m.kg) put(m.at, id, m.kg[id]);
-    const list = (noway ? past : D.fills).concat((more || []).map(m => m.at)), last = {}; for (const i in arr) for (const id in arr[i]) last[id] = Math.max(num(last[id]), +i);
+    const list = (noway ? past : late ? past.concat(coming.map(i => i + late)) : D.fills).concat((more || []).map(m => m.at)), last = {}; for (const i in arr) for (const id in arr[i]) last[id] = Math.max(num(last[id]), +i);
     for (let i = tn; i < tn + n; i++) {
       if (arr[i]) for (const id in arr[i]) kg[id] = num(kg[id]) + arr[i][id];
       out.left.push(Object.assign({}, kg));
-      const has = act.filter(c => kg[c.id] > 0.02 && all[c.id] > 0), t = has.length ? (F(i, shareOf(has), list) + extra) * lift * (1 + D.loss) : 0, q = parts(has);
+      const has = act.filter(c => kg[c.id] > 0.02 && all[c.id] > 0), t = has.length ? (F(i, shareOf(has), list) + extra) * lift * (1 + D.loss) * (v.g || 1) : 0, q = parts(has); if (v.f) { let z = 0; for (const id in q) z += (q[id] *= v.f[id]); for (const id in q) q[id] /= z || 1; }
       for (const c of act) if (all[c.id] > 0 && !(kg[c.id] > 0.02)) { if (num(last[c.id]) > i) { if (!out.gap[c.id]) out.gap[c.id] = i; out.gapDays[c.id] = num(out.gapDays[c.id]) + 1; } else if (!out.end[c.id]) out.end[c.id] = i; }
       let s = 0; for (const c of has) { const u = Math.min(kg[c.id], num(q[c.id]) * t); kg[c.id] -= u; s += u; out.sold[c.id] = num(out.sold[c.id]) + u; }
       out.tot.push(s); out.lost += Math.max(0, D.full(i) - s);
     }
+    return out;
+  };
+  // the coming months played through many times: sales higher or lower than forecast (as wrong as the forecast proved on past
+  // dates), candies that sell better or worse than their place, a shelf between the low and the high figure, a late batch, and an
+  // order that takes anything from the quickest to the longest time. sends = days the order could be sent.
+  // Gives for each of them, per candy, how often it is empty before that order lands and for how many days, counted from the
+  // moment the batch on the way is due (what is empty until then cannot be changed any more)
+  D.risk = (sends, o) => {
+    o = o || {}; const n = o.n || 300, from = Math.max(tn, ...coming), out = sends.map(s => ({send: s, p: {}, d: {}, days: 0, any: 0})); let sd = 7; // the same luck on every run of the script
+    const u = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, g = () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
+    const C = act.filter(c => all[c.id] > 0), last = Math.max(...sends) + D.lead - tn + 1, t = D.test ? Math.max(0.2, D.test.sd) : 0.4;
+    for (let k = 0; k < n; k++) {
+      const v = {g: Math.exp(t * g()), f: {}, s: {}, late: coming.length ? Math.floor(u() * 6) : 0}, low = u(), lead = Math.round(D.quick + u() * (D.lead - D.quick));
+      for (const c of act) { v.f[c.id] = Math.exp((isNew(c) || c.shareDays < 30 ? 0.45 : 0.22) * g()); v.s[c.id] = c.kg > 0 ? 1 - low * (1 - c.low / c.kg) : 1; }
+      const L = D.run(last, null, false, v).left;
+      for (const r of out) { let any = 0; const end = Math.min(last, r.send + lead - tn); for (const c of C) { let e = 0; for (let i = from - tn + v.late; i < end; i++) if (!(L[i][c.id] > 0.02)) e++; if (e) { r.p[c.id] = num(r.p[c.id]) + 1 / n; r.d[c.id] = num(r.d[c.id]) + e / n; any++; } } r.any += any / n; }
+    }
+    for (const r of out) for (const id in r.d) r.days += r.d[id];
     return out;
   };
   // forecasts made again for past dates, knowing only the days before them, against what really sold
@@ -424,16 +444,25 @@ function apply(R, D) {
     if (!(D.part[c.id] > 0)) continue;
     const when = lead => { for (let i = tn; i < tn + 399; i++) { let pipe = num(way.left[i - tn][c.id]); for (const b of R.way) if (Math.max(tn + 1, dnum(b.eta || R.today)) > i) for (const l of b.lines || []) if (l.c === c.id) pipe += num(l.kg); if (pipe <= D.point(c, i, lead)) return i; } return null; };
     const by = when(D.lead), q = when(D.quick);
-    D.rows[c.id] = {by, quick: q, point: r3(D.point(c, by == null ? tn : by, D.lead)), late: by != null && by <= tn && c.onWay <= 0.1, end: way.end[c.id] || null, gap: way.gap[c.id] || null, gapDays: num(way.gapDays[c.id])};
+    D.rows[c.id] = {by, quick: q, point: r3(D.point(c, by == null ? tn : by, D.lead)), late: by != null && by <= tn && c.onWay <= 0.1 && c.kg <= D.part[c.id] * span(tn, D.quick), end: way.end[c.id] || null, gap: way.gap[c.id] || null, gapDays: num(way.gapDays[c.id])};
   }
-  const live = k => C.filter(c => D.rows[c.id] && !D.rows[c.id].late && c.tier === 'A' && D.rows[c.id][k] != null).sort((a, b) => D.rows[a.id][k] - D.rows[b.id][k])[0], a = live('by'), b = live('quick');
-  D.first = a || null; D.by = a ? D.rows[a.id].by : tn + 399; D.last = b ? D.rows[b.id].quick : null; D.late = ranked.filter(c => D.rows[c.id].late);
+  // the order goes when the first best seller reaches its order point, or when candies that make up 15% of what sells have
+  // reached theirs, whichever comes first
+  const trig = k => {
+    const L = C.filter(c => D.rows[c.id] && !D.rows[c.id].late && !D.isNew(c) && D.rows[c.id][k] != null).sort((a, b) => D.rows[a.id][k] - D.rows[b.id][k]); let q = 0;
+    for (const c of L) { q += D.part[c.id]; if (c.tier === 'A' || q >= 0.15) return {c, i: D.rows[c.id][k], many: c.tier !== 'A'}; } return null; };
+  const a = trig('by'), b = trig('quick');
+  D.first = a ? a.c : null; D.many = !!a && a.many; D.by = a ? a.i : tn + 399; D.last = b ? b.i : null; D.late = ranked.filter(c => D.rows[c.id].late);
   D.arrive = D.by + D.lead;
   // size: every candy on the shelf until the order after this one can be there
   D.size = r => { const arr = r || D.arrive, cv = num(S.cover_days) || 90; let lm = 0; for (let i = arr + cv - Math.min(cv, D.lead); i < arr + cv; i++) lm += D.full(i, [arr]);
     const spare = c => { const m = D.part[c.id] * lm; return (Z[c.tier] || 1.28) * Math.sqrt(Math.pow(err * m, 2) + m * each[c.id]); };
     const w = D.run(Math.min(720, arr - tn + 1)), left = w.left[w.left.length - 1]; let q = 0, n = 0; for (let i = arr; i < arr + cv; i++) n += D.full(i, [arr]); for (const c of C) if (D.part[c.id] > 0) q += Math.max(0, D.part[c.id] * n + spare(c) - num(left[c.id])); return Math.round(q); };
   D.kg = D.size();
+  // the order plan (owner, 22 Dec 2026: no order yet, learn from this batch first): two weeks of sales after the batch lands are
+  // read, and the plan is ready for the owner two days later, or nine days before the order-by date when there is time to learn more
+  { const next = R.way.filter(b => D.fills.includes(Math.max(tn + 1, dnum(b.eta || R.today))))[0], land = next ? Math.max(tn + 1, dnum(next.eta || R.today)) : Math.max(...D.fills.filter(i => i <= tn));
+    const read = land + 14, ready = Math.min(Math.max(read + 2, D.by - 9), Math.max(tn, D.by - 2)); D.plan = {land, landed: !next, name: next ? next.name : '', read: Math.min(read, ready), ready, by: D.by, stage: tn >= ready ? 'ready' : tn >= read ? 'draft' : 'learning'}; }
   // expected to run out before the next order can be there, even when it is sent on the day above
   D.short = ranked.filter(c => !D.rows[c.id].late && D.rows[c.id].end && D.rows[c.id].end < D.arrive);
   const at = Math.min(399, D.by - tn), pipe = i => Object.values(way.left[i]).reduce((q, x) => q + x, 0) + (R.way.reduce((q, b) => q + (Math.max(tn + 1, dnum(b.eta || R.today)) > tn + i ? (b.lines || []).reduce((z, l) => z + num(l.kg), 0) : 0), 0));
@@ -494,7 +523,7 @@ function alerts(R, input) {
   if (lowc.length) push('low', 2, lowc.length + (lowc.length === 1 ? ' candy is' : ' candies are') + ' running low', list(lowc.map(c => c.name + ' (' + dayN(c.days) + ')'), 5), 'candies:low');
   const outs = C.filter(c => c.status === 'out'), none = outs.filter(c => !c.onWay && c.tier && c.tier !== 'C');
   if (outs.length) push('out', 3, outs.length + (outs.length === 1 ? ' candy is' : ' candies are') + ' sold out', 'When they were on the shelf they made up ' + Math.round(100 * outs.reduce((q, c) => q + num(c.part), 0)) + '% of what sells. ' + kgs(outs.reduce((q, c) => q + c.onWay, 0)) + ' of them is on the way.', 'candies:out');
-  if (none.length) push('missing', 1, 'Sold out and not in the next batch', list(none.sort((a, b) => a.rank - b.rank).map(c => c.name + (c.rank <= 5 ? ' (best seller number ' + c.rank + ')' : ''))) + '.', 'plan');
+  if (none.length) push('missing', R.fc && R.fc.plan.stage === 'learning' ? 3 : 1, 'Sold out and not in the next batch', (R.fc && R.fc.plan.stage === 'learning' ? 'First in line in the order plan, ready about ' + nice(dstr(R.fc.plan.ready)) + ': ' : '') + list(none.sort((a, b) => a.rank - b.rank).map(c => c.name + (c.rank <= 5 ? ' (best seller number ' + c.rank + ')' : ''))) + '.', 'plan');
   const od = dnum(t.orderBy) - dnum(R.today), planned = (input.batches || []).some(b => b.status === 'plan');
   if (od <= 14 && R.candies.length && t.kg > 0) push('order', od <= 0 ? 1 : 2, od <= 0 ? 'Time to order the next batch' : 'Order the next batch by ' + nice(t.orderBy), 'The shelf and what is on the way reach the order point of ' + kgs(t.point) + (od <= 0 ? ' now' : ' then') + '.' + (planned ? ' You have a plan saved.' : ''), 'plan');
   const newp = Object.values(R.products).filter(p => !p.mix && !p.gift && p.pub && !R.byPid[p.id]);

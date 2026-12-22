@@ -112,5 +112,17 @@ test('the next order: sent before the first best seller runs short, lands with s
   const e = p.lines.filter(l => l.packs > 0).map(l => E.dnum(l.end)); assert(Math.max(...e) - Math.min(...e) <= 5, 'ends ' + e); assert(Math.min(...e) >= F.arrive + 90, 'covers the 90 days');
 });
 
+test('the order plan: learns two weeks from the batch, then is ready before the order-by date; waiting costs more', () => {
+  const m = () => [cnt('1', 40, '2027-01-19', '18:00'), cnt('2', 40, '2027-01-19', '18:00'), cnt('3', 40, '2027-01-19', '18:00')], way = {id: 'w', name: 'W', status: 'way', ordered: '2027-01-10', eta: '2027-01-25', lines: [{c: '1', kg: 150}, {c: '2', kg: 80}, {c: '3', kg: 80}]};
+  const b = long(); b.moves = m(); b.batches.push(way); const R = run(b), p = R.fc.plan, z = E.dnum('2027-01-25'); assert.equal(p.stage, 'learning'); assert.equal(p.land, z); assert.equal(p.read, z + 14); assert.equal(p.ready, Math.max(z + 16, p.by - 9)); assert(p.ready < p.by);
+  const q = R.fc.risk([p.by, p.by + 21]); assert(q[1].days > q[0].days && q[1].any >= q[0].any); assert(q[0].p['1'] < 0.5, 'risk ' + q[0].p['1']); assert.deepEqual(q, R.fc.risk([p.by, p.by + 21]));
+  const s = long(); s.moves = [cnt('1', 9, '2027-01-19', '18:00'), cnt('2', 9, '2027-01-19', '18:00'), cnt('3', 9, '2027-01-19', '18:00')]; assert.equal(run(s).fc.plan.stage, 'ready');
+});
+
+test('the order date stays put once a best seller is at its order point, and does not slide to the next one', () => {
+  const at = kg => { const b = long(); b.moves = [cnt('1', kg, '2027-01-19', '18:00'), cnt('2', 200, '2027-01-19', '18:00'), cnt('3', 200, '2027-01-19', '18:00')]; return run(b).fc; };
+  const pt = at(200).rows['1'].point, F = at(pt * 0.95); assert.equal(F.by, E.dnum('2027-01-20')); assert.equal(F.first.id, '1'); assert.equal(F.late.length, 0);
+});
+
 let bad = 0; for (const [n, f] of T) try { f(); console.log('ok   ' + n); } catch (e) { bad++; console.log('FAIL ' + n + ': ' + e.message); }
 console.log(bad ? bad + ' failed' : 'All ' + T.length + ' passed'); process.exit(bad ? 1 : 0);

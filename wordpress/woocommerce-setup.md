@@ -3440,5 +3440,11 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   each candy's weight against the others on the shelf the same days; Ready Mixes by recipe. Orders of 5 kg or more are spread out.
   Tried on past dates (`selfTest`, run again every day): off by 34% four weeks ahead, the earlier way (average since the batch,
   +10% a month, December x 1.5) by 62% and always too high, so those two assumptions are gone. The split was off by about 19%.
-  Order date: first best seller at its order point with the longest recent delivery time (34 days for batch 3). Size: every
+  Order date: first best seller at its order point, or candies making up 15% of sales at theirs, with the longest recent
+  delivery time (34 days for batch 3). Every candy has the same 95% reserve. Size: every
   candy on the shelf `cover_days` (90) after landing, plus a reserve. `review.js` checks all orders since August against the shop.
+- Order plan (22 Dec 2026, owner: no order yet, learn from this batch first, as few candies as possible may run out): stages
+  learning, draft, ready (`R.fc.plan`). Two weeks after the batch lands its sales are read against the forecast made before it
+  landed (kept in `meta/review` hist); the plan is ready two days later, or nine days before the order-by date when there is
+  time. `D.risk` plays the coming months 300 times (sales, each candy, stock, late batch, 10 to 34 days of delivery) and gives
+  each candy's chance of running out and what each week of waiting costs. The agent never orders: the owner decides.
