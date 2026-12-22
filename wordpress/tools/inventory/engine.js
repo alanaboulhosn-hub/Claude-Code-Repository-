@@ -4,7 +4,7 @@
  *
  * How the stock of a candy is worked out:
  *   the latest count is the anchor; everything that happened after it moves the level.
- *   - a website order leaves the shelf when it is marked packed; until then its candy is "kept for orders"
+ *   - a website order leaves the shelf when it is marked Fulfilled in WP Admin; until then it changes nothing
  *   - a Ready Mix takes its recipe; without a recipe the bag is shared equally over the candies of its group in stock
  *   - batches checked in, gifts, samples, sales outside the website and damaged candy are written down in the app
  *   - a bag that came back counts again only when somebody says it is back on the shelf
@@ -203,7 +203,7 @@ function compute(input, now) {
     c.low = old > 10 && c.kg > 0 ? r3(Math.max(0, c.kg - hint * s.useSince)) : c.kg;
     c.onWay = r3(onWay[c.id] || 0); c.eta = etaOf[c.id] || null;
     // days the candy could be bought
-    const zs = s.zeros.concat(off[c.pid] || []), out = i => zs.some(z => { const n = i * DAY + 10 * HOUR; return n >= z[0] && (!z[1] || n < z[1]); });
+    const zs = c.outs = s.zeros.concat(off[c.pid] || []), out = i => zs.some(z => { const n = i * DAY + 10 * HOUR; return n >= z[0] && (!z[1] || n < z[1]); });
     const ud = Object.keys(use[c.id]).sort(), f = ud.length ? dnum(ud[0]) : (s.first ? dnum(dayOf(s.first)) : null);
     let n14 = 0, u14 = 0, n45 = 0, u45 = 0, shT = 0, shU = 0, shN = 0;
     if (f != null) for (let i = tn - 1; i >= f && (n45 < 45 || shN < 75); i--) {

@@ -25,6 +25,11 @@ const low = C.filter(c => c.status === 'low' || c.status === 'check').sort((a, b
 out.push('RUNNING LOW: ' + (low.map(c => c.name + ' ' + k(c.kg) + ', ' + E.dayN(c.days || 0)).join('; ') || 'none'));
 out.push('SOLD OUT: ' + (gone.map(c => c.name + (c.onWay ? ' (' + k(c.onWay) + ' coming)' : ' (nothing coming)')).join('; ') || 'none'));
 out.push('NEEDS THE OWNER:'); for (const a of R.alerts) out.push('- [' + (a.sev === 1 ? 'now' : a.sev === 2 ? 'soon' : 'when possible') + '] ' + a.title + ': ' + a.text);
+const v = meta.review; // what the Inventory Specialist agent found on its last run (review.js)
+if (v && v.at && R.now - v.at < 3 * E.DAY) {
+  out.push('INVENTORY SPECIALIST, ' + E.nice(E.dayOf(v.at)) + ': ' + (v.headline || ''));
+  for (const n of v.notes || []) out.push('- ' + n);
+}
 return out.join('\n');
 }
 module.exports = report;

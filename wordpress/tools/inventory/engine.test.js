@@ -75,5 +75,17 @@ test('packaging follows the orders', () => {
   const [p] = E.packs([{id: 'x', name: 'Bags', count: 100, at: D('2027-01-10'), per: 'mix', n: 1, low: 99}], [ord(1, '2027-01-11', 'completed', ['2027-01-12'], {m: {50: 1500}})], NOW);
   assert.equal(p.left, 97); assert.equal(p.low_now, true);
 });
+test('the specialist: a second way of working out the shelf agrees, and finds a slip', () => {
+  const V = require('./review.js'), moves = [cnt('1', 1, '2027-01-02'), {id: 'b', kind: 'in', batch: 'b3', at: D('2027-01-05'), lines: [{c: '1', kg: 6}]}, {id: 'o', kind: 'out', reason: 'gift', at: D('2027-01-06'), lines: [{c: '1', kg: 0.5}]}];
+  const os = [ord(1, '2027-01-03', 'completed', ['2027-01-03'], {l: {1: 2000}}), ord(2, '2027-01-08', 'completed', ['2027-01-08'], {l: {1: 300}, m: {50: 500}})], R = run({moves, web: [{orders: os}]}); R.byN = {1: os[0], 2: os[1]};
+  const raw = os.map(o => ({n: o.n, g: Object.assign({}, o.l), at: o.p}));
+  assert.deepEqual(V.recount(R, moves, raw), []); raw[1].g[1] = 800; assert.equal(V.recount(R, moves, raw).length, 1);
+});
+test('the specialist: the order point covers the trip, and a sold-out candy is named late', () => {
+  const V = require('./review.js'), os = []; for (let i = 1; i <= 20; i++) os.push(ord(i, '2027-01-' + String(i).padStart(2, '0'), 'completed', ['2027-01-' + String(i).padStart(2, '0'), '10:00'], {l: {1: 500, 2: 500}}));
+  const R = run({moves: [cnt('1', 60, '2026-12-31'), cnt('2', 9.5, '2026-12-31')], web: [{orders: os}], settings: {season: {}, growth: 0, loss: 0, since: '2027-01-01'}}), A = V.analyse(R, {batches: [], kg: 50}), r = Object.fromEntries(A.rows.map(x => [x.id, x]));
+  assert(r['1'].point >= r['1'].rate * 17 - 0.01); assert(r['1'].by > '2027-02-01' && !r['1'].late); assert(r['2'].late); assert(r['2'].order > r['1'].order); assert.equal(A.orderBy, r['1'].by);
+});
+
 let bad = 0; for (const [n, f] of T) try { f(); console.log('ok   ' + n); } catch (e) { bad++; console.log('FAIL ' + n + ': ' + e.message); }
 console.log(bad ? bad + ' failed' : 'All ' + T.length + ' passed'); process.exit(bad ? 1 : 0);

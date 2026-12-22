@@ -3429,3 +3429,8 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   The owner added the connector the same evening (no sign-in: the secret is in the link); the page saved the shop's
   orders by itself at 21:55 (`meta/shop` by: live), with two orders marked packed at 21:51.
 - The Team Lead (daily) and the monthly CFO report read `meta/report`.
+- Agent "Fika Inventory Specialist" (scheduled task, every day 21:08 Beirut; owner's request, 22 Dec 2026). It runs
+  `wordpress/tools/inventory/review.js`: compares every order with the shop's raw orders, works out each candy's shelf a
+  second way, reads demand per candy, and gives each candy an order point, an order-by date and its part of the next order.
+  Its words and the figures go to `meta/review` (Batches screen, "Inventory Specialist") and into `meta/report`, which the
+  Team Lead reads. It never changes stock, orders or the shop.
