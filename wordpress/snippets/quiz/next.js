@@ -1,6 +1,6 @@
 // Returning customers: what their past mixes say about their taste, and their next mix.
-import {product,count,onShelf,sweets,ready} from './mix.js';
-import {affinity,labels} from './palate.js';
+import {product,onShelf,sweets,ready,may,odds,lead} from './mix.js';
+import {labels} from './palate.js';
 // A customer is {orders:[{day,items}]}, oldest order first. items: [candy, scoops of 100 g], or one Ready Mix bag.
 // Only for the owner's private preview, so the version for returning customers can be seen without an account:
 export const madeUp={orders:[
@@ -8,7 +8,8 @@ export const madeUp={orders:[
   {day:'2 November',items:[[124,1],[122,1],[116,1],[111,1],[103,1]]},
   {day:'29 November',items:[[122,1],[116,1],[117,1],[118,1],[109,1]]}]};
 export const leanings={sweet:'Sweet only',msweet:'Mostly sweet',even:'Half & half',msour:'Mostly sour',sour:'Sour only'};
-const sweetScoops={sweet:[5],msweet:[4],even:[2,3],msour:[1],sour:[0]};
+// how much of the mix is sweet
+const shareOf={msweet:[.6,.85],even:[.4,.6],msour:[.15,.4]};
 export const lastBag=c=>[...c.orders.at(-1).items].sort((x,y)=>y[1]-x[1]).map(i=>i[0]);
 export const timesHad=(c,id)=>c.orders.filter(o=>o.items.some(i=>i[0]===id)).length;
 // s.rated {id:'love'|'fine'|'no'}, s.keep {id:true|false}, s.likes, s.lean and s.rules are null until the customer changes them
@@ -34,50 +35,40 @@ export function learn(c,s){
  const kept=p=>s.keep[p.id]??s.rated[p.id]!=='fine';
  return {known:[...had.keys()],mixes,picks:fine,favourites:fine.filter(kept),lean:s.lean||lean,likes:s.likes||likes,rules:s.rules||(pork?[]:['gelatin-free'])};
 }
-export function allowed(t,s,bag=[]){
- const only=t.lean==='sweet'||t.lean==='sour';
- return sweets.filter(p=>onShelf(p)&&s.rated[p.id]!=='no'&&s.keep[p.id]!==false&&count(bag,p.id)<p.max
-  &&t.rules.every(r=>p.tags.includes(r))&&(!only||p.kind===t.lean));
-}
-const isBubs=id=>product(id).name.startsWith('BUBS');
-// how well a candy they have not had fits: their flavours first, then what goes with them, then the brand they buy
-export function fit(t,id){
- const hit=labels(id).filter(f=>t.likes.includes(f)).length;
- const flavour=hit?7:affinity({likes:t.likes,star:''},id)/12;
- // salty liquorice divides people, so it is only a surprise for someone who likes liquorice
- if(labels(id).includes('Liquorice')&&!t.likes.includes('Liquorice'))return -8;
- return flavour+(isBubs(id)&&t.favourites.some(f=>isBubs(f.id))?1:0);
-}
-const combos=(list,k)=>k===0?[[]]:list.flatMap((x,i)=>combos(list.slice(i+1),k-1).map(r=>[x,...r]));
-// 500 g: three scoops they love and two new ones. Fewer favourites on the shelf means more new ones, and the reverse.
-export function nextMix(t,s,bag=[]){
- const pool=allowed(t,s,bag),open=new Set(pool.map(p=>p.id));
- const favs=t.favourites.filter(f=>open.has(f.id)).slice(0,9);
- const fresh=pool.filter(p=>!t.known.includes(p.id)).map(p=>({id:p.id,score:fit(t,p.id)})).sort((x,y)=>y.score-x.score).slice(0,14);
- const goal=sweetScoops[t.lean];
- for(const loved of [3,2,4,1,5,0]){
-  let best=null,top=-Infinity;
-  for(const set of combos(favs,Math.min(loved,favs.length))){
-   const ids=set.map(f=>f.id);
-   for(const f of set)if(ids.length<loved&&product(f.id).max-count(bag,f.id)>1)ids.push(f.id);
-   if(ids.length!==loved)continue;
-   const base=set.reduce((v,f)=>v+f.score,0);
-   for(const extra of combos(fresh,5-loved)){
-    const all=ids.concat(extra.map(e=>e.id)),sweet=all.filter(id=>product(id).kind==='sweet').length;
-    const off=Math.min(...goal.map(g=>Math.abs(g-sweet)));
-    const same=extra.filter((e,i)=>extra.slice(0,i).some(o=>labels(o.id).some(f=>labels(e.id).includes(f)))).length;
-    const score=base+extra.reduce((v,e)=>v+e.score,0)-off*5-same*2;
-    if(score>top+1e-7){top=score;best=all}
-   }
-  }
-  if(best)return best;
+// The amount to suggest: the shop's (just over the average order), or just over their own average if they order more.
+const scoops=o=>o.items.reduce((v,[id,n])=>v+n*(ready(product(id))?5:1),0);
+export const usual=(c,start)=>Math.min(30,Math.max(start,Math.ceil(c.orders.reduce((v,o)=>v+scoops(o),0)/c.orders.length*1.05)));
+// Every candy they could get, surest first. own: {skip,chosen}, what they swapped in this mix.
+// What everyone buys most, moved up by what they told us (loved it) and by what they buy again and again. Having had a
+// candy once says little; having it in most of their bags says a lot (checked against the shop's repeat orders).
+export function nextRank(t,s,c,start,own,bag=[]){
+ const only=t.lean==='sweet'||t.lean==='sour'?t.lean:'';
+ const pool=sweets.filter(p=>may(p,t.rules,own.skip,bag)&&s.rated[p.id]!=='no'&&s.keep[p.id]!==false&&(!only||p.kind===only));
+ const known=id=>t.known.includes(id),orders=c.orders.length;
+ const score=new Map(pool.map(({id})=>{
+  const n=timesHad(c,id);
+  return [id,odds(id,only||'both')+(n?.8:0)+(n>1?.8*n/orders:0)+({love:3,fine:-1.2}[s.rated[id]]||0)+(s.keep[id]?2:0)+(labels(id).some(f=>t.likes.includes(f))?(s.likes?1:.3):0)];
+ }));
+ let tilt=0,ids;
+ const sweet=id=>product(id).kind==='sweet',sworn=id=>s.rated[id]==='love'||s.keep[id];
+ for(let i=0;i<40;i++){
+  const at=id=>score.get(id)+(sworn(id)?50:sweet(id)?tilt:0); // what they said they love comes first
+  ids=[...score.keys()].sort((x,y)=>at(y)-at(x));
+  const want=shareOf[t.lean],top=ids.slice(0,start),share=top.filter(sweet).length/top.length;
+  if(!want||!top.length||share>=want[0]&&share<=want[1])break;
+  tilt+=share<want[0]?.25:-.25;
  }
- return null;
+ // always something to discover: at least three candies they have not had, the first to go
+ if(t.picks.length){
+  const top=ids.slice(0,start),rest=ids.slice(start),out=[];
+  const fresh=rest.filter(id=>!known(id)).slice(0,Math.max(0,3-top.filter(id=>!known(id)).length));
+  for(const f of fresh){ // each takes the place of the least sure one they had, a sweet for a sweet if possible
+   const spare=id=>known(id)&&!sworn(id),like=top.findLastIndex(id=>spare(id)&&sweet(id)===sweet(f)),i=like<0?top.findLastIndex(spare):like;
+   if(i>=0)out.unshift(...top.splice(i,1));
+  }
+  const come=top.length<start?fresh.slice(0,start-top.length):[];
+  ids=[...top,...come,...out,...rest.filter(id=>!come.includes(id))];
+ }
+ return lead(ids,own.chosen);
 }
 export const soldOut=t=>t.favourites.filter(f=>!onShelf(product(f.id))).map(f=>f.id);
-export function nextSwaps(t,s,bag,ids,index){
- const rest=ids.toSpliced(index,1);
- return allowed(t,s,bag).filter(p=>p.id!==ids[index]&&count(bag,p.id)+count(rest,p.id)<p.max)
-  .sort((x,y)=>rank(y.id)-rank(x.id));
- function rank(id){const f=t.favourites.find(p=>p.id===id);return (ids.includes(id)?-20:0)+(f?8+f.score:fit(t,id))}
-}
