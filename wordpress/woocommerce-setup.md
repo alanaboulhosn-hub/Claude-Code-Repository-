@@ -3448,3 +3448,22 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   landed (kept in `meta/review` hist); the plan is ready two days later, or nine days before the order-by date when there is
   time. `D.risk` plays the coming months 300 times (sales, each candy, stock, late batch, 10 to 34 days of delivery) and gives
   each candy's chance of running out and what each week of waiting costs. The agent never orders: the owner decides.
+
+## 23 Dec 2026: "Find my mix" taste quiz, installed OFF (preview link only)
+- Owner: put the quiz on the website, not live, viewable through a preview link like Christmas; at the bottom left (the
+  help chat is bottom right), opening only when clicked. Snippet 357 "Fika: Find my mix quiz (switched off; preview link
+  only)", source wordpress/snippets/fika-quiz.php, built by build-quiz.py from wordpress/snippets/quiz/.
+- Private preview: https://swedishfikalb.com/?fika_quiz_preview=4b9e07c6a2 (also shows the help chat, to see both
+  corners; ?fika_quiz_preview=off ends it for someone logged in). Active in Code Snippets on purpose: an inactive
+  snippet does not run, so no link could work. Customers get nothing: no button, no script, and the quiz's own routes
+  answer 401 without the key. Switch: WooCommerce > Fika quiz (option fika_quiz_mode, unset = preview).
+- New customers: up to five questions, then a mix with reasons. Logged-in customers with a delivered order: rate the
+  last bag, correct their taste, next 500 g (normally three favourites and two new). In the preview the bar at the top
+  switches between the two; "made up" is an invented customer, for a visitor without delivered orders.
+- "Add mix to bag" fills the shop's own bag (fika_bag_v1) at the shop's prices and within "Max per order"; the bag
+  drawer opens. No order is made by the quiz. Nothing goes to Meta from the preview.
+- Stock, prices and labels are live. Flavour, bite and sourness per candy are in quiz/palate.js: a new candy must be
+  added there, with a tray picture in wordpress/quiz-pictures (uploaded as fika-quiz-<product id>.webp, 36 files, ids
+  2180-2215 in the media library). When Batch 3 candies go back in stock they join the quiz by themselves.
+- Checked: same mixes as the approved preview (480 answers), 23 customers' past bags read correctly, phone / tablet /
+  computer, pages without the bag drawer, Back button, Esc, limits, live preview link. Site check OK 48/48.
