@@ -3457,6 +3457,14 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   corners; ?fika_quiz_preview=off ends it for someone logged in). Active in Code Snippets on purpose: an inactive
   snippet does not run, so no link could work. Customers get nothing: no button, no script, and the quiz's own routes
   answer 401 without the key. Switch: WooCommerce > Fika quiz (option fika_quiz_mode, unset = preview).
+- **Goes on with Christmas (owner, 23 Dec 2026):** "activated with the christmas drop, and will not end when the
+  christmas event ends, instead similar to the chat bot, itll continue". The first time the Christmas look is switched
+  on (option fika_xm_on) the quiz goes on for everyone, once (option fika_quiz_xmas_done), and stays on after Christmas
+  is switched off, until changed in WooCommerce > Fika quiz. Same rule as the help chat (fika_help_xmas_start). The
+  Christmas preview link alone does not start it. GET /fika/v1/quiz (admin) says "waits for the Christmas look".
+- Both previews together, as on the day of the drop:
+  https://swedishfikalb.com/?fika_xm_preview=7c2e94b1d8&fika_quiz_preview=4b9e07c6a2 (links keep both keys). The quiz and
+  the help chat keep their pink and blue in the Christmas look.
 - New customers: up to five questions, then a mix with reasons. Logged-in customers with a delivered order: rate the
   last bag, correct their taste, next 500 g (normally three favourites and two new). In the preview the bar at the top
   switches between the two; "made up" is an invented customer, for a visitor without delivered orders.

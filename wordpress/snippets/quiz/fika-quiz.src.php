@@ -6,6 +6,8 @@
  *   ?fika_quiz_preview=<FIKA_QUIZ_KEY> shows the button to whoever opens that link (no login needed), nobody else;
  *   links on the page keep the key. For someone logged in (their pages are never cached) a cookie keeps the preview
  *   for the browser session; ?fika_quiz_preview=off ends it. WooCommerce > Fika quiz: Preview only / On for everyone.
+ * - GOES ON WITH CHRISTMAS: switches itself on for everyone when the Christmas look is switched on (once), then stays on
+ *   after Christmas is switched off, until changed in WooCommerce > Fika quiz. The same rule as the help chat.
  *   (The snippet itself has to stay active in Code Snippets: an inactive snippet does not run, so no link could work.)
  * - New customers: sweet or sour, flavours, labels and leave-outs, texture, bag size; then a mix with the reasons.
  *   Logged-in customers with a delivered order: rate the last bag, correct their taste, get the next 500 g (normally
@@ -77,6 +79,22 @@ if ( ! function_exists( 'fika_quiz_live' ) ) {
 			do_action( 'litespeed_control_set_nocache', 'fika quiz preview' );
 		}
 	}, 0 );
+	// The owner's wish (23 Dec 2026): the quiz goes on for everyone when the Christmas look is switched on (option
+	// fika_xm_on, the "Christmas look" button in the admin top bar), and stays on until the owner changes it, even after
+	// Christmas is switched off. It happens once: a later "Preview only" chosen in Fika quiz is kept.
+	// The Christmas preview link does not count: it leaves the option alone.
+	function fika_quiz_xmas_start() {
+		if ( ! get_option( 'fika_xm_on' ) || get_option( 'fika_quiz_xmas_done' ) ) {
+			return;
+		}
+		update_option( 'fika_quiz_xmas_done', gmdate( 'c' ), false );
+		update_option( 'fika_quiz_mode', 'on', true );
+	}
+	foreach ( array( 'update_option_fika_xm_on', 'add_option_fika_xm_on' ) as $fika_quiz_h ) {
+		add_action( $fika_quiz_h, 'fika_quiz_xmas_start', 20 );
+	}
+	add_action( 'init', 'fika_quiz_xmas_start', 5 ); // in case Christmas was switched on some other way
+
 	foreach ( array( 'update_option_fika_quiz_mode', 'add_option_fika_quiz_mode' ) as $fika_quiz_h ) {
 		add_action( $fika_quiz_h, function () { do_action( 'litespeed_purge_all', 'Fika quiz: setting changed' ); } );
 	}
@@ -208,7 +226,7 @@ if ( ! function_exists( 'fika_quiz_live' ) ) {
 			'permission_callback' => function () { return current_user_can( 'manage_woocommerce' ); },
 			// ?customer=<id>: the past bags the quiz would start from for that customer
 			'callback'            => function ( $req ) {
-				$out = array( 'on' => fika_quiz_live(), 'version' => FIKA_QUIZ_VERSION, 'preview' => home_url( '/?fika_quiz_preview=' . FIKA_QUIZ_KEY ) );
+				$out = array( 'on' => fika_quiz_live(), 'version' => FIKA_QUIZ_VERSION, 'preview' => home_url( '/?fika_quiz_preview=' . FIKA_QUIZ_KEY ), 'christmas' => get_option( 'fika_quiz_xmas_done' ) ? 'went on ' . get_option( 'fika_quiz_xmas_done' ) : 'waits for the Christmas look' );
 				if ( $req->get_param( 'customer' ) ) {
 					$out['orders'] = fika_quiz_orders( absint( $req->get_param( 'customer' ) ) );
 				}
@@ -239,6 +257,7 @@ if ( ! function_exists( 'fika_quiz_live' ) ) {
 					<tr><th>Show the quiz</th><td>
 						<label style="display:block;margin:4px 0"><input type="radio" name="fika_quiz_mode" value="preview" <?php checked( ! $on ); ?>> Preview only (whoever opens the link below)</label>
 						<label style="display:block;margin:4px 0"><input type="radio" name="fika_quiz_mode" value="on" <?php checked( $on ); ?>> On for every visitor</label>
+						<p class="description"><?php echo get_option( 'fika_quiz_xmas_done' ) ? 'It went on with the Christmas look. It stays on after Christmas, until you change it here.' : 'It goes on by itself when the Christmas look is switched on, and stays on after Christmas, until you change it here.'; ?></p>
 					</td></tr>
 					<tr><th>Preview link</th><td><a href="<?php echo esc_url( $link ); ?>" target="_blank"><code><?php echo esc_html( $link ); ?></code></a></td></tr>
 				</table>
@@ -268,6 +287,10 @@ if ( ! function_exists( 'fika_quiz_live' ) ) {
 <button type="button" id="fkqz-b" aria-haspopup="dialog"><img src="data:image/webp;base64,%ICON%" width="36" height="36" alt=""><span>Find my mix</span></button>
 <style id="fkqz-css">
 %BUTTON_CSS%
+<?php if ( '' !== $k ) : // both previews open: the Christmas preview's note makes room for the button and the quiz ?>
+@media (max-width:700px){#xmPvNote{bottom:80px!important}}
+html.fkqz-on #xmPvNote{display:none}
+<?php endif; ?>
 </style>
 <script id="fkqz-js">
 (function () {
