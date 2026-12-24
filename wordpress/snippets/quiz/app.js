@@ -1,8 +1,8 @@
 // The taste quiz on the shop: opens in a panel over the page, from the button at the bottom left.
 // boot(data) runs once, on the first click. Everything lives in a shadow root, so the page's styles and the quiz's
 // never touch. data: {css,pics,candies,me,saved,preview,in,account,own,api,nonce} (see fika-quiz.php).
-import {onShelf,product,money,wt,ready,price,count,diets,note,sweets,blank,valid,ranked,ladder,may} from './mix.js';
-import {flavors,labels} from './palate.js';
+import {onShelf,product,money,wt,ready,price,count,diets,note,blank,valid,ranked,ladder,odds,fits,offer,closest} from './mix.js';
+import {flavors,labels,answers} from './palate.js';
 import {madeUp,leanings,lastBag,timesHad,freshTaste,learn,nextRank,usual,soldOut} from './next.js';
 import {SITE} from './data.js';
 const PICS=SITE.pics;
@@ -105,13 +105,29 @@ function openBag(){
 
 const title=(t,sub)=>`<h1>${t}</h1><p class="intro">${sub}</p>`;
 const mixCells={sweet:[109,106,99],sour:[122,112,116],both:[103,'mix-both',113]};
-// the only question: one tap and the mix is there
-function taste(){
- const tell={sweet:'Soft, fruity and mellow',sour:'Give me that zing',both:'Sweet with a sour kick'};
- return sheet({cl:'q1',count:'One quick question',ask:title('Sweet or sour?','Tap one and we’ll fill your bag.'),
- stage:tray(['sweet','both','sour'].map(k=>bin('taste',k,a.taste===k,tastes[k],mixCells[k].map(i=>cell(i)).join(''),tell[k],'row')),3,'Taste'),
- more:SITE.in?'':`<p class="info">Ordered before? <a href="${SITE.account}">Log in</a> and we’ll start from your last bag.</p>`,
- go:'<div class="small">'+(me?btn('person','Start from my last bag','link','returning'):'')+btn('own','I’ll pick my own','link')+'</div>'});
+// ---- three questions, one tap each ----
+const tell={sweet:'Soft, fruity and mellow',sour:'Give me that zing',both:'Sweet with a sour kick'};
+const options=q=>q==='taste'?['sweet','both','sour'].map(key=>({key,name:tastes[key],tell:tell[key],ids:mixCells[key]})):answers(q,offer(a,bag));
+const asked={taste:['Sweet or sour?','Three quick taps and we’ll fill your bag.'],texture:['Which texture?','What do you like to bite into?'],flavor:['Which flavour?','Last one, then your mix is ready.']};
+// a question with one answer left on the shelf is not worth asking
+const DONE=9;
+const asks=()=>['taste','texture','flavor'].filter(q=>q==='taste'||!a.taste||options(q).length>1);
+function question(){
+ const q=asks()[step-1],all=options(q),n=Math.max(3,all.length);
+ return sheet({cl:'q',back:step>1?backLink('back'):'',count:'Question '+step+' of '+asks().length,ask:title(...asked[q]),
+ stage:tray(all.map(o=>bin(q,o.key,a[q]===o.key,o.name,Array.from({length:n},(_,i)=>cell(o.ids[i%o.ids.length])).join(''),o.tell,'row')),n,asked[q][0]),
+ more:step>1||SITE.in?'':`<p class="info">Ordered before? <a href="${SITE.account}">Log in</a> and we’ll start from your last bag.</p>`,
+ go:'<div class="small">'+(step>1?btn(q,'I like them all','link','any'):(me?btn('person','Start from my last bag','link','returning'):'')+btn('own','I’ll pick my own','link'))+'</div>'});
+}
+// one tap: the next question, or the mix
+function choose(q,v){
+ if(a[q]!==v){a={...a,[q]:v,skip:[],chosen:[]};moved=false;}
+ if(!offer(a,bag).length)return problem('There’s nothing on the shelf for that right now. Try another one.');
+ const list=asks();
+ for(const k of ['texture','flavor'])if(!list.includes(k)||a[k]!=='any'&&!options(k).some(o=>o.key===a[k]))a[k]=''; // sold out for this taste: ask again
+ const next=list[list.indexOf(q)+1];
+ if(!next&&!fill())return problem('There’s nothing on the shelf for that right now. Try another one.');
+ step=next?list.indexOf(next)+1:DONE;render();
 }
 const listWords=items=>new Intl.ListFormat('en').format(items);
 const backLink=(k,v)=>`<button class="backlink" ${action(k,v)}><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M6.500 1.500 2 6l4.500 4.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>`;
@@ -187,22 +203,24 @@ function fill(){
  const back=page==='returning',t=back&&learned();
  const start=back?usual(who,SITE.start):SITE.start,ids=back?nextRank(t,mine,who,start,own,bag):ranked(a,bag);
  if(!ids.length)return false;
- plan=ladder(ids,start,bag,(back?own:a).chosen);
+ plan=ladder(ids,start,bag,(back?own:a).chosen,back?[]:closest(a,ids));
  size=moved?Math.max(1,Math.min(size,plan.steps.length)):plan.size;shown=onShow().length;
  newTo=back?id=>t.picks.length>0&&!t.known.includes(id):()=>false;
  const picked=(back?own:a).chosen;
- subOf=id=>picked.includes(id)?'You swapped this in':back?because(t,id):note[id];
+ const liked=back?[]:[...ids].sort((x,y)=>odds(y,a.taste)-odds(x,a.taste)).slice(0,5);
+ const why=id=>({5:'Your flavour and texture',3:'Your flavour',2:'Your texture'})[fits(a,id)]||(liked.includes(id)?'Customer favourite':'');
+ subOf=id=>picked.includes(id)?'You swapped this in':back?because(t,id):(why(id)?`<em class="why">${why(id)}</em> · `:'')+note[id];
  return true;
 }
-const listHead=(extra='')=>`<div class="head"><h2>In your mix</h2>${extra||'<span>Surest picks first</span>'}</div>`;
+const listHead=(extra='')=>`<div class="head"><h2>In your mix</h2>${extra||'<span>Best match first</span>'}</div>`;
 const allergy=rules=>`<p class="info">${rules.some(d=>d==='vegan'||d==='gelatin-free')?'':'<b>Some picks may contain pork gelatin.</b> '}We go by Fika’s product labels. For allergies, check with ${ext('https://wa.me/96179411565','Fika')} before ordering.</p>`;
 function result(){
- const kind={sweet:'sweet candies',sour:'sour candies',both:'sweet and sour candies'}[a.taste];
- return sheet({cl:'done',back:backLink('back'),count:'Picked for you',ask:title('Your Fika mix','The '+kind+' our customers choose most.'),stage:mixTray(newTo),
+ const kind={sweet:'Sweet',sour:'Sour',both:'Sweet and sour'}[a.taste],said=['texture','flavor'].flatMap(q=>options(q).filter(o=>o.key===a[q]).map(o=>o.name.toLowerCase().replace('&','and')));
+ return sheet({cl:'done',back:backLink('back'),count:'Picked for you',ask:title('Your Fika mix',said.length?[kind,...said].join(', ')+'. Your best matches come first.':'The '+kind.toLowerCase()+' candies our customers choose most.'),stage:mixTray(newTo),
  more:listHead()+receipt(subOf)+part2('Only sweets labelled',`<div class="tags" role="group" aria-label="Required labels">${Object.entries(diets).map(([k,name])=>tagbtn('diet',k,a.rules.includes(k),name)).join('')}</div>`)+allergy(a.rules),
  go:'<div class="fill">'+amount()+btn('addMix','','primary wide')+'</div>'});
 }
-const quiz=()=>step===1?taste():result();
+const quiz=()=>step===DONE?result():question();
 
 // ---- returning customers ----
 const rateWords={love:['heart','Loved it'],fine:['check','Fine'],no:['close','Not again']};
@@ -310,12 +328,6 @@ function toggle(list,v){if(list.includes(v))list.splice(list.indexOf(v),1);else 
 function problem(text){
  $('.error').textContent=text;$('.error').scrollIntoView({block:'nearest'});
 }
-// one tap on the question: the mix
-function choose(v){
- if(a.taste!==v){a=blank();a.taste=v;moved=false;}
- if(!fill())return problem('There’s nothing on the shelf for that right now. Try another one.');
- step=2;render();
-}
 function diet(k){
  toggle(a.rules,k);
  if(!fill()){toggle(a.rules,k);fill();return toast('No sweets on the shelf fit all of those.');}
@@ -336,13 +348,13 @@ root.addEventListener('click',e=>{
  if(['rate','keep','lean','nlike','nrule'].includes(k)){tweak(k,v);return}
  switch(k){
   case 'shut':shut();break;
-  case 'taste':choose(v);break;
+  case 'taste':case 'texture':case 'flavor':choose(k,v);break;
   case 'diet':diet(v);break;
   case 'own':if(location.pathname===new URL(SITE.own,location.href).pathname)shut();else visit(SITE.own);break;
   case 'person':page=v;if(v==='quiz')reset();else restart();render();break;
   case 'allrows':allRows=true;render(false);break;
   case 'part':goPart(id);break;
-  case 'back':step=1;render();break;
+  case 'back':step=step===DONE?asks().length:Math.max(1,step-1);render();break;
   case 'swap':swap(id);break;
   case 'replace':change(...v.split(',').map(Number));break;
   case 'leave':change(id);break;
@@ -374,7 +386,7 @@ export function open(from){
  syncBag();
  // pick up where they left off, unless that mix is in the bag already
  if(added)page==='quiz'?reset():restart();
- else if(plan&&(page==='quiz'?step===2:part===3)&&!fill()){step=1;part=1;}
+ else if(plan&&(page==='quiz'?step===DONE:part===3)&&!fill()){step=1;part=1;}
  // the shop's fish cursor
  host.style.setProperty('--cur',getComputedStyle(document.body).cursor);
  if(from)host.style.setProperty('--curp',getComputedStyle(from).cursor);
@@ -384,6 +396,8 @@ export function open(from){
  document.documentElement.classList.add('fkqz-on');
  history.pushState({fikaQuiz:1},''); // the phone's Back button closes the quiz, not the page
  render();
+ // the pictures of the next questions and the mix, so they are there when tapped
+ for(const id of ['empty',...offer({taste:'both',rules:a.rules})])new Image().src=PICS+id+'.webp';
 }
 function hide(){
  if(!isOpen)return;

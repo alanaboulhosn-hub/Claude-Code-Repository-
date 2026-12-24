@@ -9,13 +9,15 @@
  * - GOES ON WITH CHRISTMAS: switches itself on for everyone when the Christmas look is switched on (once), then stays on
  *   after Christmas is switched off, until changed in WooCommerce > Fika quiz. The same rule as the help chat.
  *   (The snippet itself has to stay active in Code Snippets: an inactive snippet does not run, so no link could work.)
- * - New customers: ONE question (sweet, sour or both), one tap, and the mix is there. Logged-in customers with a
- *   delivered order: rate the last bag (or skip), then their next mix; "Change my taste" is there for who wants it.
- *   Their answers are kept with their account (user meta fika_quiz_taste).
+ * - New customers: THREE questions, one tap each (sweet or sour, texture, flavour: three or four answers, from what is on
+ *   the shelf), and the mix is there. Logged-in customers with a delivered order: rate the last bag (or skip), then
+ *   their next mix; "Change my taste" is there for who wants it. Their answers are kept with their account (user meta
+ *   fika_quiz_taste).
  * - How much: the suggestion is just over the shop's average order (candy, without delivery, last 30 days), and just
  *   over the customer's own average if they order more. A slider and a box to type in change it, 100 g at a time.
  *   Smaller: the candies we are least sure they will like go first; what is left is always the surest (quiz/mix.js).
- * - How sure we are of a candy comes from the shop's own orders, worked out once a day (fika_quiz_learn).
+ * - How sure we are of a candy: first how well it fits their answers, then what the shop's own orders say, worked out
+ *   once a day (fika_quiz_learn).
  * - "Add mix to bag" puts the candies in the shop's own bag (localStorage fika_bag_v1), at the shop's own prices and
  *   within the "Max per order" limits; the usual bag, rewards and checkout do the rest. No order is made here.
  * - Names, prices, labels, stock and limits are read from the shop each time the quiz opens. What each candy tastes of
@@ -75,6 +77,15 @@ if ( ! function_exists( 'fika_quiz_live' ) ) {
 		}
 	} );
 	// a page shown with the preview is never kept in the page cache
+	// The product list written into every page (fika-products-inline.php, kept 12 hours) holds an address per candy, made from
+	// the page that happened to be open when it was put together. When that was a preview, its key does not belong there.
+	add_filter( 'transient_fika_products_json', function ( $json ) {
+		if ( ! is_string( $json ) || false === strpos( $json, '_preview=' ) ) {
+			return $json;
+		}
+		return preg_replace( '/fika_(?:quiz|xm)_preview=[0-9A-Za-z]*(?:' . preg_quote( chr( 92 ) . 'u0026', '/' ) . '(?:#038;|amp;)?)?/', '', $json );
+	} );
+
 	add_action( 'template_redirect', function () {
 		if ( ! fika_quiz_live() && fika_quiz_previewing() ) {
 			if ( ! defined( 'DONOTCACHEPAGE' ) ) {

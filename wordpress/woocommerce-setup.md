@@ -3465,10 +3465,21 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - Both previews together, as on the day of the drop:
   https://swedishfikalb.com/?fika_xm_preview=7c2e94b1d8&fika_quiz_preview=4b9e07c6a2 (links keep both keys). The quiz and
   the help chat keep their pink and blue in the Christmas look.
-- **One question (owner, 23 Dec 2026: "5 questions are too many for a first time buyer").** New customers: sweet, sour or
-  both; that tap makes the mix. Open, choose, add: three taps to a full bag. Labels (gelatin-free on from the start),
-  swaps and the allergy line sit under the mix for who wants them. Replayed on 338 past orders, more questions did not
-  pick better candies than this one does.
+- **Three questions, one tap each (owner, 24 Dec 2026).** Five were "too many for a first time buyer" (23 Dec), then one
+  was "definitely not enough and to the customer will look scammy": sweet or sour, then texture, then flavour, with 3-4
+  answers each. Five taps from the shop page to a full bag. "I like them all" skips a texture or flavour. Labels
+  (gelatin-free on from the start), swaps and the allergy line sit under the mix.
+- **What falls where** (quiz/palate.js; an answer shows only while a candy for it is on the shelf). One texture each:
+  Soft = Peaches, Tutti Frutti Rings, Lemon Raspberry Skull, Tutti Frutti Sour Melon, Loose Teeth, BUBS ovals, the
+  diamond, Cola and Bubblegum Skull. Chewy = Forest Berries, Tutti Frutti Passion, Tutti Frutti Sour, Fruity Lemon Mix
+  Skulls, Swedish Fish, Raspberry Salty Licorice Skulls. Sugar-coated = Sugared Strawberries, Sugared Apples, Sour
+  Cherries, Watermelon Pacifier, Raspberry Bites, Sour Pineapple, Sour Swedish Fish, the three Fizzy ones. Filled = Red
+  Ammo, Rhubarb Bites, Sour Strawberries. Flavours: Berries (with cherry), Peach & apple (with rhubarb, pear), Melon &
+  lemon (with pineapple), Tutti frutti (with cola, bubblegum, banana toffee). Our own sorting: the owner has not
+  confirmed it yet.
+- **What the answers do:** candies with their flavour AND texture lead and get 200 g (up to two), then their flavour, then
+  their texture, then what customers pick most. Each candy in the list says why it is there. Asked for both: the last two
+  left are one sweet and one sour.
 - **How much (owner):** the suggestion is the first 100 g step at least 5% over the average order of the last 30 days (by
   the day it was placed, without delivery; 90 days if fewer than 30 orders), kept between 500 g and 2 kg. It moves with
   the average by itself. A returning customer who orders more is offered 5% over their own average. Under the mix a slider
@@ -3476,18 +3487,21 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - **Smaller = the least sure candy goes first (owner), never at random.** The mix is a ladder, surest candy first
   (ladder() in quiz/mix.js); an amount is always the first steps of it, so sliding back brings the same candies back.
   Bigger: the next surest candies come in, then second scoops. A candy they swap in themselves is the last to go.
-- **How sure:** fika_quiz_learn() works it out once a day from 180 days of orders: how often a candy is in a bag on days it
-  is on sale, for mixed, only-sweet and only-sour bags (free mystery tastes and Ready Mixes left out). Returning
-  customers: loved and often bought come first, "Not again" never comes back, at least three new ones where the shelf
-  allows. On past orders the three surest were really in the bag about 7 times in 10, the whole mix 5 in 10. To see the
-  numbers: GET /fika/v1/quiz?learnt=1 (admin). The public data has the scores and the suggested amount, never the average.
+- **How sure:** their answers first; between candies that fit equally well, fika_quiz_learn() decides. It works out
+  once a day from 180 days of orders: how often a candy is in a bag on days it is on sale, for mixed, only-sweet and
+  only-sour bags (free mystery tastes and Ready Mixes left out). Returning customers: loved and often bought come
+  first, "Not again" never comes back, at least three new ones where the shelf allows. To see the numbers: GET
+  /fika/v1/quiz?learnt=1 (admin). The public data has the scores and the suggested amount, never the average.
 - Returning customers: rate the last bag or skip, then the next mix; "Change my taste" is there for who wants it. In the
   preview the bar at the top switches between the two; "made up" is an invented customer, for a visitor without orders.
 - "Add mix to bag" fills the shop's own bag (fika_bag_v1) at the shop's prices and within "Max per order"; the bag
   drawer opens. No order is made by the quiz. Nothing goes to Meta from the preview.
-- Stock, prices and labels are live. A new candy needs its flavour in quiz/palate.js, its line in
+- Stock, prices and labels are live. A new candy needs its texture and flavour in quiz/palate.js, its line in
   quiz/mix.js (sweets) and a tray picture in wordpress/quiz-pictures (uploaded as fika-quiz-<product id>.webp, 36 files, ids
   2180-2215 in the media library). When Batch 3 candies go back in stock they join the quiz by themselves.
-- Checked: 615 mixes at every slider position (17,080): the candy taken out is always the least sure one left; dragging,
+- 24 Dec: the candy list written into every page (fika_products_json, kept 12 hours) had been put together while a preview
+  was open, so the add-to-cart addresses in it held the preview key on customers' pages for a few minutes. Nothing uses
+  those addresses and the quiz stayed hidden. The quiz snippet now takes preview keys out of that list.
+- Checked: 10,482 mixes at every slider position (280,210): the candy taken out is always the least sure one left; dragging,
   arrow keys, typing, limits, swaps, labels, bag amount and price the same as the button; phone / tablet / computer, live
   preview, Christmas preview. Nobody has tried the returning version logged in as a real customer yet.
