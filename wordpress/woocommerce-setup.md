@@ -3505,3 +3505,6 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - Checked: 10,482 mixes at every slider position (280,210): the candy taken out is always the least sure one left; dragging,
   arrow keys, typing, limits, swaps, labels, bag amount and price the same as the button; phone / tablet / computer, live
   preview, Christmas preview. Nobody has tried the returning version logged in as a real customer yet.
+- 25 Dec, owner: BUBS Fruity Lemon Mix Skulls (Mini) (product 118) taken off the shop (hidden + out of stock). Checked:
+  gone from home, Mix your own (All 16) and Ready Mix; site check OK 48/48. Unpacked open orders holding it: #1847,
+  #1850 (100 g each).
