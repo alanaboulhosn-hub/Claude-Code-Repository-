@@ -9,7 +9,7 @@ const PICS=SITE.pics;
 const host=document.createElement('div');host.id='fkqz';
 const root=host.attachShadow({mode:'open'});
 root.innerHTML=`<style>${SITE.css}</style><div class="veil" data-do="shut"></div>
-<section class="quiz" role="dialog" aria-modal="true" aria-label="Find my mix">
+<section class="quiz" role="dialog" aria-modal="true" aria-label="Help me choose">
 ${SITE.preview?'<div class="prev"></div>':''}
 <div class="frame"><div class="scroller"><main tabindex="-1"></main></div>
 <button class="shut" data-do="shut" aria-label="Close"></button>
@@ -91,7 +91,7 @@ function add(ids){
  try{localStorage.setItem(KEY,JSON.stringify(s))}catch{toast('Your browser didn’t let us save the bag.');return false;}
  syncBag();
  window.dispatchEvent(new CustomEvent('fikabag',{detail:'quiz'}));
- if(!SITE.preview)try{window.fikaTrack?.('AddToCart',{value:ids.reduce((v,id)=>v+product(id).price,0)/100,currency:'USD',content_name:'Find my mix',content_ids:unique(ids).map(String)})}catch{}
+ if(!SITE.preview)try{window.fikaTrack?.('AddToCart',{value:ids.reduce((v,id)=>v+product(id).price,0)/100,currency:'USD',content_name:'Help me choose',content_ids:unique(ids).map(String)})}catch{}
  return true;
 }
 // another page of the shop (in the private preview, with its key)

@@ -1,6 +1,6 @@
 <?php
 /**
- * Fika: "Find my mix", the taste quiz. A button at the bottom left of every page (the help chat has the bottom right);
+ * Fika: "Help me choose", the taste quiz. A button at the bottom left of every page (the help chat has the bottom right);
  * the quiz opens in a panel only when it is clicked.
  * - INSTALLED OFF: customers see nothing, no page prints anything. Private preview: any shop page with
  *   ?fika_quiz_preview=<FIKA_QUIZ_KEY> shows the button to whoever opens that link (no login needed), nobody else;
@@ -363,7 +363,7 @@ if ( ! function_exists( 'fika_quiz_live' ) ) {
 		?>
 		<div class="wrap">
 			<h1>Fika quiz</h1>
-			<p>"Find my mix": the taste quiz behind the button at the bottom left of the shop.</p>
+			<p>"Help me choose": the taste quiz behind the button at the bottom left of the shop.</p>
 			<form method="post"><?php wp_nonce_field( 'fika_quiz' ); ?>
 				<table class="form-table">
 					<tr><th>Show the quiz</th><td>
@@ -396,7 +396,7 @@ if ( ! function_exists( 'fika_quiz_live' ) ) {
 			'account' => home_url( '/my-account/' ),
 		);
 		?>
-<button type="button" id="fkqz-b" aria-haspopup="dialog"><img src="data:image/webp;base64,%ICON%" width="36" height="36" alt=""><span>Find my mix</span></button>
+<button type="button" id="fkqz-b" aria-haspopup="dialog"><img src="data:image/webp;base64,%ICON%" width="36" height="36" alt=""><span>Help me choose</span></button>
 <style id="fkqz-css">
 %BUTTON_CSS%
 <?php if ( '' !== $k ) : // both previews open: the Christmas preview's note makes room for the button and the quiz ?>

@@ -3521,3 +3521,5 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - RT cash: #1848 $22.40 vs $27.40; #1850 $30.00 vs $30.20 on the shop (owner: 100 g Lemon Mix Skulls taken off the same day, was $33.00).
   Still at pickup since November: #1725, #1743, #1770, #1788, #1789, #1810. Not in RT: #1777, #1829.
 - WhatsApp codes 19-26 Dec: 7 customers asked for a code, all 7 confirmed and each then placed an order. All sends accepted.
+- 26 Dec 2026, owner: the quiz is now called "Help me choose" for customers (button, dialog name, Meta content_name); it
+  was "Find my mix". The snippet title in WP admin keeps the old name. Version 564ab0fd11, still off.
