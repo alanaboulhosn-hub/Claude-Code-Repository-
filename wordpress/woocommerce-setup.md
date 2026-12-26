@@ -3508,3 +3508,16 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - 25 Dec, owner: BUBS Fruity Lemon Mix Skulls (Mini) (product 118) taken off the shop (hidden + out of stock). Checked:
   gone from home, Mix your own (All 16) and Ready Mix; site check OK 48/48. Unpacked open orders holding it: #1847,
   #1850 (100 g each).
+
+## RT export of 26 Dec applied (owner)
+- 808 parcels, 750 matched by tracking. Dry run (rt8 plan.py, scratch) then fika_rtd_apply through temporary route 358
+  (deleted; route answers 404 after); snippet 94 live = git; each order re-checked against the dry run before it
+  changed; all 21 re-read after: match. Note "from the RT export of 26 Dec" (RT time 26 Dec 17:40 Beirut).
+- 14 Completed (Delivered): #1835 (was Failed on 14 Dec, delivered after all), #1836-#1846, #1848, #1849. RT step only:
+  #1847 collected by pickup; #1850-#1854 at RT warehouse; #1855 parcel created. After: 775 completed, 15 processing,
+  33 failed, 15 cancelled. Site check OK 48/48; loyalty audit: stored totals match, only the known items.
+- #1835's mystery taste went out with the parcel, but it had been saved again on 14 Dec, so the customer still has it
+  for their next order: owner to decide.
+- RT cash: #1848 $22.40 vs $27.40; #1850 $30.00 vs $33.00 on the shop (owner sends 900 g, shop order not changed yet).
+  Still at pickup since November: #1725, #1743, #1770, #1788, #1789, #1810. Not in RT: #1777, #1829.
+- WhatsApp codes 19-26 Dec: 7 customers asked for a code, all 7 confirmed and each then placed an order. All sends accepted.
