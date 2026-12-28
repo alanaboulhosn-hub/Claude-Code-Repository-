@@ -3523,3 +3523,4 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - WhatsApp codes 19-26 Dec: 7 customers asked for a code, all 7 confirmed and each then placed an order. All sends accepted.
 - 26 Dec 2026, owner: the quiz is now called "Help me choose" for customers (button, dialog name, Meta content_name); it
   was "Find my mix". The snippet title in WP admin keeps the old name. Version 564ab0fd11, still off.
+- 28 Dec 2026, owner: BUBS Cola Skull (124) back on the shop, some still on the shelf (in stock + visible).
