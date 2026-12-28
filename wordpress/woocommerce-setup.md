@@ -3544,3 +3544,6 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - Delivery day: RT's live updates stopped on 5 Nov, so it is the order day + 3, kept between the last RT list that said
   not delivered and the list that said Delivered; the owner can correct it on the card. RT lists must come at least
   every 2 days for the window to work.
+- **After every RT export: add its time to wordpress/tools/followup/rt-lists.json** (Beirut time, also when nothing
+  changed), commit and push, then run sync.js and save feed/current. The owner sends the list daily; the scheduled task
+  "Fika RT list reminder" (20:37 Beirut) runs rt-due.js and reminds the owner only when that day's list is missing.
