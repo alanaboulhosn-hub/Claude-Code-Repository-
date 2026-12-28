@@ -3524,3 +3524,12 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - 26 Dec 2026, owner: the quiz is now called "Help me choose" for customers (button, dialog name, Meta content_name); it
   was "Find my mix". The snippet title in WP admin keeps the old name. Version 564ab0fd11, still off.
 - 28 Dec 2026, owner: BUBS Cola Skull (124) back on the shop, some still on the shelf (in stock + visible).
+
+## RT export of 28 Dec applied (owner)
+- 810 parcels, 752 matched by tracking. Same way as 26 Dec (dry run, then fika_rtd_apply through temporary route 359,
+  deleted; route answers 404 after); snippet 94 live = git; all 8 orders re-read after: match. Note "from the RT export
+  of 28 Dec" (RT time 28 Dec 23:52 Beirut).
+- 4 Completed (Delivered): #1850, #1852, #1853, #1854. RT step only: #1851 return to warehouse (customer did not answer
+  the driver; stays Processing), #1855 and #1856 collected by pickup, #1857 parcel created. After: 779 completed,
+  13 processing, 33 failed, 15 cancelled. Site check OK 48/48; loyalty audit: only the known items.
+- RT cash: #1850 $30.00 vs $30.20 on the shop (known). Not in RT: #1777, #1829.
