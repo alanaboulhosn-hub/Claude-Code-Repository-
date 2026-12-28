@@ -1,10 +1,16 @@
 #!/usr/bin/env node
 /*
- * Fika follow-up: the list of customers whose order was delivered in the last 14 days, for the private "Fika follow-up"
- * page (an Artifact with its own database), so the owner can ask them about the candies 2 to 5 days after delivery.
+ * Fika follow-up: the two lists behind the private "Fika follow-up" page (an Artifact with its own database).
  * It only READS the shop. The output holds names and phone numbers: keep it out of git, print nothing from it.
  *
  *   node wordpress/tools/followup/sync.js --out <dir>      writes <dir>/feed.json (the document "feed/current")
+ *                                                          and    <dir>/once.json (the document "feed/once")
+ *
+ * feed.json, "Just delivered": orders delivered in the last 14 days, to ask about the candies 2 to 5 days after delivery.
+ * once.json, "Didn't come back": everyone who ordered on one single day (list) and everyone who ordered again (came).
+ *   One person = all orders that share a phone number, an e-mail address or a customer account; only Completed and
+ *   Processing orders count. id = the person's first order, the key of their answers in both parts of the page.
+ *   again = a later order of theirs that never arrived (Failed: the parcel came back) or was cancelled.
  *
  * Delivery day: RT's live update when there is one. From an RT export we only know the parcel was delivered between the
  * last list that said otherwise (lo) and the list that said Delivered (hi): the day is then the order day + 3 (the usual
@@ -14,7 +20,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path');
-const DAYS = 14, USUAL = 3, LISTS = require('./rt-lists.json').map(Date.parse).sort((a, b) => a - b);
+const DAYS = 14, USUAL = 3, MAX = 250 * 1024, LISTS = require('./rt-lists.json').map(Date.parse).sort((a, b) => a - b);
 const BASE = 'https://swedishfikalb.com/wp-json/wc/v3/';
 const HEAD = {Authorization: 'Basic ' + Buffer.from(process.env.WP_USER + ':' + process.env.WP_APP_PASSWORD).toString('base64'), 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36'};
 
@@ -51,35 +57,76 @@ function delivered(o, lists = LISTS) {
   const lo = clamp(add(known, 1), od, hi);
   return {day: clamp(add(od, USUAL), lo, hi), lo, hi};
 }
+const od = o => String(o.date_created).slice(0, 10), tel = o => phone(o.billing.phone) || phone((o.shipping || {}).phone);
+const name = o => title(o.billing.first_name + ' ' + o.billing.last_name) || 'No name', town = o => title(String(o.billing.city || (o.shipping || {}).city || '').replace(/^[\s,.-]+|[\s,.-]+$/g, '').replace(/,(?=\S)/g, ', '));
+const items = o => [...new Set(o.line_items.filter(i => +i.quantity > 0 && !/gift card/i.test(i.name)).map(i => plain(i.name)))];
+const good = o => /^(completed|processing)$/.test(o.status);
+// no test orders, oldest first
+const clean = orders => orders.filter(o => !/TEST ORDER/i.test(o.customer_note || '') && !/@example\.(com|org|net)$/i.test(o.billing.email || ''))
+  .sort((a, b) => String(a.date_created).localeCompare(b.date_created) || a.id - b.id);
+// one person = every order that shares a phone number, an e-mail address or a customer account
+function keys(o) {
+  const p = tel(o), e = (o.billing.email || '').trim().toLowerCase(), k = [];
+  if (p) k.push('p' + p);
+  if (e && !/swedishfikalb|noemail/.test(e)) k.push('e' + e);
+  if (o.customer_id) k.push('c' + o.customer_id);
+  return k.length ? k : ['o' + o.id];
+}
+function people(orders) {
+  const up = {}, top = x => { up[x] = up[x] || x; while (up[x] !== x) x = up[x] = up[up[x]]; return x; };
+  const real = orders.filter(good), all = new Map(), lost = new Map();
+  for (const o of real) { const [a, ...rest] = keys(o); for (const b of rest) up[top(a)] = top(b); top(a); }
+  for (const o of real) { const t = top(keys(o)[0]); if (!all.has(t)) all.set(t, []); all.get(t).push(o); }
+  for (const o of orders) if (/^(failed|cancelled)$/.test(o.status)) for (const t of new Set(keys(o).filter(k => up[k]).map(top))) { if (!lost.has(t)) lost.set(t, []); lost.get(t).push(o); }
+  return [...all].map(([t, orders]) => ({orders, days: [...new Set(orders.map(od))], lost: lost.get(t) || []}));
+}
 function build(orders, now) {
-  const from = add(day(now), -DAYS), list = [], seen = {};
+  const from = add(day(now), -DAYS), list = [], nth = new Map(), first = new Map();
   let rt = LISTS[LISTS.length - 1] / 1000;
-  orders = orders.filter(o => !/TEST ORDER/i.test(o.customer_note || '') && !/@example\.(com|org|net)$/i.test(o.billing.email || ''))
-    .sort((a, b) => String(a.date_created).localeCompare(b.date_created) || a.id - b.id);
+  orders = clean(orders);
+  for (const g of people(orders)) g.orders.forEach((o, i) => { nth.set(o.id, i + 1); first.set(o.id, g.orders[0].id); });
   for (const o of orders) {
     rt = Math.max(rt, +meta(o, '_fika_rtd_time') || 0);
-    if (!/^(completed|processing)$/.test(o.status)) continue;
-    const p = phone(o.billing.phone) || phone((o.shipping || {}).phone), k = p || (o.billing.email || '').toLowerCase() || 'o' + o.id;
-    seen[k] = (seen[k] || 0) + 1;
     if (o.status !== 'completed') continue;
     const d = delivered(o);
     if (!d || d.hi < from) continue;
-    const items = [...new Set(o.line_items.filter(i => +i.quantity > 0 && !/gift card/i.test(i.name)).map(i => plain(i.name)))];
-    list.push({id: o.id, no: String(o.number), n: title(o.billing.first_name + ' ' + o.billing.last_name) || 'No name', p, d: String(o.date_created).slice(0, 10),
-      t: +(+o.total).toFixed(2), c: title(o.billing.city), i: items, k: seen[k], day: d.day, lo: d.lo, hi: d.hi});
+    const r = {id: o.id, no: String(o.number), n: name(o), p: tel(o), d: od(o), t: +(+o.total).toFixed(2), c: town(o), i: items(o), k: nth.get(o.id), day: d.day, lo: d.lo, hi: d.hi};
+    if (first.get(o.id) !== o.id) r.f = first.get(o.id);
+    list.push(r);
   }
   return {at: now, rt: rt * 1000, list};
 }
-module.exports = {build, delivered, phone, add};
+function once(orders, now) {
+  const names = [], list = [], came = [], code = n => { let i = names.indexOf(n); if (i < 0) i = names.push(n) - 1; return i; };
+  const groups = people(clean(orders)), same = {}, flat = o => name(o).toLowerCase().replace(/[^\p{L}]/gu, '');
+  for (const g of groups) for (const n of new Set(g.orders.map(flat))) (same[n] = same[n] || []).push(g);
+  for (const g of groups) {
+    const o = g.orders[0], r = {id: o.id, no: String(o.number), n: name(o), p: tel(o), d: od(o)};
+    if (g.days.length > 1) { came.push({...r, b: g.days[1], m: g.days.length}); continue; }
+    Object.assign(r, {t: +g.orders.reduce((s, x) => s + +x.total, 0).toFixed(2), c: town(o), i: [...new Set(g.orders.flatMap(items))].map(code)});
+    if (g.orders.some(x => x.status !== 'completed')) r.w = 1;
+    const again = g.lost.filter(x => od(x) > r.d).pop();
+    if (again) r.again = {d: od(again), t: +(+again.total).toFixed(2), s: again.status};
+    const twin = / /.test(r.n) && flat(o).length > 5 && same[flat(o)].find(x => x !== g);
+    if (/^961[78]\d{6}$/.test(r.p)) r.x = 'A digit is missing from this number';
+    else if (twin) r.x = 'Another customer has the same name (order #' + twin.orders[0].number + '), so this may be one person who came back';
+    list.push(r);
+  }
+  return {at: now, names, list, came};
+}
+module.exports = {build, once, people, delivered, phone, add};
 if (require.main === module) (async () => {
   if (!process.env.WP_USER || !process.env.WP_APP_PASSWORD) throw new Error('WP_USER / WP_APP_PASSWORD are not set');
   const i = process.argv.indexOf('--out'), out = i < 0 ? null : process.argv[i + 1];
   if (!out) throw new Error('--out <dir> is missing');
-  const q = {status: 'any', per_page: 100, _fields: 'id,number,status,date_created,date_created_gmt,date_completed_gmt,billing,shipping,total,line_items,meta_data,customer_note'};
+  const q = {status: 'any', per_page: 100, _fields: 'id,number,status,date_created,date_created_gmt,date_completed_gmt,billing,shipping,total,line_items,meta_data,customer_note,customer_id'};
   const a = await get({...q, page: 1}), all = a.j;
   for (const r of await Promise.all(Array.from({length: a.pages - 1}, (_, i) => get({...q, page: i + 2})))) all.push(...r.j);
   if (all.length < 800) throw new Error('Only ' + all.length + ' orders came back: not writing anything');
-  const f = build([...new Map(all.map(o => [o.id, o])).values()], Date.now());
-  fs.mkdirSync(out, {recursive: true}); fs.writeFileSync(path.join(out, 'feed.json'), JSON.stringify(f));
-  console.log(all.length + ' orders read, ' + f.list.length + ' delivered in the last ' + DAYS + ' days, ' + f.list.filter(x => !x.p).length + ' without a phone number.');
+  const orders = [...new Map(all.map(o => [o.id, o])).values()], now = Date.now(), f = build(orders, now), c = once(orders, now);
+  const F = JSON.stringify(f), C = JSON.stringify(c), big = Math.max(Buffer.byteLength(F), Buffer.byteLength(C));
+  if (big > MAX) throw new Error('A document is ' + Math.round(big / 1024) + ' KB, over the limit of the page\'s database: split it before writing');
+  fs.mkdirSync(out, {recursive: true}); fs.writeFileSync(path.join(out, 'feed.json'), F); fs.writeFileSync(path.join(out, 'once.json'), C);
+  console.log(orders.length + ' orders read. Just delivered: ' + f.list.length + ' in the last ' + DAYS + ' days, ' + f.list.filter(x => !x.p).length + ' without a phone number. Ordered once: '
+    + c.list.length + ' people, ' + c.list.filter(x => x.again).length + ' with a later order that never arrived. Came back: ' + c.came.length + '. ' + Math.round(Buffer.byteLength(C) / 1024) + ' KB.');
 })().catch(e => { console.error('FOLLOW-UP SYNC FAILED: ' + e.message); process.exit(1); });

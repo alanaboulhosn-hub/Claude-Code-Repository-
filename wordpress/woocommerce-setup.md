@@ -3545,5 +3545,20 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   not delivered and the list that said Delivered; the owner can correct it on the card. RT lists must come at least
   every 2 days for the window to work.
 - **After every RT export: add its time to wordpress/tools/followup/rt-lists.json** (Beirut time, also when nothing
-  changed), commit and push, then run sync.js and save feed/current. The owner sends the list daily; the scheduled task
-  "Fika RT list reminder" (20:37 Beirut) runs rt-due.js and reminds the owner only when that day's list is missing.
+  changed), commit and push, then run sync.js and save feed/current
+  and feed/once. The owner sends the list daily; the scheduled task "Fika RT list reminder" (20:37 Beirut) runs rt-due.js and reminds the owner only when that day's list is missing.
+
+### Merged with the call list (29 Dec 2026, owner)
+- "Fika follow-up" now has two parts, each with its own page, colour and three steps, and a Today page showing both:
+  **Just delivered** (pink; feedback on the candies, days 2 to 5; To message, Waiting, Answers) and **Didn't come back**
+  (blue; ordered once, 30 days ago or more, a call to find out why; To call, Try again, Answers).
+- The former artifact "Fika call list" (https://claude.ai/artifact/W63CVNKkhhpmPYYtQmayxR) only links there now. Its 17
+  call notes were copied unchanged to calls/<first order id>; its own database is kept as it was.
+- sync.js writes a second document, feed/once: everyone who ordered on one single day, and everyone who came back. One
+  person = orders sharing a phone, an e-mail or a customer account; only Completed and Processing count. The page itself
+  decides who is due (30 days, not delivered yet, called, call-back day), so the list needs no hand work.
+- calls/<id>: s (talked, none, back, asked, stop, bad), on (day), cb (call-back day), tried (days without an answer),
+  why, how, think, after, note, who. logs/<id> as before, plus s "stop". "Don't contact again" and "Wrong number" in
+  either part count in both (same phone number). settings/message and settings/call hold the two texts.
+- Known from the first run: 3 people did order again, but that second parcel came back undelivered (first
+  orders #1139, #1234, #1263); they come first in To call.
