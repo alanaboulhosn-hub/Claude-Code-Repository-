@@ -3533,3 +3533,14 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   the driver; stays Processing), #1855 and #1856 collected by pickup, #1857 parcel created. After: 779 completed,
   13 processing, 33 failed, 15 cancelled. Site check OK 48/48; loyalty audit: only the known items.
 - RT cash: #1850 $30.00 vs $30.20 on the shop (known). Not in RT: #1777, #1829.
+
+## Follow-up app (29 Dec 2026, owner)
+- Private page "Fika follow-up" (Artifact https://claude.ai/artifact/NUVezAgBaXUpTS8drw2euN, owner-only database): customers
+  to ask about the candies 2 to 5 days after delivery, by WhatsApp, by hand. Nothing is sent automatically; separate
+  from the shop's emails. Tabs: To message, Coming up, Waiting, Feedback, Passed.
+- wordpress/tools/followup/sync.js (read-only) builds the document feed/current (orders delivered in the last 14 days;
+  names and phones, never in git). The owner's answers are in logs/<order id>, the message in settings/message: the
+  sync never touches those. A scheduled task runs it every morning; **run it also right after every RT export is applied**.
+- Delivery day: RT's live updates stopped on 5 Nov, so it is the order day + 3, kept between the last RT list that said
+  not delivered and the list that said Delivered; the owner can correct it on the card. RT lists must come at least
+  every 2 days for the window to work.
