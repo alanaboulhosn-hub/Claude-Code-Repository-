@@ -16,6 +16,8 @@
  * last list that said otherwise (lo) and the list that said Delivered (hi): the day is then the order day + 3 (the usual
  * time in RT's live updates of 2-5 Nov), kept inside lo..hi. rt-lists.json holds the time of every list, so lo also moves
  * when a list brought no change for the parcel. The owner can correct it on the page.
+ * Member (mb: 1): the person has a Fika Club account. Their orders carry it, or an account uses the same e-mail address or
+ * phone number (they ordered as a guest). Accounts are only made by the customers themselves.
  * Needs WP_USER and WP_APP_PASSWORD in the environment.
  */
 'use strict';
@@ -24,9 +26,9 @@ const DAYS = 14, USUAL = 3, MAX = 250 * 1024, LISTS = require('./rt-lists.json')
 const BASE = 'https://swedishfikalb.com/wp-json/wc/v3/';
 const HEAD = {Authorization: 'Basic ' + Buffer.from(process.env.WP_USER + ':' + process.env.WP_APP_PASSWORD).toString('base64'), 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36'};
 
-async function get(p) {
+async function get(p, what = 'orders') {
   for (let i = 1; ; i++) {
-    try { const r = await fetch(BASE + 'orders?' + new URLSearchParams(p), {headers: HEAD, signal: AbortSignal.timeout(60000)}); if (!r.ok) throw new Error('HTTP ' + r.status); return {j: await r.json(), pages: +r.headers.get('x-wp-totalpages') || 1}; }
+    try { const r = await fetch(BASE + what + '?' + new URLSearchParams(p), {headers: HEAD, signal: AbortSignal.timeout(60000)}); if (!r.ok) throw new Error('HTTP ' + r.status); return {j: await r.json(), pages: +r.headers.get('x-wp-totalpages') || 1}; }
     catch (e) { if (i >= 3) throw e; await new Promise(s => setTimeout(s, 1500 * i)); }
   }
 }
@@ -80,11 +82,14 @@ function people(orders) {
   for (const o of orders) if (/^(failed|cancelled)$/.test(o.status)) for (const t of new Set(keys(o).filter(k => up[k]).map(top))) { if (!lost.has(t)) lost.set(t, []); lost.get(t).push(o); }
   return [...all].map(([t, orders]) => ({orders, days: [...new Set(orders.map(od))], lost: lost.get(t) || []}));
 }
-function build(orders, now) {
-  const from = add(day(now), -DAYS), list = [], nth = new Map(), first = new Map();
+// the keys of every customer account, in the form of keys()
+const members = accounts => new Set(accounts.flatMap(a => keys({customer_id: a.id, billing: {phone: (a.billing || {}).phone, email: a.email}})));
+const member = (g, clubs) => g.orders.some(o => keys(o).some(k => clubs.has(k)));
+function build(orders, now, clubs = new Set()) {
+  const from = add(day(now), -DAYS), list = [], nth = new Map(), first = new Map(), club = new Set();
   let rt = LISTS[LISTS.length - 1] / 1000;
   orders = clean(orders);
-  for (const g of people(orders)) g.orders.forEach((o, i) => { nth.set(o.id, i + 1); first.set(o.id, g.orders[0].id); });
+  for (const g of people(orders)) { const m = member(g, clubs); g.orders.forEach((o, i) => { nth.set(o.id, i + 1); first.set(o.id, g.orders[0].id); if (m) club.add(o.id); }); }
   for (const o of orders) {
     rt = Math.max(rt, +meta(o, '_fika_rtd_time') || 0);
     if (o.status !== 'completed') continue;
@@ -92,16 +97,18 @@ function build(orders, now) {
     if (!d || d.hi < from) continue;
     const r = {id: o.id, no: String(o.number), n: name(o), p: tel(o), d: od(o), t: +(+o.total).toFixed(2), c: town(o), i: items(o), k: nth.get(o.id), day: d.day, lo: d.lo, hi: d.hi};
     if (first.get(o.id) !== o.id) r.f = first.get(o.id);
+    if (club.has(o.id)) r.mb = 1;
     list.push(r);
   }
   return {at: now, rt: rt * 1000, list};
 }
-function once(orders, now) {
+function once(orders, now, clubs = new Set()) {
   const names = [], list = [], came = [], code = n => { let i = names.indexOf(n); if (i < 0) i = names.push(n) - 1; return i; };
   const groups = people(clean(orders)), same = {}, flat = o => name(o).toLowerCase().replace(/[^\p{L}]/gu, '');
   for (const g of groups) for (const n of new Set(g.orders.map(flat))) (same[n] = same[n] || []).push(g);
   for (const g of groups) {
     const o = g.orders[0], r = {id: o.id, no: String(o.number), n: name(o), p: tel(o), d: od(o)};
+    if (member(g, clubs)) r.mb = 1;
     if (g.days.length > 1) { came.push({...r, b: g.days[1], m: g.days.length}); continue; }
     Object.assign(r, {t: +g.orders.reduce((s, x) => s + +x.total, 0).toFixed(2), c: town(o), i: [...new Set(g.orders.flatMap(items))].map(code)});
     if (g.orders.some(x => x.status !== 'completed')) r.w = 1;
@@ -114,7 +121,7 @@ function once(orders, now) {
   }
   return {at: now, names, list, came};
 }
-module.exports = {build, once, people, delivered, phone, add};
+module.exports = {build, once, people, members, delivered, phone, add};
 if (require.main === module) (async () => {
   if (!process.env.WP_USER || !process.env.WP_APP_PASSWORD) throw new Error('WP_USER / WP_APP_PASSWORD are not set');
   const i = process.argv.indexOf('--out'), out = i < 0 ? null : process.argv[i + 1];
@@ -123,10 +130,14 @@ if (require.main === module) (async () => {
   const a = await get({...q, page: 1}), all = a.j;
   for (const r of await Promise.all(Array.from({length: a.pages - 1}, (_, i) => get({...q, page: i + 2})))) all.push(...r.j);
   if (all.length < 800) throw new Error('Only ' + all.length + ' orders came back: not writing anything');
-  const orders = [...new Map(all.map(o => [o.id, o])).values()], now = Date.now(), f = build(orders, now), c = once(orders, now);
+  const u = {role: 'customer', per_page: 100, _fields: 'id,email,billing'}, b = await get({...u, page: 1}, 'customers'), accounts = b.j;
+  for (const r of await Promise.all(Array.from({length: b.pages - 1}, (_, i) => get({...u, page: i + 2}, 'customers')))) accounts.push(...r.j);
+  if (accounts.length < 200) throw new Error('Only ' + accounts.length + ' accounts came back: not writing anything');
+  const clubs = members(accounts);
+  const orders = [...new Map(all.map(o => [o.id, o])).values()], now = Date.now(), f = build(orders, now, clubs), c = once(orders, now, clubs);
   const F = JSON.stringify(f), C = JSON.stringify(c), big = Math.max(Buffer.byteLength(F), Buffer.byteLength(C));
   if (big > MAX) throw new Error('A document is ' + Math.round(big / 1024) + ' KB, over the limit of the page\'s database: split it before writing');
   fs.mkdirSync(out, {recursive: true}); fs.writeFileSync(path.join(out, 'feed.json'), F); fs.writeFileSync(path.join(out, 'once.json'), C);
   console.log(orders.length + ' orders read. Just delivered: ' + f.list.length + ' in the last ' + DAYS + ' days, ' + f.list.filter(x => !x.p).length + ' without a phone number. Ordered once: '
-    + c.list.length + ' people, ' + c.list.filter(x => x.again).length + ' with a later order that never arrived. Came back: ' + c.came.length + '. ' + Math.round(Buffer.byteLength(C) / 1024) + ' KB.');
+    + c.list.length + ' people, ' + c.list.filter(x => x.again).length + ' with a later order that never arrived. Came back: ' + c.came.length + '. Members: ' + [f.list, c.list, c.came].map(l => l.filter(x => x.mb).length).join(', ') + ' of these. ' + Math.round(Buffer.byteLength(C) / 1024) + ' KB.');
 })().catch(e => { console.error('FOLLOW-UP SYNC FAILED: ' + e.message); process.exit(1); });

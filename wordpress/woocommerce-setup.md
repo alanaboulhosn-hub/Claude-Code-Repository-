@@ -3562,3 +3562,5 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   either part count in both (same phone number). settings/message and settings/call hold the two texts.
 - Known from the first run: 3 people did order again, but that second parcel came back undelivered (first
   orders #1139, #1234, #1263); they come first in To call.
+- 29 Dec, owner: "Member" next to everyone with a Fika Club account (mb: 1 in both documents). The account is on one of
+  their orders, or has the same e-mail or phone (they ordered as a guest). sync.js reads the customer accounts for this.
