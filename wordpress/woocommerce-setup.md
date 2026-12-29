@@ -3539,6 +3539,9 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   live = git; all 7 orders re-read after: match. Note "from the RT export of 30 Dec".
 - #1851 Completed (Delivered). #1770 Failed (return received by merchant). RT step only: #1855 to #1859 at RT warehouse.
   After: 780 completed, 13 processing, 34 failed, 15 cancelled. Site check 69 pass, 0 fail, 0 warn; loyalty audit: only the known items.
+- Club: the live shop's own totals (fika_swim_totals) for all 270 members equal a recount from the orders. Nothing to
+  update by hand: the lane counts Completed orders by itself.
+- Follow-up page: every "Just delivered" card now also says how many days ago the order arrived (counts up by itself).
 - Still at pickup: #1725, #1743, #1788, #1789, #1810 (since November), #1847 (order of 21 Dec). Not in RT: #1777, #1829.
 
 ## Follow-up app (29 Dec 2026, owner)
