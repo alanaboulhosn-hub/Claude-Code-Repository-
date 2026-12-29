@@ -3597,12 +3597,13 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   No order placed, no email sent; the test customers and temporary snippets are deleted.
 - For a test browser: the pointer starts at 0,0, on the strip, which pauses its text; move the mouse away first.
 
-## Everyday gift card, 29 Dec 2026 (owner: "create a normal, nonchristma version of it"): on the live shop, HIDDEN
+## Everyday gift card, 29 Dec 2026 (owner: "create a normal, nonchristma version of it"): INACTIVE since 30 Dec 2026
 
 - Snippet 371, fika-gift-cards.php, built by snippets/build-gift-cards.py from snippets/gift-cards/ (edit there, never the
   built file). It now holds everything a gift card does, all year. The Christmas snippet (346) keeps only its own look,
   its own email and the buyer's free delivery from $50 until 31 January.
-- **Hidden:** /gift-cards/ is "page not found" for customers, no link in the menu or the footer. Look at it with
+- **The snippet is OFF** (see "Gift card: switched off" below), so nothing in this section runs now, the private link included.
+- **Hidden, once the snippet is active:** /gift-cards/ is "page not found" for customers, no link in the menu or the footer. Look at it with
   /gift-cards/?fika_gc_preview=9d3f61b2ae ; its pay page with samples: add &pay=sample&as=wait|told|paid|off
   (&send=me&amount=50). Switch: WooCommerce > Fika gift cards > "Switch on for everyone". Only after the owner's yes.
 - How it goes: amount $5 to $250, who for, a few words, "To them" or "To me" > checkout (Whish only, no address; the heading
@@ -3652,3 +3653,34 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - site-check.js: when the host's robot check refuses a script or a style, the page is loaded once more and judged on that
   load (refused every time still fails). One run at 21:56 UTC had failed for that reason only.
 
+### Gift card: switched off until the owner says so (30 Dec 2026, 00:20 Beirut)
+
+- Owner: "keep it as an inactive snippet, and i will let you know when to activate it." Snippet 371 is inactive and named
+  "Fika: gift cards (OFF, activate only when the owner says so)"; code live == git; 371 taken out of `_active_snippets`.
+  /gift-cards/ is "page not found", with the private link too; the Whish payment method, the admin page and
+  /fika/v1/app/season are gone with it (only the unreleased iPhone app reads that route). Nothing else needs the snippet:
+  the Christmas snippet asks first whether its functions exist. Site check after it: 69 pass, 0 fail, 0 warn.
+- Saving new code to 371 must leave it inactive. To switch on, only at the owner's word: activate 371, put it back in
+  `_active_snippets`, then "Switch on for everyone" and the list "Before it is switched on" above, then the site check.
+
+### Paying a gift card with Whish in one go (looked up 30 Dec 2026, nothing built)
+
+- Owner asks: can the buyer land in Whish with the number and the amount filled in, so only "send" is left?
+- **Whish Pay** is Whish's own checkout for websites (whish.money/faq-new, whish.money/whish-app: Shopify, WordPress and custom
+  websites). The shop asks Whish for a payment of the exact amount and gets a link; the buyer sees the amount and the shop
+  already filled in, types their own Whish number and the code the Whish app shows them (Whish's Shopify listing). Whish then
+  tells the shop it is paid, so nobody has to press "Payment arrived".
+- Whish's app opens links under whish.money/app/pay/ by itself (whish.money/.well-known/apple-app-site-association). Whether
+  the payment link of Whish Pay is one of those: to be seen with the test account.
+- Needs a Whish corporate account: any registered company, applied for in the Whish app, 3 to 5 working days once the papers
+  are in; a personal account can be turned into one. Holds up to $30,000 (personal $3,000). Whish then gives three
+  details: channel, secret, website URL. **The secret is typed by the owner into a WordPress settings field, never in chat or git.**
+- Cost: 1% for own websites according to leb.business (June 2026); Whish's fee page no longer names the rate, so ask.
+- Technical, from an unofficial package (github.com/Mohammad-AlBaker-Zaytoun/whish-pay), to be checked against Whish's own
+  papers: POST https://whish.money/itel-service/api/payment/whish (test: lb.sandbox.whish.money) with the headers channel,
+  secret, websiteurl and amount, currency, invoice, externalId, success/failure callback and redirect addresses; answer
+  data.collectUrl. POST /payment/collect/status with currency and externalId says success. Always ask the status, never
+  trust the return address; make the card once per externalId.
+- For a normal Whish number: no link with number and amount filled in is published anywhere I looked. The app has a "Whish Me"
+  QR code (sends to that wallet) and a "payment link" that the payer pays by bank card (3%, made by hand each time). If the QR
+  code turns out to hold a link, a button could open it: that needs a picture of the owner's code.
