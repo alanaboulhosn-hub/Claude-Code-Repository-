@@ -3564,3 +3564,7 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   orders #1139, #1234, #1263); they come first in To call.
 - 29 Dec, owner: "Member" next to everyone with a Fika Club account (mb: 1 in both documents). The account is on one of
   their orders, or has the same e-mail or phone (they ordered as a guest). sync.js reads the customer accounts for this.
+- 29 Dec, owner: new feedback message (holiday wish drops out after 31 Dec 2026 by itself); "What they said" box at the top
+  of each person in Just delivered (logs/<id>.note). "Add screenshots": the page asks Claude (sample capability, images) for
+  the key points of a chat and adds them to the note in either part, plus how it was, candies or reasons when clearly said;
+  Undo; the pictures are not stored. It uses the owner's own Claude plan.
