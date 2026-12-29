@@ -27,7 +27,7 @@
  */
 
 if ( ! defined( 'FIKA_GC_VERSION' ) ) {
-	define( 'FIKA_GC_VERSION', 'b019b97b1e' );
+	define( 'FIKA_GC_VERSION', '8951908226' );
 	define( 'FIKA_GC_KEY', '9d3f61b2ae' );
 	define( 'FIKA_GC_SKU', 'fika-gift-card' );
 	define( 'FIKA_GC_MIN', 5 );
@@ -1007,6 +1007,28 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 		}
 	}
 	unset( $fika_gc_id, $fika_gc_part );
+	// each of these goes to the buyer once per order, ever: marked the moment the shop is about to send it, so an order that is
+	// moved back and forth never sends it again
+	function fika_gc_once( $order, $what ) {
+		$id = $order->get_id();
+		if ( ! $id || isset( $GLOBALS['fika_gc_once'][ $id . $what ] ) ) {
+			return true; // a preview, or the same sending
+		}
+		if ( $order->get_meta( '_fika_gc_mail_' . $what ) ) {
+			return false;
+		}
+		$GLOBALS['fika_gc_once'][ $id . $what ] = 1;
+		$order->update_meta_data( '_fika_gc_mail_' . $what, time() );
+		$order->save_meta_data();
+		return true;
+	}
+	// "One step left" (how to pay) and "cancelled": the shop has both switched off for candy, a gift card buyer needs them
+	foreach ( array( 'hold' => 'customer_on_hold_order', 'cancelled' => 'customer_cancelled_order' ) as $fika_gc_what => $fika_gc_id ) {
+		add_filter( 'woocommerce_email_enabled_' . $fika_gc_id, function ( $on, $order = null ) use ( $fika_gc_what ) {
+			return $order instanceof WC_Order && 'fika_whish' === $order->get_payment_method() && fika_gc_order_only( $order ) ? fika_gc_once( $order, $fika_gc_what ) : $on;
+		}, 40, 2 );
+	}
+	unset( $fika_gc_what, $fika_gc_id );
 	// paid: the buyer gets one email. A card sent to them is that email; "delivered" says nothing for a gift card
 	add_filter( 'woocommerce_email_enabled_customer_processing_order', function ( $on, $order = null ) {
 		if ( ! $order instanceof WC_Order || ! fika_gc_order_only( $order ) ) {
@@ -1014,7 +1036,7 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 		}
 		foreach ( fika_gc_lines( $order ) as list( $it, $g ) ) {
 			if ( 'mail' === $g['send'] ) {
-				return $on;
+				return $on && fika_gc_once( $order, 'paid' );
 			}
 		}
 		return false;
@@ -1036,9 +1058,45 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 		if ( $email ) {
 			$GLOBALS['fika_gc_intro'] = null;
 			ob_end_clean();
-			echo '<div class="email-introduction">' . fika_gc_mail_intro( $email ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped there
+			echo '<div class="email-introduction">' . fika_gc_mail_intro( $email ) . fika_gc_mail_what( $email->object, $email->id ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped there
+			$GLOBALS['fika_gc_table'] = 1;
 		}
 	}, 1 );
+	add_action( 'woocommerce_email_order_details', function () {
+		$GLOBALS['fika_gc_table'] = 0;
+	}, 999 );
+	// who it is for and the words on it: in a box of their own. In the order table they would be a thin column on a phone
+	add_filter( 'woocommerce_display_item_meta', function ( $html, $item = null ) {
+		return ! empty( $GLOBALS['fika_gc_table'] ) && $item instanceof WC_Order_Item && is_array( $item->get_meta( '_fika_gc' ) ) ? '' : $html;
+	}, 40, 2 );
+	function fika_gc_mail_what( $order, $id ) {
+		$h = '';
+		foreach ( fika_gc_lines( $order ) as list( $it, $g ) ) {
+			$rows = array();
+			foreach ( $it->get_formatted_meta_data( '_', true ) as $m ) {
+				$k = wp_strip_all_tags( $m->display_key );
+				$v = trim( wp_strip_all_tags( $m->display_value ) );
+				if ( 'Sent to' === $k ) {
+					if ( 'customer_cancelled_order' === $id ) {
+						continue; // nothing was sent
+					}
+					$k = 'customer_processing_order' === $id ? $k : 'Goes to';
+					$v = 'new_order' !== $id && 'the buyer, to pass on' === $v ? 'you, to pass on' : $v;
+				}
+				$rows[] = array( $k, $v );
+			}
+			$h .= fika_gc_mail_rows( $rows, 'The gift card' );
+		}
+		return $h;
+	}
+	function fika_gc_mail_rows( $rows, $title = '' ) {
+		$h = '';
+		foreach ( $rows as $r ) {
+			$h .= '<tr><td class="k">' . esc_html( $r[0] ) . ':</td><td' . ( '' === $title ? ' style="font-weight:600;color:#004aad !important"' : '' ) . '>' . esc_html( $r[1] ) . '</td></tr>';
+		}
+		return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:' . ( '' === $title ? '6px' : '22px' ) . ' 0 0"><tr><td class="fika-mail-box">' . ( '' === $title ? '' : '<h2>' . esc_html( $title ) . '</h2>' )
+			. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' . $h . '</table></td></tr></table>';
+	}
 	// nothing is delivered: the "Delivery details" box (fika-emails.php) says whose order it is
 	add_action( 'woocommerce_email_customer_details', function ( $order ) {
 		if ( $order instanceof WC_Order && fika_gc_order_only( $order ) ) {
@@ -1058,12 +1116,8 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 		$one = 1 === count( fika_gc_lines( $o ) );
 		$hi  = '<p>Hi ' . esc_html( $o->get_billing_first_name() ? $o->get_billing_first_name() : 'there' ) . ',</p>';
 		if ( 'customer_on_hold_order' === $email->id ) {
-			$rows = '';
-			foreach ( fika_gc_pay_rows( $o->get_order_number(), (float) $o->get_total() ) as $r ) {
-				$rows .= '<tr><td class="k">' . esc_html( $r[0] ) . '</td><td style="font-weight:600;color:#004aad !important">' . esc_html( $r[1] ) . '</td></tr>';
-			}
 			return $hi . '<p>Thank you for your order. Send the payment from your Whish app and we email the ' . ( $one ? 'gift card' : 'gift cards' ) . ' as soon as we see it.</p>'
-				. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:6px 0 0"><tr><td class="fika-mail-box"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' . $rows . '</table></td></tr></table>'
+				. fika_gc_mail_rows( fika_gc_pay_rows( $o->get_order_number(), (float) $o->get_total() ) )
 				. fika_gc_mail_button( 'I have sent it', fika_gc_pay_url( $o ) )
 				. '<p style="text-align:center;font-size:14px;color:#5a6a8e !important">We keep your order for ' . FIKA_GC_HOLD_HOURS . ' hours. If no payment arrives, it is cancelled and nothing is sent.</p>';
 		}
@@ -1320,7 +1374,7 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 body.xm-gc-only :is(.fika-signcard, .fika-freekg, .fika-bagviz, .fika-eta, .fke-btn, .wp-block-woocommerce-checkout-order-summary-coupon-form-block, .wc-block-components-totals-coupon) { display: none !important; }
 body.xm-gc-only .wc-block-checkout__sidebar:not(:has(> :not(.fika-bagviz))) { display: none !important; }
 body.xm-gc-only .wc-block-checkout:is(.is-mobile, .is-small) .wc-block-checkout__sidebar .wp-block-woocommerce-checkout-order-summary-block { display: block !important; }
-</style><script>window.FIKA_FREEKG = window.FIKA_FREEKG || "gift";</script>';
+</style><script>window.FIKA_FREEKG = window.FIKA_FREEKG || "gift"; (function () { var t; function names() { document.querySelectorAll(".wc-block-checkout__billing-fields .wc-block-components-title, .wc-block-checkout__billing-fields legend").forEach(function (el) { if (/^\s*Billing (address|details)\s*$/i.test(el.textContent)) { el.textContent = "Your name"; } }); } names(); new MutationObserver(function () { clearTimeout(t); t = setTimeout(names, 60); }).observe(document.body, { childList: true, subtree: true }); })();</script>';
 		}
 		if ( fika_gc_open() || get_option( 'fika_gc_sold' ) ) {
 			echo '<script>(function () { var t; function words() { document.querySelectorAll(".wc-block-components-totals-coupon-link, .wc-block-components-totals-coupon .wc-block-components-panel__button, .wc-block-components-totals-coupon__input label").forEach(function (el) { for (var i = 0; i < el.childNodes.length; i++) { var w = el.childNodes[i]; if (w.nodeType === 3 && /^\s*(Add (a )?coupons?|Enter code)\s*$/i.test(w.nodeValue)) { w.nodeValue = "Gift card or code"; } } }); } words(); new MutationObserver(function () { clearTimeout(t); t = setTimeout(words, 120); }).observe(document.body, { childList: true, subtree: true }); })();</script>' . "\n";
@@ -1718,6 +1772,9 @@ body.xm-gc-only .wc-block-checkout:is(.is-mobile, .is-small) .wc-block-checkout_
 					}
 					foreach ( $show + array( '_fika_gc' => $g ) as $k => $v ) {
 						$it->add_meta_data( $k, $v );
+					}
+					foreach ( $it->get_meta_data() as $k => $m ) {
+						$m->id = $k + 1; // WooCommerce prints only saved lines; these never are
 					}
 					$o->add_item( $it );
 					$o->set_total( $amt );

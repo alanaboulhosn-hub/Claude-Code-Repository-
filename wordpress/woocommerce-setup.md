@@ -3596,3 +3596,39 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   lost password, signed-in account, bag, checkout), all addresses that lead elsewhere, site check 69 pass, 0 fail, 0 warn.
   No order placed, no email sent; the test customers and temporary snippets are deleted.
 - For a test browser: the pointer starts at 0,0, on the strip, which pauses its text; move the mouse away first.
+
+## Everyday gift card, 29 Dec 2026 (owner: "create a normal, nonchristma version of it"): on the live shop, HIDDEN
+
+- Snippet 371, fika-gift-cards.php, built by snippets/build-gift-cards.py from snippets/gift-cards/ (edit there, never the
+  built file). It now holds everything a gift card does, all year. The Christmas snippet (346) keeps only its own look,
+  its own email and the buyer's free delivery from $50 until 31 January.
+- **Hidden:** /gift-cards/ is "page not found" for customers, no link in the menu or the footer. Look at it with
+  /gift-cards/?fika_gc_preview=9d3f61b2ae ; its pay page with samples: add &pay=sample&as=wait|told|paid|off
+  (&send=me&amount=50). Switch: WooCommerce > Fika gift cards > "Switch on for everyone". Only after the owner's yes.
+- How it goes: amount $5 to $250, who for, a few words, "To them" or "To me" > checkout (Whish only, no address; the heading
+  says "Your name") > order on hold, the page and an email show the Whish number, the amount and what to write in the note >
+  the buyer presses "I have sent it" (the owner gets an email) > the owner looks in Whish and presses "Payment arrived" in
+  WooCommerce > Fika gift cards > the card is made and emailed, once; the order completes itself. No payment in 24 hours:
+  cancelled, unless the buyer said it was sent. A card is valid 3 months and pays for candy and delivery, in one order or
+  several. Blue under $50, pink from $50, gold from $100.
+- A gift card is always an order of its own, never in one bag with candy (candy is still paid in cash). It weighs nothing
+  for the Club, no code works on it, Meta counts it once it is paid.
+- Money: a card sold is owed in candy, not earned: the admin page shows "Still owed in candy". An order paid in full by a
+  card goes to RT with nothing to collect, so RT's delivery fee is paid by the shop.
+- Emails (all in the "Fika Win-back Email" artifact, group "Gift card, everyday look"): One step left, Paid thank you, Your
+  order was cancelled, the card itself (to them or to the buyer), and two to the owner. "One step left" and "cancelled" are
+  switched off in WooCommerce for candy orders, so the snippet sends them for gift cards only. Each goes out once per
+  order, marked before it is sent. Preview route (sends nothing): GET /fika/v1/giftcard-email?mail=hold|confirmed|cancelled|
+  card|new|told&send=mail|me&amount=25 (&xmas=1 for the Christmas card).
+- Faults found by testing and fixed before it went up: the note on a used card lost its first digits ("$6.60" became
+  ".60"); an order paid in full by a card went straight to "completed" (WooCommerce does that to $0 cash orders), so it
+  would never have been packed; the "how to pay" email was off on the live shop.
+- Tested on the local copy: buying, paying, spending on several orders, cancelling, refunds, two people using one card at
+  the same moment, rewards and codes beside a card, expiry, the app's feed, phone and computer. On the live shop: page,
+  pay page, checkout with a card in the bag (no order placed), customers see nothing. Site check 69 pass, 0 fail, 0 warn.
+- Before it is switched on: one real $5 card paid with Whish, emailed and spent (tell the owner first). At the switch: add
+  /gift-cards/ to fika_pages() in fika-cache.php and to the page list of tools/site-check.js; look that the money sync
+  takes Whish orders; the app's Gift cards tab in this look. Small, later: the "Order confirmed" popup says "cash on
+  delivery $0.00" when a card paid for everything.
+- For tests: Hostinger's CDN answers a burst from one address (several pages opened in the same second) with 403 "Checking
+  your browser" for a few files; at a visitor's pace nothing is refused. Open live pages one after the other for pictures.
