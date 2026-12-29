@@ -1,0 +1,138 @@
+/* Fika gift cards: the card, the page /gift-cards/ and the pay page. Fika's normal look: blue #004AAD, pink #FDEAF2, gold #FCD34D. */
+
+/* the theme's own spacing off; everything below may set its own */
+.fgc-in :where(h1, h2, p, dl, dd, fieldset, legend) { margin: 0; padding: 0; }
+
+/* ---------- the card (a picture that scales with its box: every size inside is a share of the card's width) ---------- */
+.fgc-cw { position: relative; container-type: inline-size; }
+.fgc-card { --bg: #004aad; --ink: #fff; --soft: #cfe0fa; --big: #fcd34d; --logo: #fff;
+  position: relative; z-index: 1; overflow: hidden; isolation: isolate; aspect-ratio: 1.586; border-radius: 16px; border-radius: 4.4cqw; background: var(--bg); color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 32, 84, .18), 0 26px 40px -24px rgba(0, 32, 84, .55); transition: background-color .45s ease; }
+.fgc-card.is-pink { --bg: #f9bfd5; --ink: #12357a; --soft: #2b5596; --big: #004aad; --logo: #004aad; }
+.fgc-card.is-gold { --bg: #fcd34d; --ink: #12357a; --soft: #37547f; --big: #004aad; --logo: #004aad; }
+/* matte card stock (owner, 21 Dec 2026): flat colour with a faint paper grain, no shine */
+.fgc-card::before { content: ""; position: absolute; inset: 0; opacity: .5; mix-blend-mode: soft-light; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.fgc-card .fgc-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; margin: 0; border-radius: 0; pointer-events: none; }
+.fgc-logo { position: absolute; left: 6.6%; top: 9.6%; width: 25%; height: auto; color: var(--logo); transition: color .45s ease; }
+.fgc-face { position: absolute; left: 6.6%; bottom: 8.4%; width: 45.5%; display: grid; font-family: 'Outfit', 'Open Sans', Arial, sans-serif; text-align: left; }
+.fgc-face > * { display: block; min-width: 0; margin: 0; transition: color .45s ease; }
+.fgc-k { font-weight: 500; font-size: 11px; font-size: max(10.5px, 2.75cqw); line-height: 1.2; letter-spacing: .16em; text-transform: uppercase; color: var(--soft); }
+.fgc-v { font-family: 'Bebas Neue', Impact, sans-serif; font-weight: 400; font-size: 58px; font-size: 17.5cqw; line-height: 1; letter-spacing: .005em; color: var(--big); }
+.fgc-v.is-long { font-size: 48px; font-size: 14.2cqw; line-height: 1.2; }
+.fgc-n { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; font-size: 15px; font-size: 4.3cqw; line-height: 1.34; color: var(--soft); }
+.fgc-n.is-long { font-size: 13px; font-size: 3.55cqw; line-height: 1.62; }
+.fgc-n b { font-weight: 600; color: var(--ink); }
+/* their own words, on a slip of paper tucked behind the card */
+.fgc-slip { position: relative; z-index: 0; width: 88%; margin: -16px auto 0; padding: 32px 20px 16px; border-radius: 0 0 16px 16px; background: #fff; color: #1b2a4a; text-align: center; text-wrap: balance; overflow-wrap: anywhere;
+  font-family: 'Fanwood Text', Georgia, serif; font-style: italic; font-size: 20px; line-height: 1.4; box-shadow: 0 16px 30px -20px rgba(0, 32, 84, .5); }
+.fgc-slip:empty { display: none; }
+@media (max-width: 959px) { [data-fgc-live] .fgc-slip { display: none; } } /* on a phone it would push the form down while they type; the email and the pay page show it */
+.fgc-more { display: grid; gap: 22px; }
+
+/* ---------- the page ---------- */
+#shop, #rmPage { display: none !important; } /* the shared candy part is in the page only for the header's bag, as on About us */
+body .fika-hero.fgc-hero { display: block; min-height: 0; overflow: visible; clip-path: none; background: #fdeaf2; color: #1b2a4a; }
+.fgc-in { max-width: 1160px; margin: 0 auto; padding: 124px 20px 52px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; font: 400 16px/1.5 'Outfit', 'Open Sans', Arial, sans-serif; }
+.fgc-top { text-align: center; }
+.fgc-h1 { font-family: 'NF Le Petit Cochon', cursive; font-variant: small-caps; font-weight: 400; font-size: clamp(40px, 4.6vw, 72px); line-height: 1.08; color: #004aad; text-wrap: balance; }
+.fgc-in .fgc-lead { margin: 10px auto 0; max-width: 33em; font-family: 'Fanwood Text', Georgia, serif; font-variant: small-caps; font-size: 19px; line-height: 1.42; color: #1b2a4a; text-wrap: pretty; }
+.fgc-left { display: contents; }
+.fgc-show { width: 100%; max-width: 480px; margin: 0 auto; }
+@media (min-width: 960px) {
+  .fgc-in { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); column-gap: clamp(48px, 5vw, 84px); align-items: start; padding: 178px max(40px, calc((100vw - 1320px) / 2 + 20px)) 96px; max-width: 1320px; }
+  .fgc-left { display: grid; gap: 30px; position: sticky; top: 132px; }
+  .fgc-top { text-align: left; }
+  .fgc-in .fgc-lead { margin: 16px 0 0; font-size: 22px; }
+  .fgc-show { max-width: 600px; margin: 0; }
+  .fgc-slip { font-size: 22px; }
+}
+
+/* ---------- the white sheet (form, payment) ---------- */
+.fgc-sheet { position: relative; padding: 24px 20px 22px; border-radius: 26px; background: #fff; box-shadow: 0 18px 44px -20px rgba(0, 74, 173, .28); }
+@media (min-width: 600px) { .fgc-sheet { padding: 34px 34px 30px; border-radius: 30px; } }
+.fgc-sheet fieldset { min-width: 0; border: 0; }
+.fgc-sheet fieldset + fieldset { margin-top: 26px; }
+.fgc-h { display: block; margin-bottom: 12px; font-family: 'Bebas Neue', Impact, sans-serif; font-weight: 400; font-size: 26px; line-height: 1.1; letter-spacing: .02em; color: #004aad; }
+.fgc-l { display: block; margin: 0 0 6px; font-weight: 500; font-size: 15px; line-height: 1.3; color: #1b2a4a; }
+.fgc-l small { font-weight: 400; font-size: 14px; color: #5a6a8e; }
+.fgc-two { display: grid; gap: 14px; }
+@media (min-width: 440px) { .fgc-two { grid-template-columns: 1fr 1fr; } }
+.fgc-row { margin-top: 14px; }
+.fgc-sheet .fgc-f { display: block; width: 100%; height: 52px; margin: 0; padding: 0 16px; box-sizing: border-box; border: 1.5px solid #cbd7ec; border-radius: 16px; background: #fff; color: #1b2a4a; box-shadow: none;
+  font: 400 16px/1.4 'Outfit', 'Open Sans', Arial, sans-serif; transition: border-color .15s, box-shadow .15s; -webkit-appearance: none; appearance: none; }
+.fgc-sheet textarea.fgc-f { height: auto; min-height: 84px; padding: 13px 16px; resize: vertical; }
+.fgc-sheet ::placeholder { color: #8492b1; opacity: 1; }
+.fgc-sheet .fgc-f:focus { outline: none; border-color: #004aad; box-shadow: 0 0 0 3px rgba(0, 74, 173, .16); }
+.fgc-sheet .fgc-f.is-bad { border-color: #c4183c; }
+.fgc-hint { margin-top: 8px; font-size: 14px; line-height: 1.45; color: #5a6a8e; }
+.fgc-err { margin-top: 8px; font-weight: 500; font-size: 15px; line-height: 1.4; color: #b3132f; }
+.fgc-err:empty { display: none; }
+.fgc-count { float: right; font-variant-numeric: tabular-nums; }
+
+/* amounts, and how it is sent: real radio buttons, drawn as pills and tiles */
+.fgc-opt { position: relative; display: block; cursor: pointer; }
+.fgc-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.fgc-opt span { box-sizing: border-box; border: 1.5px solid #cbd7ec; background: #fff; color: #004aad; transition: background .15s, border-color .15s, color .15s; }
+.fgc-opt:hover span { border-color: #004aad; }
+.fgc-opt input:focus-visible + span { box-shadow: 0 0 0 3px rgba(0, 74, 173, .28); }
+.fgc-picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.fgc-picks span { display: flex; align-items: center; justify-content: center; height: 54px; padding-top: 3px; border-radius: 999px; font-family: 'Bebas Neue', Impact, sans-serif; font-size: 25px; line-height: 1; letter-spacing: .02em; }
+.fgc-picks input:checked + span { border-color: #004aad; background: #004aad; color: #fff; }
+.fgc-own { position: relative; margin-top: 10px; }
+.fgc-own b { position: absolute; left: 18px; top: 0; height: 52px; display: flex; align-items: center; font-weight: 500; font-size: 17px; color: #004aad; pointer-events: none; }
+.fgc-sheet .fgc-own .fgc-f { padding-left: 36px; border-radius: 999px; }
+.fgc-send { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fgc-send span { display: block; height: 100%; padding: 13px 14px 12px; border-radius: 18px; }
+.fgc-send span b { display: block; font-weight: 500; font-size: 16px; line-height: 1.25; }
+.fgc-send span small { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.35; color: #5a6a8e; }
+.fgc-send input:checked + span { border-color: #004aad; background: #eef4fd; box-shadow: inset 0 0 0 .5px #004aad; }
+
+.fgc-go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin: 24px 0 0; padding: 10px 24px; box-sizing: border-box; border: 0; border-radius: 999px; background: #004aad; color: #fff; text-decoration: none; cursor: pointer;
+  font: 600 15.5px/1.2 'Outfit', 'Open Sans', Arial, sans-serif; letter-spacing: .04em; text-transform: uppercase; transition: background .15s; }
+.fgc-go:hover { background: #003a8a; color: #fff; }
+.fgc-go:focus-visible, .fgc-copy:focus-visible, .fgc-sheet a:focus-visible, .fgc-x:focus-visible { outline: 3px solid #fcd34d; outline-offset: 2px; }
+.fgc-go[disabled] { opacity: .65; cursor: default; }
+.fgc-go.is-line { border: 2px solid #004aad; background: #fff; color: #004aad; }
+.fgc-go.is-line:hover { background: #fdeaf2; }
+.fgc-note { margin-top: 14px; text-align: center; font-size: 14.5px; line-height: 1.5; color: #5a6a8e; text-wrap: pretty; }
+
+/* a card already waiting in the bag */
+.fgc-bag { margin: 0 0 22px; padding: 6px 8px 6px 16px; border-radius: 18px; background: #fdeaf2; font-size: 15px; }
+.fgc-bag[hidden] { display: none; }
+.fgc-bag div { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.fgc-bag div + div { border-top: 1px solid #f3cfde; }
+.fgc-bag span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.fgc-bag b { font-weight: 600; color: #004aad; }
+.fgc-x { min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: #004aad; font: 500 15px/1 'Outfit', 'Open Sans', Arial, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ---------- how it works ---------- */
+.fgc-how .fgc-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 480px; margin: 0 auto; padding: 0; list-style: none; counter-reset: fgc; }
+.fgc-steps li { position: relative; min-height: 46px; padding: 0 0 0 64px; counter-increment: fgc; font-family: 'Fanwood Text', Georgia, serif; font-size: 19px; line-height: 1.5; color: #1b2a4a; }
+.fgc-steps li::before { content: counter(fgc); position: absolute; left: 0; top: 0; width: 46px; height: 46px; padding-top: 2px; box-sizing: border-box; border-radius: 50%; background: #004aad; color: #fff; font: 400 26px/44px 'Bebas Neue', Impact, sans-serif; text-align: center; }
+.fgc-steps b { display: block; font-family: 'Bebas Neue', Impact, sans-serif; font-weight: 400; font-size: 27px; line-height: 1.2; letter-spacing: .02em; color: #004aad; }
+@media (min-width: 960px) {
+  .fgc-how .fgc-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px; max-width: none; }
+  .fgc-steps li { padding: 62px 0 0; }
+  .fgc-steps b { margin-bottom: 4px; }
+}
+
+/* ---------- the pay page (/gift-cards/?pay=...) ---------- */
+@media (max-width: 959px) { .fgc-payhero .fgc-show { order: 2; } } /* what to pay comes first, the card under it */
+.fgc-pay { margin: 0; border-radius: 20px; background: #fdeaf2; padding: 4px 8px 4px 18px; }
+.fgc-pay > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; }
+.fgc-pay > div + div { border-top: 1px solid #f3cfde; }
+.fgc-pay dt { font-size: 14px; line-height: 1.3; color: #5a6a8e; }
+.fgc-pay dd { font-weight: 600; font-size: 20px; line-height: 1.3; color: #004aad; overflow-wrap: anywhere; }
+.fgc-copy { flex: none; min-width: 84px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #004aad; font: 500 15px/1 'Outfit', 'Open Sans', Arial, sans-serif; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 74, 173, .16); }
+.fgc-copy.is-done { background: #004aad; color: #fff; }
+.fgc-sheet .fgc-p { margin-top: 12px; font-size: 16.5px; line-height: 1.5; color: #1b2a4a; }
+.fgc-sheet .fgc-p a { color: #004aad; font-weight: 500; text-underline-offset: 3px; }
+.fgc-sheet .fgc-h2 { font-family: 'NF Le Petit Cochon', cursive; font-variant: small-caps; font-weight: 400; font-size: clamp(30px, 2.6vw, 40px); line-height: 1.12; color: #004aad; text-wrap: balance; }
+.fgc-sheet .fgc-h2 + .fgc-p { margin-top: 8px; }
+.fgc-sheet .fgc-h2 + .fgc-pay, .fgc-sheet .fgc-p + .fgc-pay { margin-top: 18px; }
+.fgc-no { display: inline-block; margin-bottom: 10px; padding: 5px 13px 4px; border-radius: 999px; background: #fdeaf2; color: #004aad; font-weight: 500; font-size: 14px; line-height: 1.4; }
+.fgc-fold { margin-top: 18px; }
+.fgc-fold summary { display: inline-flex; align-items: center; min-height: 44px; color: #004aad; font-weight: 500; cursor: pointer; }
+.fgc-fold .fgc-pay { margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .fgc-card, .fgc-card *, .fgc-sheet * { transition: none !important; } }
