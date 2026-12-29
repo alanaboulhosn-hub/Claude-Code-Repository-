@@ -29,3 +29,5 @@
   sends no email. When it reports software updates and passes, record them in wordpress/tools/site-check-versions.json;
   when a snippet is switched on or off on purpose, update `_active_snippets` there too (the check fails if one on the
   list is off). After saving a snippet, confirm it is still active (a save can switch it off; POST .../{id}/activate).
+  Between the nightly checks the shop looks at its own pages every hour and never keeps a faulty copy (snippet 55,
+  fika-cache.php, after the 29 Dec 2026 fault): a new page of ours is added to its fika_pages() and to the check's list.

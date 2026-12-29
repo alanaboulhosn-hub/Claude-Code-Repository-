@@ -3568,3 +3568,31 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   of each person in Just delivered (logs/<id>.note). "Add screenshots": the page asks Claude (sample capability, images) for
   the key points of a chat and adds them to the note in either part, plus how it was, candies or reasons when clearly said;
   Undo; the pictures are not stored. It uses the owner's own Claude plan.
+
+## The theme's header on the home page, 29 Dec 2026 (owner: "We can not have instances like this happening")
+
+- Seen: a white strip with a second plain "Fika" and the theme's icons behind our header, and the theme's footer under
+  ours, on the home page (and /faq/, which only leads there), from 05:43 to 21:50 Beirut time. The bag, the checkout and
+  orders were not touched.
+- Why: Hostinger's theme (hostinger-ai-theme 2.1.12, includes/Builder/TemplatePartVisibility.php) hides its own header and
+  footer on our pages except when wp_is_json_request() is true: a request with application/json, activity+json, ld+json or
+  json+oembed in Accept or Content-Type. At 05:43:03 something from outside asked for the home page that way, just when
+  LiteSpeed held no copy, and that copy was kept for everyone (a page may be kept for 7 days). Reproduced on throwaway
+  addresses (?t=...): of 26 kinds of request only the JSON ones did it. Who asked is not known (no visit log here).
+- Fixed for good in fika-cache.php (snippet 55), four layers: (1) the theme's header and footer template parts are never
+  printed on the shop (pre_render_block at 999: WordPress's own filter at 10 gives back null); (2) a page asked for as JSON
+  is never kept, and who asked is noted; (3) at shutdown -5, just before LiteSpeed decides, a page that is cut off, shows
+  the theme's parts or WooCommerce's catalogue, or lacks our header or footer is not kept, nor any error page, nor "page
+  not found" at one of our own addresses; (4) every hour, with fika_guard_hourly, the shop opens its own pages as a
+  visitor: a fault clears the page cache, two minutes later it looks again, and emails the admin address if it is still
+  there. Status: GET /wp-json/fika/v1/pages (?look=1), guard log: GET /fika/v1/guard.
+- A new page of our own goes into fika_pages() in fika-cache.php and into the page list of tools/site-check.js.
+- The nightly check said OK on the 29th: it ran at 00:07, before it began, and did not look for this. It now does, on every
+  page: only Fika's own headers and footers, one of each, our header right under the strip, nothing over the top picture,
+  the strip's text runs; a page asked for as JSON on a throwaway address stays right for the next visitor; the shop's own
+  hourly look; a warning if the shop had to stop or clear a page in the last day. Proved with the faulty copy of 05:43 and
+  with pages broken on purpose. The parts run at the same time: about 60 seconds instead of 110.
+- Checked after it: every page on phone and computer by eye (home, Mix your own, Ready Mix, About us, page not found, log in,
+  lost password, signed-in account, bag, checkout), all addresses that lead elsewhere, site check 69 pass, 0 fail, 0 warn.
+  No order placed, no email sent; the test customers and temporary snippets are deleted.
+- For a test browser: the pointer starts at 0,0, on the strip, which pauses its text; move the mouse away first.

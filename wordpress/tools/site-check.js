@@ -3,7 +3,10 @@
 // bag-reminder email), no exit-survey answer, no account; Meta beacons are blocked.
 // Usage: node wordpress/tools/site-check.js [report.json]
 //   Exit code 0 = all PASS (WARN lines are for the owner but not outages), 1 = at least one FAIL.
-//   With WP_USER / WP_APP_PASSWORD set it also checks the shop's API side (orders, snippets, plugin versions).
+//   With WP_USER / WP_APP_PASSWORD set it also checks the shop's API side (orders, snippets, plugin versions, and the
+//   shop's own hourly look at its pages: fika-cache.php).
+// Every page must be Fika's from top to bottom. On 29 Dec 2026 the theme's plain header and footer showed on the home page
+//   for 16 hours (a copy made for a robot was kept for everyone) and this check, which did not look for it, said OK.
 // Compares plugin / WordPress versions with wordpress/tools/site-check-versions.json and reports updates as WARN.
 const fs = require('fs'), path = require('path');
 const { chromium, devices } = require('playwright');
@@ -58,6 +61,39 @@ async function serverChecks() {
   } catch (e) { warn('api', 'plugin versions', e.message); }
 }
 
+// The shop looks at its own pages every hour and never keeps a faulty one (fika-cache.php): what does it say now, and did
+// it have to act in the last day?
+async function shopsOwnLook() {
+  if (!process.env.WP_USER) return;
+  const day = Date.now() / 1000 - 26 * 3600, when = t => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  try {
+    const l = await api('/fika/v1/pages?look=1'), pages = Object.entries(l.seen.pages), bad = pages.filter(x => x[1]), seen = pages.filter(x => x[1] !== null);
+    check(!bad.length, 'api', "the shop's own look at its pages finds them right", bad.length ? bad.map(x => x[0] + ': ' + x[1]).join('; ') : seen.length + ' of ' + pages.length + ' pages seen');
+    const odd = (l.asked_as_json || []).filter(x => x.at > day);
+    if (odd.length) pass('api', 'pages asked for as JSON were answered and not kept', odd.map(x => when(x.at) + ' ' + x.page + ' by ' + x.who).join('; '));
+  } catch (e) { fail('api', "the shop's own look at its pages", e.message); }
+  try {
+    const g = await api('/fika/v1/guard'), acted = (g.log || []).filter(x => x.at > day && /\bpages?\b/.test(x.what));
+    if (acted.length) warn('api', 'the shop stopped or cleared a faulty page in the last day', acted.map(x => when(x.at) + ' ' + x.what).join('; '));
+  } catch (e) { warn('api', 'the guard log', e.message); }
+}
+
+// A page asked for in an odd way (as JSON, the way the 29 Dec fault began) must come out right, and right for the next
+// visitor too. On a throwaway address, so a fault here never reaches a customer.
+async function oddRequest() {
+  const wrong = h => (/\bsite-(header|footer)\b[^"]*wp-block-template-part/.test(h) ? "the theme's header or footer shows"
+    : !/<\/html>/i.test(h.slice(-6000)) ? 'the page is cut off' : (h.match(/<(?:div|header)[^>]*class="(?:[^"]*\s)?fika-header(?:\s[^"]*)?"/g) || []).length !== 1 ? 'no Fika header, or two' : '');
+  await Promise.all(['/', '/mix-your-own/'].map(async u => {
+    const what = 'asked for as JSON, ' + u + ' stays right for the next visitor';
+    try {
+      const a = S + u + '?check=' + Date.now(), get = async (accept, ua) => { const r = await fetch(a, { redirect: 'manual', headers: { Accept: accept, 'User-Agent': ua } }); return { st: r.status, kept: r.headers.get('x-litespeed-cache') || '-', html: await r.text() }; };
+      const one = await get('application/json', 'Mozilla/5.0 (compatible; Fika site check)'), two = await get('text/html', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130 Safari/537.36');
+      if (one.st !== 200 || two.st !== 200) return warn('shop', what + ': could not be tested', 'status ' + one.st + ' and ' + two.st);
+      check(!wrong(one.html) && !wrong(two.html), 'shop', what, (wrong(one.html) || 'right') + ', then ' + (wrong(two.html) || 'right') + ' (' + two.kept + ')');
+    } catch (e) { warn('shop', what, e.message); }
+  }));
+}
+
 async function browse(b, dev, opt) {
   const ctx = await b.newContext({ ...opt, ignoreHTTPSErrors: true });
   await ctx.route(/facebook|fika\/v1\/meta|exit-reason/, r => r.abort());
@@ -83,6 +119,26 @@ async function browse(b, dev, opt) {
     return r && r.status ? r.status() : 0;
   };
   const closeDrawer = async () => { if (await p.locator('.mx-drawer.on').isVisible().catch(() => false)) { await p.locator('.mx-drawer .mx-x').click(); await p.waitForTimeout(300); } };
+  // is this page Fika's from top to bottom? own: with the Fika header and footer; otherwise the plain bar (My account, checkout)
+  const look = own => p.evaluate(own => {
+    const all = q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length), name = e => e.tagName.toLowerCase() + ' "' + e.className.toString().trim().split(/\s+/).slice(0, 2).join(' ') + '"', w = [];
+    const other = all('header, footer').filter(e => !/(^|\s)fika-/.test(e.className)); if (other.length) w.push('not ours: ' + other.map(name).join(', '));
+    for (const q of own ? ['.fika-banner', '.fika-header', '.fika-footer', '.fika-hero'] : ['.fika-shopbar']) { const n = all(q).length; if (n !== 1) w.push(q + ' x' + n); }
+    if (own && !w.length) {
+      const r = q => document.querySelector(q).getBoundingClientRect(), under = Math.round(r('.fika-banner').bottom), h = Math.round(r('.fika-header').top), c = Math.round(r('.fika-hero').top + scrollY);
+      if (Math.abs(h - under) > 6) w.push('the header is at ' + h + ' px, not right under the strip (' + under + ')');
+      if (c > under + 6) w.push('the page begins ' + (c - under) + ' px too low');
+      // nothing may lie between our header and the big picture behind it (the theme's header did)
+      const over = new Set(), low = Math.round(r('.fika-header').bottom);
+      for (const x of [0.06, 0.3, 0.5, 0.7, 0.94]) for (const y of [under + 4, Math.round((under + low) / 2), low - 4]) for (const e of document.elementsFromPoint(innerWidth * x, y)) {
+        if (e.classList.contains('fika-hero')) break;
+        if (!e.closest('.fika-header, .fika-hero, .fika-banner')) over.add(name(e));
+      }
+      if (over.size) w.push('something lies over the top of the page: ' + [...over].slice(0, 3).join(', '));
+    }
+    return w.join('; ');
+  }, own).catch(e => 'could not be read: ' + e.message.slice(0, 80));
+  const ours = async (u, own) => { const w = await look(own); check(!w, dev, 'page ' + u + ' is Fika\'s from top to bottom', w || 'nothing of the theme shows'); };
   const bag = () => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('fika_bag_v1') || '{"bag":{}}').bag; } catch (e) { return {}; } });
 
   // 1. the pages customers land on
@@ -91,6 +147,7 @@ async function browse(b, dev, opt) {
     const st = await go(u);
     const info = await p.evaluate(sel => ({ h: document.body.scrollHeight, cards: [...document.querySelectorAll(sel)].filter(e => e.offsetParent).length, header: !!document.querySelector('.fika-header'), archive: document.body.className.includes('page-template-archive-product'), wide: document.documentElement.scrollWidth - innerWidth, broken: [...document.images].filter(i => i.offsetParent && i.complete && i.naturalWidth === 0).length }), sel);
     check(st === 200 && info.header && info.cards >= min && info.h > 1000 && !info.archive, dev, 'page ' + u + ' shows header and content', `status ${st}, ${info.cards} items, height ${info.h}${info.archive ? ', WooCommerce catalogue template!' : ''}${info.header ? '' : ', NO HEADER'}`);
+    await ours(u, true);
     if (info.wide > 2) fail(dev, 'page ' + u + ' scrolls sideways', info.wide + ' px');
     if (info.broken) warn(dev, 'page ' + u + ' has broken images', info.broken);
   }
@@ -99,8 +156,13 @@ async function browse(b, dev, opt) {
   await p.mouse.wheel(0, 1500); await p.waitForTimeout(900);
   const pin = await p.evaluate(() => { const b = document.querySelector('.fika-banner'); if (!b) return null; const r = b.getBoundingClientRect(), c = getComputedStyle(b); return { pos: c.position, top: Math.round(r.top), h: Math.round(r.height), y: Math.round(scrollY) }; });
   check(!!pin && pin.pos === 'fixed' && Math.abs(pin.top) <= 50 && pin.h > 20 && pin.y > 300, dev, 'top strip stays on screen while scrolling', JSON.stringify(pin));
+  // its text runs (it pauses under the mouse pointer: move that away first)
+  await p.mouse.move(300, 500); await p.waitForTimeout(200);
+  const tick = () => p.evaluate(() => { const t = document.querySelector('.fika-ticker'), a = t && t.getAnimations()[0]; return a ? Math.round(a.currentTime) : -1; });
+  const t1 = await tick(); await p.waitForTimeout(700); const t2 = await tick();
+  check(t1 >= 0 && t2 > t1, dev, 'the text in the top strip runs', t1 + ' -> ' + t2 + ' ms');
   for (const [u, to] of [['/shop/', '/mix-your-own/'], ['/cart/', '/mix-your-own/']]) { await go(u); check(p.url().includes(to), dev, u + ' leads to ' + to, p.url().replace(S, '')); }
-  for (const u of ['/my-account/', '/my-account/lost-password/']) { const st = await go(u); const f = await p.locator('form:visible').count(); check(st === 200 && f > 0, dev, 'page ' + u + ' has its form', 'status ' + st + ', ' + f + ' forms'); }
+  for (const u of ['/my-account/', '/my-account/lost-password/']) { const st = await go(u); const f = await p.locator('form:visible').count(); check(st === 200 && f > 0, dev, 'page ' + u + ' has its form', 'status ' + st + ', ' + f + ' forms'); await ours(u, false); }
 
   // 2. fill a bag: a candy (+ one more 100 g) and a Ready Mix
   await go('/mix-your-own/');
@@ -124,6 +186,7 @@ async function browse(b, dev, opt) {
   const items = await p.locator('.wc-block-components-order-summary-item').count();
   check(onCheckout && items >= 2, dev, 'bag Checkout opens checkout with the bag', p.url().replace(S, '') + ', ' + items + ' lines');
   if (onCheckout) {
+    await ours('/checkout/', false);
     const place = p.locator('.wc-block-components-checkout-place-order-button:visible, button:visible:has-text("Place order")').first();
     check(await place.count() > 0, dev, 'Place order button shows');
     check(/cash on delivery/i.test(await p.locator('body').innerText()), dev, 'cash on delivery offered');
@@ -147,6 +210,7 @@ async function browse(b, dev, opt) {
   // 4. 404
   const st404 = await go('/this-page-does-not-exist/');
   check(st404 === 404 && await p.locator('.fika-header').count() > 0, dev, 'unknown address shows the Fika "page not found"', 'status ' + st404);
+  await ours('"page not found"', true);
   check(errs.length === 0, dev, 'no page script errors', errs.slice(0, 4).join(' | '));
   if (bad.length) warn(dev, 'failed requests', [...new Set(bad)].slice(0, 6).join(' | '));
   await p.screenshot({ path: path.join(process.env.CHECK_OUT || require('os').tmpdir(), 'site-check-' + dev + '.png') }).catch(() => {});
@@ -155,12 +219,11 @@ async function browse(b, dev, opt) {
 
 (async () => {
   const t0 = Date.now();
-  await serverChecks();
   const b = await chromium.launch({ proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined, args: ['--ignore-certificate-errors'] });
-  for (const [dev, opt] of [['phone', devices['iPhone 13']], ['computer', { viewport: { width: 1366, height: 850 } }]]) {
-    try { await browse(b, dev, opt); } catch (e) { fail(dev, 'check crashed', e.message); }
-  }
+  // the parts do not depend on each other: all at the same time
+  await Promise.all([serverChecks(), shopsOwnLook(), oddRequest(), ...[['phone', devices['iPhone 13']], ['computer', { viewport: { width: 1366, height: 850 } }]].map(([dev, opt]) => browse(b, dev, opt).catch(e => fail(dev, 'check crashed', e.message)))]);
   await b.close();
+  const order = ['api', 'shop', 'phone', 'computer']; R.sort((x, y) => order.indexOf(x.dev) - order.indexOf(y.dev)); // a stable sort: within a part, the order it was done in
   const n = l => R.filter(r => r.lvl === l).length;
   for (const r of R) console.log(r.lvl.padEnd(5), r.dev.padEnd(8), r.what + (r.info ? ' — ' + r.info : ''));
   console.log(`\nRESULT: ${n('FAIL') ? 'PROBLEM' : 'OK'} — ${n('PASS')} pass, ${n('FAIL')} fail, ${n('WARN')} warn, ${Math.round((Date.now() - t0) / 1000)} s, ${new Date().toISOString()}`);
