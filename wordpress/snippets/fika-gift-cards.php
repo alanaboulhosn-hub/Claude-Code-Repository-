@@ -27,7 +27,7 @@
  */
 
 if ( ! defined( 'FIKA_GC_VERSION' ) ) {
-	define( 'FIKA_GC_VERSION', '8951908226' );
+	define( 'FIKA_GC_VERSION', 'ebac41a1d4' );
 	define( 'FIKA_GC_KEY', '9d3f61b2ae' );
 	define( 'FIKA_GC_SKU', 'fika-gift-card' );
 	define( 'FIKA_GC_MIN', 5 );
@@ -167,11 +167,15 @@ FIKA_GC_CSS
 	'use strict';
 	var C = window.FIKA_GC || {};
 	function all(sel, el) { return [].slice.call((el || document).querySelectorAll(sel)); }
-	function post(action, data) {
+	// the host's robot check can refuse a single request (403 with a web page): the shop never saw it, so it is sent again, twice at most
+	function post(action, data, left) {
 		var fd = new FormData();
 		Object.keys(data).forEach(function (k) { fd.append(k, data[k]); });
 		if (C.key) { fd.append('fika_gc_preview', C.key); }
-		return fetch('/?wc-ajax=' + action, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); });
+		return fetch('/?wc-ajax=' + action, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) {
+			if (r.status !== 403 || left === 0 || /json/.test(r.headers.get('content-type') || '')) { return r.json(); }
+			return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return post(action, data, (left || 2) - 1); });
+		});
 	}
 
 	/* ---------- copy buttons ---------- */
@@ -199,9 +203,10 @@ FIKA_GC_CSS
 		if (told) {
 			told.addEventListener('click', function () {
 				if (P.id === 'sample') { location.search = location.search.replace(/&as=\w*/, '') + '&as=told'; return; } // the private preview
-				told.disabled = true;
+				var was = told.textContent;
+				told.disabled = true; told.textContent = 'One moment'; // the shop writes to the owner first: a few seconds
 				post('fika_gc_told', P).then(function (r) { if (!r || !r.success) { throw 0; } location.reload(); }).catch(function () {
-					told.disabled = false;
+					told.disabled = false; told.textContent = was;
 					var er = pay.querySelector('.fgc-err'); if (er) { er.textContent = 'That did not go through. Please try again.'; }
 				});
 			});

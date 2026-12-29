@@ -108,12 +108,16 @@ async function browse(b, dev, opt) {
     if (q.method() === 'POST' && (/\/wc\/store\/v1\/checkout(\?|$)/.test(q.url()) || /payment_method/.test(body))) { orderTried++; return r.abort(); }
     return r.continue();
   });
-  const p = await ctx.newPage(); const errs = [], bad = [];
+  const p = await ctx.newPage(); const errs = [], bad = []; let refused = 0; // scripts and styles the host's robot check refused
   p.on('pageerror', e => errs.push(p.url().replace(S, '') + ': ' + e.message.slice(0, 140)));
+  p.on('response', r => { if (r.status() === 403 && r.url().startsWith(S) && /\.(js|css)(\?|$)/.test(r.url()) && r.headers().server === 'hcdn' && /text\/html/.test(r.headers()['content-type'] || '')) refused++; });
   p.on('response', r => { const u = r.url(); if (r.status() >= 400 && u.startsWith(S) && !/\/meta|exit-reason|this-page-does-not-exist/.test(u)) bad.push(r.status() + ' ' + u.replace(S, '').slice(0, 90)); });
   const go = async (u) => {
+    const was = [errs.length, refused];
     let r = await p.goto(S + u, { waitUntil: 'networkidle', timeout: 60000 }).catch(e => ({ status: () => 'ERR ' + e.message.slice(0, 60) }));
     if (/checking your browser|just a moment/i.test(await p.title().catch(() => ''))) { await p.waitForTimeout(8000); r = await p.reload({ waitUntil: 'networkidle' }); }
+    // the same robot check can refuse one script or style of a page (29 Dec 2026): the page is then judged on a second load
+    if (refused > was[1]) { await p.waitForTimeout(6000); errs.length = was[0]; r = await p.reload({ waitUntil: 'networkidle' }).catch(() => r); }
     await p.waitForTimeout(700);
     if (await p.locator('#fkdVeil.on').isVisible().catch(() => false)) await p.locator('.fkd-later, .fkd-x').first().click().catch(() => {});
     return r && r.status ? r.status() : 0;

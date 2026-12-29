@@ -3632,3 +3632,23 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   delivery $0.00" when a card paid for everything.
 - For tests: Hostinger's CDN answers a burst from one address (several pages opened in the same second) with 403 "Checking
   your browser" for a few files; at a visitor's pace nothing is refused. Open live pages one after the other for pictures.
+
+### Gift card: the live test order (29 Dec 2026, 23:51 Beirut, owner said yes)
+
+- One $5 gift card bought on the live shop as a buyer on a phone (hidden preview), buyer an @example.com address, card to
+  hello@swedishfikalb.com. A temporary snippet sent the emails for that one test address to hello@ and ran the same code as
+  the button "Payment arrived". No money moved.
+- Right: checkout asks only for email, phone and name; the order is numbered TEST-2274 (the real order numbers are not used
+  up); Whish page; "I have sent it"; "Payment arrived" makes the card once (valid until 29 March 2027), emails it once and
+  closes the order; nothing to RT, no "how was it?" email, no purchase to Meta. Five emails arrived in hello@, each once: new
+  gift card order, One step left, Whish payment sent, the card, Paid thank you. The code took $5 off a $14 Ready Mix at
+  checkout (no order placed).
+- Found and fixed: the first press on "I have sent it" never reached the shop, most likely the host's robot check on the test
+  browser. A request refused that way (403 with a web page) is now sent again by the page, twice at most, and the button says
+  "One moment" while it works (it takes about 5 seconds: the shop writes to the owner first). Local test gcretry: 7 checks.
+- Deleted afterwards: order, card, its 24-hour job, two saved test bags, the options fika_gc_sold and fika_gc_seen (the first
+  one changes the wording at checkout to "Gift card or code" for everyone, so it must not stay behind before the start), the
+  temporary snippet. Orders, coupons, order counter and product sales are the same as before.
+- site-check.js: when the host's robot check refuses a script or a style, the page is loaded once more and judged on that
+  load (refused every time still fails). One run at 21:56 UTC had failed for that reason only.
+
