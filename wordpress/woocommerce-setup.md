@@ -3534,6 +3534,13 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   13 processing, 33 failed, 15 cancelled. Site check OK 48/48; loyalty audit: only the known items.
 - RT cash: #1850 $30.00 vs $30.20 on the shop (known). Not in RT: #1777, #1829.
 
+## RT export of 30 Dec applied (owner, file of 00:27 Beirut)
+- 812 parcels, 754 matched by tracking. Same way as 28 Dec (temporary snippet 373, deleted; route 404 after); snippet 94
+  live = git; all 7 orders re-read after: match. Note "from the RT export of 30 Dec".
+- #1851 Completed (Delivered). #1770 Failed (return received by merchant). RT step only: #1855 to #1859 at RT warehouse.
+  After: 780 completed, 13 processing, 34 failed, 15 cancelled. Site check 69 pass, 0 fail, 0 warn; loyalty audit: only the known items.
+- Still at pickup: #1725, #1743, #1788, #1789, #1810 (since November), #1847 (order of 21 Dec). Not in RT: #1777, #1829.
+
 ## Follow-up app (29 Dec 2026, owner)
 - Private page "Fika follow-up" (Artifact https://claude.ai/artifact/NUVezAgBaXUpTS8drw2euN, owner-only database): customers
   to ask about the candies 2 to 5 days after delivery, by WhatsApp, by hand. Nothing is sent automatically; separate
