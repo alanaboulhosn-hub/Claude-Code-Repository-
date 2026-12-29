@@ -19,6 +19,9 @@ function fika_seo_pages() {
 }
 
 add_action( 'wp_head', function () {
+	if ( ! empty( $GLOBALS['fika_gc_page'] ) ) {
+		return; // /gift-cards/ is drawn in About us's place and brings its own (fika-gift-cards.php)
+	}
 	if ( is_front_page() ) {
 		$slug = 'home';
 	} elseif ( is_page() ) {

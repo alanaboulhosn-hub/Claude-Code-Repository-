@@ -18,6 +18,9 @@ if ( ! function_exists( 'fika_order_grams' ) ) {
 	function fika_order_grams( $order ) {
 		$grams = 0;
 		foreach ( $order->get_items() as $item ) {
+			if ( $item->get_meta( '_fika_gc' ) ) {
+				continue; // a gift card weighs nothing
+			}
 			$qty  = (int) $item->get_quantity() - absint( $order->get_qty_refunded_for_item( $item->get_id() ) );
 			$pid  = $item->get_product_id();
 			$step = has_term( 'ready-mix', 'product_cat', $pid ) ? 500 : 100;

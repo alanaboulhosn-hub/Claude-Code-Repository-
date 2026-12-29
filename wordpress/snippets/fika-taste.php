@@ -72,7 +72,7 @@ if ( ! function_exists( 'fika_taste_list' ) ) {
 		foreach ( WC()->cart->get_cart() as $key => $item ) {
 			if ( fika_taste_is_item( $item ) ) {
 				$have[ $item['fika_taste'] ] = $key;
-			} else {
+			} elseif ( empty( $item['fika_gc'] ) ) { // a gift card is nothing to put a taste next to
 				$other = true;
 			}
 		}

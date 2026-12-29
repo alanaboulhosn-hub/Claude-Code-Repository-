@@ -36,6 +36,9 @@ if ( ! function_exists( 'fika_dash_data' ) ) {
 	function fika_dash_grams_by_product( $order ) {
 		$out = array();
 		foreach ( $order->get_items() as $item ) {
+			if ( $item->get_meta( '_fika_gc' ) ) {
+				continue; // a gift card is no candy
+			}
 			$pid = $item->get_product_id();
 			$g   = $item->get_meta( '_fika_taste' ) ? 50 : (int) $item->get_quantity() * ( has_term( 'ready-mix', 'product_cat', $pid ) ? 500 : 100 );
 			$out[ $pid ] = ( $out[ $pid ] ?? 0 ) + $g;

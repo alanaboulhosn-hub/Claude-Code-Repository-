@@ -85,7 +85,7 @@ if ( ! function_exists( 'fika_ds_rows' ) ) {
 			foreach ( $o->get_items() as $item_id => $item ) {
 				$pid = $item->get_product_id();
 				$qty = (int) $item->get_quantity() + (int) $o->get_qty_refunded_for_item( $item_id );
-				if ( $qty <= 0 ) {
+				if ( $qty <= 0 || $item->get_meta( '_fika_gc' ) ) { // a gift card is no candy
 					continue;
 				}
 				$parts = array();

@@ -40,6 +40,14 @@ if ( ! defined( 'FIKA_GC_VERSION' ) ) {
 	define( 'FIKA_GC_FILES', '/wp-content/uploads/%UPLOADS%/fika-gift-card-' );
 	define( 'FIKA_GC_ART', FIKA_GC_FILES . 'candies.webp' );
 	define( 'FIKA_GC_LOGO', '%LOGO%' );
+	define( 'FIKA_GC_CSS', <<<'FIKA_GC_CSS'
+%CSS%
+FIKA_GC_CSS
+	);
+	define( 'FIKA_GC_JS', <<<'FIKA_GC_JS'
+%JS%
+FIKA_GC_JS
+	);
 }
 
 if ( ! function_exists( 'fika_gc_product_id' ) ) {
@@ -196,6 +204,9 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 		if ( $app ) {
 			$g['app'] = 1;
 		}
+		if ( fika_gc_xmas() ) {
+			$g['xm'] = 1; // bought in the Christmas look (its buyer's free delivery: fika-christmas-giftcards.php)
+		}
 		WC()->cart->remove_coupons(); // codes are for candy; they are asked for again on the next candy order
 		$GLOBALS['fika_gc_adding'] = true;
 		$key = WC()->cart->add_to_cart( fika_gc_product_id(), 1, 0, array(), array( 'fika_gc' => $g ) );
@@ -261,7 +272,7 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 		}
 		$mine = (int) $pid === fika_gc_product_id();
 		foreach ( WC()->cart->get_cart() as $k => $ci ) {
-			if ( $k !== $key && empty( $ci['fika_taste'] ) && fika_gc_is_item( $ci ) !== $mine ) {
+			if ( $k !== $key && fika_gc_is_item( $ci ) !== $mine ) {
 				WC()->cart->remove_cart_item( $k );
 			}
 		}
@@ -744,11 +755,36 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 	add_filter( 'woocommerce_email_enabled_customer_completed_order', function ( $on, $order = null ) {
 		return $order instanceof WC_Order && fika_gc_order_only( $order ) ? false : $on;
 	}, 40, 2 );
-	// their first words: WooCommerce's sentences talk about packing and holding, not about a gift card
+	// their first words: WooCommerce's sentences talk about packing and holding, not about a gift card. What it prints between
+	// the header and the order table is held back, and ours goes out instead
 	add_action( 'woocommerce_email_header', function ( $heading, $email = null ) {
-		$GLOBALS['fika_gc_mail'] = $email instanceof WC_Email && $email->object instanceof WC_Order && fika_gc_order_only( $email->object ) ? $email : null;
-	}, 1, 2 );
-	add_action( 'woocommerce_email_footer', function () { $GLOBALS['fika_gc_mail'] = null; }, 1 );
+		$o = $email instanceof WC_Email ? $email->object : null;
+		if ( $o instanceof WC_Order && in_array( $email->id, array( 'customer_on_hold_order', 'customer_processing_order', 'customer_cancelled_order', 'new_order' ), true ) && fika_gc_order_only( $o ) ) {
+			$GLOBALS['fika_gc_intro'] = $email;
+			ob_start();
+		}
+	}, 999, 2 );
+	add_action( 'woocommerce_email_order_details', function () {
+		$email = $GLOBALS['fika_gc_intro'] ?? null;
+		if ( $email ) {
+			$GLOBALS['fika_gc_intro'] = null;
+			ob_end_clean();
+			echo '<div class="email-introduction">' . fika_gc_mail_intro( $email ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped there
+		}
+	}, 1 );
+	// nothing is delivered: the "Delivery details" box (fika-emails.php) says whose order it is
+	add_action( 'woocommerce_email_customer_details', function ( $order ) {
+		if ( $order instanceof WC_Order && fika_gc_order_only( $order ) ) {
+			$GLOBALS['fika_gc_who'] = 1;
+			ob_start();
+		}
+	}, 1 );
+	add_action( 'woocommerce_email_customer_details', function ( $order, $admin = false ) {
+		if ( ! empty( $GLOBALS['fika_gc_who'] ) ) {
+			$GLOBALS['fika_gc_who'] = 0;
+			echo str_ireplace( 'Delivery details', $admin ? 'The buyer' : 'Your details', ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput -- WooCommerce's own part of the email
+		}
+	}, 99, 2 );
 	function fika_gc_mail_intro( $email ) {
 		$o   = $email->object;
 		$who = esc_html( fika_gc_names( $o ) );
@@ -770,26 +806,8 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 		if ( 'customer_cancelled_order' === $email->id ) {
 			return $hi . '<p>No payment arrived for your gift card order, so it was cancelled and nothing was sent. You can choose a new gift card any time.</p>';
 		}
-		if ( 'new_order' === $email->id ) {
-			return fika_gc_owner_html( $o, false );
-		}
-		return null;
+		return fika_gc_owner_html( $o, false ); // "New order", to the shop
 	}
-	add_filter( 'woocommerce_mail_content', function ( $html ) {
-		// every WooCommerce order email opens with <div class="email-introduction">...</div>: ours takes its place (marked by the action below)
-		return preg_replace_callback( '#<div class="email-introduction"(?:(?!<div).)*?</div>\s*<!--fgc:(.*?):fgc-->#s', function ( $m ) { return (string) base64_decode( $m[1] ); }, $html ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
-	}, 5 );
-	add_action( 'woocommerce_email_order_details', function ( $order, $sent_to_admin = false, $plain = false, $email = null ) {
-		$email = $email instanceof WC_Email ? $email : ( $GLOBALS['fika_gc_mail'] ?? null );
-		if ( $plain || ! $email || ! $order instanceof WC_Order || ! fika_gc_order_only( $order ) ) {
-			return;
-		}
-		$email->object = $order;
-		$in            = fika_gc_mail_intro( $email );
-		if ( null !== $in ) {
-			echo '<div class="fgc-intro">' . $in . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above
-		}
-	}, 1, 4 );
 
 	// ============================== spending a card: candy first, then delivery; the rest stays on it ===================
 	add_filter( 'woocommerce_coupon_is_valid', function ( $valid, $coupon, $discounts = null ) {
@@ -861,9 +879,21 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 		}
 		return $use;
 	}
+	// a card in this order has less left than the order takes (spent in another order a moment ago), or was cancelled
+	function fika_gc_short( $order ) {
+		$had = $order->get_meta( '_fika_gc_spent' );
+		foreach ( fika_gc_order_use( $order ) as $code => $amt ) {
+			$id = wc_get_coupon_id_by_code( $code );
+			clean_post_cache( $id );
+			$c = new WC_Coupon( $id );
+			if ( $c->get_meta( '_fika_gc_void' ) || $amt - (float) ( is_array( $had ) ? ( $had[ $code ] ?? 0 ) : 0 ) > (float) $c->get_amount() + 0.004 ) {
+				return true;
+			}
+		}
+		return false;
+	}
 	// Moves money between the cards and an order until they agree. Can run any number of times: only the difference with
-	// what this order took before (_fika_gc_spent) is moved. $placing: the order is being placed now; false = a card has
-	// too little left (used in another order a moment ago), and nothing was taken.
+	// what this order took before (_fika_gc_spent) is moved. $placing: the order is being placed right now.
 	function fika_gc_settle( $order, $placing = false ) {
 		global $wpdb;
 		$off  = ! $placing && $order->has_status( array( 'cancelled', 'refunded', 'failed', 'undelivered', 'trash', 'checkout-draft' ) );
@@ -871,7 +901,7 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 		$had  = $order->get_meta( '_fika_gc_spent' );
 		$had  = is_array( $had ) ? $had : array();
 		if ( ! array_filter( $want ) && ! array_filter( $had ) ) {
-			return true;
+			return;
 		}
 		$lock = $wpdb->get_var( "SELECT GET_LOCK('fika_gift_cards', 10)" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one order at a time
 		try {
@@ -885,42 +915,49 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 				clean_post_cache( $id );
 				$c    = new WC_Coupon( $id );
 				$left = (float) $c->get_amount();
-				if ( $placing && $diff > $left + 0.004 ) {
-					return false;
-				}
 				$move[] = array( $c, $code, $diff, $left );
 			}
 			if ( ! $move ) {
-				return true;
+				return;
 			}
 			$order->update_meta_data( '_fika_gc_spent', $want ); // written first: never taken twice
 			$order->save_meta_data();
 			foreach ( $move as list( $c, $code, $diff, $left ) ) {
 				$new = max( 0, round( $left - $diff, 2 ) );
 				$c->set_amount( $new );
-				$c->set_description( preg_replace( '/Balance left: \$[0-9.,]+\./', 'Balance left: ' . fika_gc_money( $new ) . '.', (string) $c->get_description() ) );
+				$c->set_description( preg_replace_callback( '/Balance left: \$[0-9.,]+\./', function () use ( $new ) { return 'Balance left: ' . fika_gc_money( $new ) . '.'; }, (string) $c->get_description() ) );
 				$c->save();
 				$order->add_order_note( 'Gift card ' . strtoupper( $code ) . ': ' . fika_gc_money( abs( $diff ) ) . ( $diff > 0 ? ' spent on this order, ' : ' given back, ' ) . fika_gc_money( $new ) . ' left on it.'
 					. ( $diff > $left + 0.004 ? ' CHECK: it only had ' . fika_gc_money( $left ) . ', so ' . fika_gc_money( $diff - $left ) . ' of this order is not covered.' : '' ) );
 			}
-			return true;
 		} finally {
 			if ( $lock ) {
 				$wpdb->query( "SELECT RELEASE_LOCK('fika_gift_cards')" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			}
 		}
 	}
+	// placing an order: looked at before anything else happens with it, taken after everything else agreed
 	add_action( 'woocommerce_store_api_checkout_order_processed', function ( $order ) {
-		if ( ! fika_gc_settle( $order, true ) ) {
-			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'fika_gc_short', 'This gift card was used in another order a moment ago and has less left on it. Please reload the page and try again.', 409 );
+		if ( fika_gc_short( $order ) ) {
+			$GLOBALS['fika_gc_failed'][ $order->get_id() ] = 1;
+			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'fika_gc_short', 'This gift card has less left on it than when you opened the page. Please reload the page and try again.', 409 );
 		}
 	}, 1 );
+	add_action( 'woocommerce_store_api_checkout_order_processed', function ( $order ) { fika_gc_settle( $order, true ); }, 999 );
 	add_action( 'woocommerce_checkout_order_processed', function ( $order_id, $data = null, $order = null ) {
 		$order = $order instanceof WC_Order ? $order : wc_get_order( $order_id );
-		if ( $order && ! fika_gc_settle( $order, true ) ) {
-			throw new Exception( 'This gift card was used in another order a moment ago and has less left on it. Please reload the page and try again.' );
+		if ( $order && fika_gc_short( $order ) ) {
+			$GLOBALS['fika_gc_failed'][ $order->get_id() ] = 1;
+			throw new Exception( 'This gift card has less left on it than when you opened the page. Please reload the page and try again.' );
 		}
+		$order ? fika_gc_settle( $order, true ) : null;
 	}, 1, 3 );
+	// an order with nothing left to pay still has to be packed: WooCommerce's cash on delivery calls it "completed" at once,
+	// so it would never be packed or sent to RT
+	add_filter( 'woocommerce_payment_complete_order_status', function ( $status, $order_id = 0, $order = null ) {
+		$order = $order instanceof WC_Order ? $order : wc_get_order( $order_id );
+		return 'completed' === $status && $order && (float) $order->get_total() <= 0 && $order->needs_processing() && ! fika_gc_order_only( $order ) ? 'processing' : $status;
+	}, 20, 3 );
 	// any later change to an order (its products, a cancellation, a refund, a parcel that came back): settled again at the end of the request
 	function fika_gc_later( $order ) {
 		$order = $order instanceof WC_Order ? $order : wc_get_order( $order );
@@ -934,8 +971,8 @@ if ( ! function_exists( 'fika_gc_product_id' ) ) {
 			add_action( 'shutdown', function () {
 				$GLOBALS['fika_gc_settling'] = true;
 				foreach ( array_keys( $GLOBALS['fika_gc_touched'] ) as $id ) {
-					$o = wc_get_order( $id );
-					if ( $o instanceof WC_Order && ! $o->has_status( 'checkout-draft' ) && ( $o->get_meta( '_fika_gc_spent' ) || $o->get_date_created() ) ) {
+					$o = isset( $GLOBALS['fika_gc_failed'][ $id ] ) ? null : wc_get_order( $id );
+					if ( $o instanceof WC_Order && ! $o->has_status( 'checkout-draft' ) ) {
 						fika_gc_settle( $o );
 					}
 				}
@@ -1043,7 +1080,224 @@ body.xm-gc-only .wc-block-checkout:is(.is-mobile, .is-small) .wc-block-checkout_
 		}
 	}
 
-%PAGE%
+	// ============================================ the page /gift-cards/ ================================================
+	function fika_gc_name_html( $word, $key, $name ) {
+		$n = function_exists( 'mb_strlen' ) ? mb_strlen( $name ) : strlen( $name );
+		return '<span class="fgc-n' . ( $n > 14 ? ' is-long' : '' ) . '">' . $word . ' <b data-o="' . $key . '">' . esc_html( $name ) . '</b></span>';
+	}
+	function fika_gc_card_html( $amt, $to, $from, $msg = '' ) {
+		$a = fika_gc_amount( $amt );
+		return '<div class="fgc-cw"><div class="fgc-card is-' . fika_gc_tone( $amt ) . '">'
+			. '<img class="fgc-art" src="' . esc_url( FIKA_GC_ART ) . '" width="1120" height="706" alt="" decoding="async" fetchpriority="high">'
+			. FIKA_GC_LOGO
+			. '<div class="fgc-face"><span class="fgc-k">Gift card</span><span class="fgc-v' . ( strlen( $a ) > 4 ? ' is-long' : '' ) . '" data-o="v">' . esc_html( $a ) . '</span>'
+			. fika_gc_name_html( 'For', 'to', $to ) . fika_gc_name_html( 'From', 'from', $from ) . '</div></div>'
+			. '<p class="fgc-slip" data-o="msg">' . esc_html( $msg ) . '</p></div>';
+	}
+	function fika_gc_steps_html() {
+		$steps = array(
+			array( 'Choose', 'Pick the amount and write a few words of your own.' ),
+			array( 'Pay with Whish', 'Send it to ' . FIKA_GC_WHISH . '. Your order waits until we see the payment.' ),
+			array( 'We email the card', 'To them or to you, as soon as the payment is confirmed.' ),
+			array( 'They pick their candy', 'It pays for candy and delivery, in one order or several, for ' . FIKA_GC_MONTHS . ' months.' ),
+		);
+		$out = '';
+		foreach ( $steps as $s ) {
+			$out .= '<li><b>' . esc_html( $s[0] ) . '</b>' . esc_html( $s[1] ) . '</li>';
+		}
+		return '<section class="fika-sec fika-whitebg fgc-how"><div class="fika-inner"><h2 class="fika-h2">How it works</h2><ol class="fgc-steps">' . $out . '</ol></div></section>';
+	}
+	function fika_gc_form_html() {
+		$picks = '';
+		foreach ( FIKA_GC_PICKS as $n ) {
+			$picks .= '<label class="fgc-opt"><input type="radio" name="pick" value="' . (int) $n . '"' . checked( 25, $n, false ) . '><span>$' . (int) $n . '</span></label>';
+		}
+		return '<form class="fgc-sheet" id="fgcForm" novalidate>'
+			. '<div class="fgc-bag" data-o="bag" hidden></div>'
+			. '<fieldset><legend class="fgc-h">How much?</legend><div class="fgc-picks">' . $picks . '</div>'
+			. '<div class="fgc-own"><b aria-hidden="true">$</b><input class="fgc-f" type="text" name="own" inputmode="decimal" autocomplete="off" maxlength="7" placeholder="Or any amount from ' . FIKA_GC_MIN . ' to ' . FIKA_GC_MAX . '" aria-label="Or any amount from ' . FIKA_GC_MIN . ' to ' . FIKA_GC_MAX . ' dollars"></div><p class="fgc-err" role="alert" data-o="e-own"></p></fieldset>'
+			. '<fieldset><legend class="fgc-h">Who is it for?</legend><div class="fgc-two">'
+			. '<div><label class="fgc-l" for="fgcTo">Their name</label><input class="fgc-f" type="text" id="fgcTo" name="to" maxlength="30" autocomplete="off"><p class="fgc-err" role="alert" data-o="e-to"></p></div>'
+			. '<div><label class="fgc-l" for="fgcFrom">Your name</label><input class="fgc-f" type="text" id="fgcFrom" name="from" maxlength="30" autocomplete="given-name"><p class="fgc-err" role="alert" data-o="e-from"></p></div></div>'
+			. '<div class="fgc-row"><label class="fgc-l" for="fgcMsg">A few words <small>(optional)</small><small class="fgc-count" data-o="count" aria-hidden="true">0 / 140</small></label><textarea class="fgc-f" id="fgcMsg" name="msg" maxlength="140" rows="2"></textarea></div></fieldset>'
+			. '<fieldset><legend class="fgc-h">Where do we send it?</legend><div class="fgc-send">'
+			. '<label class="fgc-opt"><input type="radio" name="send" value="mail" checked><span><b>To them</b><small>We email it as soon as your payment is confirmed</small></span></label>'
+			. '<label class="fgc-opt"><input type="radio" name="send" value="me"><span><b>To me</b><small>You pass it on yourself, on WhatsApp or printed</small></span></label></div>'
+			. '<div class="fgc-row" data-o="mail"><label class="fgc-l" for="fgcMail">Their email</label><input class="fgc-f" type="email" id="fgcMail" name="email" maxlength="120" autocomplete="off" inputmode="email" autocapitalize="off" spellcheck="false"><p class="fgc-err" role="alert" data-o="e-email"></p></div></fieldset>'
+			. '<p class="fgc-err" role="alert" data-o="e-all"></p><button type="submit" class="fgc-go">Continue to checkout</button>'
+			. '<p class="fgc-note">Gift cards are paid in advance with Whish Money.</p>'
+			. '<noscript><p class="fgc-err">Please switch on JavaScript to buy a gift card.</p></noscript></form>';
+	}
+	function fika_gc_page_html() {
+		return '<div class="fika-hero fgc-hero" id="gift-cards"><div class="fgc-in"><div class="fgc-left">'
+			. '<div class="fgc-top"><h1 class="fgc-h1">A Fika gift card</h1><p class="fgc-lead">They choose their own Swedish pick-and-mix, delivered across Lebanon.</p></div>'
+			. '<div class="fgc-show" data-fgc-live>' . fika_gc_card_html( 25, 'someone sweet', 'you' ) . '</div></div>'
+			. fika_gc_form_html() . '</div></div><!--fgc-split-->' . fika_gc_steps_html();
+	}
+	// the pay page; $o: fika_gc_order_view() or fika_gc_sample()
+	function fika_gc_pay_html( $o ) {
+		$e    = 'esc_html';
+		$one  = 1 === count( $o['cards'] ) ? $o['cards'][0] : null;
+		$mine = $one && 'me' === $one['send'];
+		$rows = function () use ( $o ) {
+			$out = '';
+			foreach ( fika_gc_pay_rows( $o['no'], $o['total'] ) as $r ) {
+				$out .= '<div><div><dt>' . esc_html( $r[0] ) . '</dt><dd>' . esc_html( $r[1] ) . '</dd></div><button type="button" class="fgc-copy" data-copy="' . esc_attr( $r[2] ) . '" aria-label="Copy: ' . esc_attr( $r[0] ) . '">Copy</button></div>';
+			}
+			return '<dl class="fgc-pay">' . $out . '</dl>';
+		};
+		$after = $one ? ( $mine ? 'the card is emailed to you, to pass on' : 'the card is emailed to ' . $one['to'] ) : 'the cards are emailed';
+		$help = '<p class="fgc-note">Need a hand? <a href="' . esc_url( fika_gc_wa( 'Hi Fika, about my gift card, order ' . $o['no'] . ': ' ) ) . '" target="_blank" rel="noopener">Write to us on WhatsApp</a></p>';
+		if ( 'wait' === $o['state'] ) {
+			$in = '<h1 class="fgc-h2">Send $' . $e( number_format( $o['total'], 2 ) ) . ' with Whish</h1><p class="fgc-p">Open your Whish app and send the payment to us. As soon as we see it, ' . $e( $after ) . '.</p>' . $rows()
+				. '<p class="fgc-err" role="alert"></p><button type="button" class="fgc-go" data-fgc-told>I have sent it</button>'
+				. '<p class="fgc-note">We keep your order for ' . FIKA_GC_HOLD_HOURS . ' hours. If no payment arrives, it is cancelled and nothing is sent.</p>' . $help;
+		} elseif ( 'told' === $o['state'] ) {
+			$in = '<h1 class="fgc-h2">Thank you, we are checking</h1><p class="fgc-p">You are done here. We look for your payment ourselves, and once we see it, ' . $e( $after ) . '.</p>'
+				. '<details class="fgc-fold"><summary>Show the payment details again</summary>' . $rows() . '</details>' . $help;
+		} elseif ( 'paid' === $o['state'] ) {
+			$in = '<h1 class="fgc-h2">Paid, thank you</h1>';
+			foreach ( $o['cards'] as $c ) {
+				$in .= '<p class="fgc-p">' . ( 'me' === $c['send'] ? 'The card for ' . $e( $c['to'] ) . ' is in your email. Forward it, or send the code yourself.' : ( $c['sent'] ? 'We emailed the card to ' . $e( $c['to'] ) . ', at ' . $e( $c['email'] ) . '. If it does not turn up, you can send the code yourself.' : 'We could not email the card to ' . $e( $c['to'] ) . '. Please send the code yourself.' ) ) . '</p>'
+					. '<dl class="fgc-pay"><div><div><dt>Code for ' . $e( fika_gc_amount( $c['amount'] ) ) . '</dt><dd>' . $e( $c['code'] ) . '</dd></div><button type="button" class="fgc-copy" data-copy="' . esc_attr( $c['code'] ) . '" aria-label="Copy the code">Copy</button></div><div><div><dt>Valid until</dt><dd>' . $e( $c['until'] ) . '</dd></div></div></dl>'
+					. ( 'me' === $c['send'] || ! $c['sent'] ? '<a class="fgc-go" href="' . esc_url( fika_gc_share( $c ) ) . '" target="_blank" rel="noopener">Send it on WhatsApp</a>' : '' );
+			}
+			$in .= $help;
+		} else {
+			$in = '<h1 class="fgc-h2">This order was cancelled</h1><p class="fgc-p">No payment arrived, so nothing was sent. If you did pay, please write to us and we put it right.</p><a class="fgc-go" href="/gift-cards/">Choose a gift card</a>' . $help;
+		}
+		$cards = '';
+		foreach ( $o['cards'] as $c ) {
+			$cards .= fika_gc_card_html( $c['amount'], $c['to'], $c['from'], $c['msg'] );
+		}
+		return '<div class="fika-hero fgc-hero fgc-payhero"><div class="fgc-in"><div class="fgc-left"><div class="fgc-show fgc-more">' . $cards . '</div></div>'
+			. '<div class="fgc-sheet" data-fgc-pay="' . esc_attr( $o['state'] ) . '" data-id="' . esc_attr( $o['id'] ) . '" data-key="' . esc_attr( $o['key'] ) . '"><p class="fgc-no">Order #' . $e( $o['no'] ) . '</p>' . $in . '</div></div></div>';
+	}
+
+	function fika_gc_page() {
+		return ! empty( $GLOBALS['fika_gc_page'] );
+	}
+	// /gift-cards/ is no page of its own in WordPress: it is drawn in About us's place, with its own content. 'form', or an
+	// order's pay page (which works for its buyer even when gift cards are hidden). Else the address stays "page not found".
+	add_filter( 'request', function ( $vars ) {
+		// phpcs:disable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		if ( is_admin() || 'gift-cards' !== trim( (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ), '/' ) ) {
+			return $vars;
+		}
+		$pay = null;
+		if ( isset( $_GET['pay'] ) ) {
+			$order = fika_gc_order_by( $_GET );
+			if ( $order ) {
+				$pay = fika_gc_order_view( $order );
+			} elseif ( 'sample' === $_GET['pay'] && fika_gc_previewing() ) {
+				$pay = fika_gc_sample( $_GET['as'] ?? 'wait', 'me' === ( $_GET['send'] ?? '' ) ? 'me' : 'mail', max( FIKA_GC_MIN, min( FIKA_GC_MAX, (float) ( $_GET['amount'] ?? 25 ) ) ) );
+			}
+		}
+		// phpcs:enable
+		if ( ! $pay && ! fika_gc_open() ) {
+			return $vars;
+		}
+		$GLOBALS['fika_gc_page'] = $pay ? $pay : 'form';
+		return array( 'page_id' => FIKA_GC_FRAME );
+	} );
+	add_action( 'template_redirect', function () {
+		if ( fika_gc_previewing() || ( fika_gc_page() && ( is_array( $GLOBALS['fika_gc_page'] ) || ! fika_gc_live() ) ) ) {
+			if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+				define( 'DONOTCACHEPAGE', true );
+			}
+			do_action( 'litespeed_control_set_nocache', 'fika gift cards: private page' );
+			nocache_headers();
+		}
+	}, 0 );
+	// its own name, address and share picture; no "this is About us" signs
+	add_action( 'wp', function () {
+		if ( fika_gc_page() ) {
+			foreach ( array( 'rel_canonical' => 10, 'wp_shortlink_wp_head' => 10, 'wp_oembed_add_discovery_links' => 10, 'rest_output_link_wp_head' => 10, 'feed_links_extra' => 3 ) as $f => $p ) {
+				remove_action( 'wp_head', $f, $p );
+			}
+			remove_action( 'template_redirect', 'rest_output_link_header', 11 );
+			remove_action( 'template_redirect', 'wp_shortlink_header', 11 );
+		}
+	} );
+	add_action( 'wp_head', function () {
+		if ( ! fika_gc_page() ) {
+			return;
+		}
+		$title = 'Gift cards · Fika';
+		$desc  = 'A Fika gift card: Swedish pick-and-mix they choose themselves, delivered across Lebanon. Any amount from $' . FIKA_GC_MIN . ' to $' . FIKA_GC_MAX . ', sent by email.';
+		$url   = home_url( '/gift-cards/' );
+		$img   = home_url( FIKA_GC_FILES . 'share.jpg' );
+		foreach ( array(
+			array( 'name', 'description', $desc ),
+			array( 'property', 'og:type', 'website' ),
+			array( 'property', 'og:site_name', 'Fika' ),
+			array( 'property', 'og:locale', 'en_US' ),
+			array( 'property', 'og:title', $title ),
+			array( 'property', 'og:description', $desc ),
+			array( 'property', 'og:url', $url ),
+			array( 'property', 'og:image', $img ),
+			array( 'property', 'og:image:width', 1200 ),
+			array( 'property', 'og:image:height', 630 ),
+			array( 'property', 'og:image:alt', 'A Fika gift card with Swedish candy on it' ),
+			array( 'name', 'twitter:card', 'summary_large_image' ),
+			array( 'name', 'twitter:title', $title ),
+			array( 'name', 'twitter:description', $desc ),
+			array( 'name', 'twitter:image', $img ),
+		) as $t ) {
+			printf( "<meta %s=\"%s\" content=\"%s\" />\n", $t[0], esc_attr( $t[1] ), esc_attr( $t[2] ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		echo '<link rel="canonical" href="' . esc_url( $url ) . '">' . "\n";
+	}, 2 );
+	add_filter( 'wp_robots', function ( $r ) {
+		return fika_gc_page() && ( is_array( $GLOBALS['fika_gc_page'] ) || ! fika_gc_live() ) ? array( 'noindex' => true, 'nofollow' => true ) : $r;
+	}, 99 );
+	add_filter( 'document_title_parts', function ( $parts ) {
+		if ( fika_gc_page() ) {
+			$parts['title'] = is_array( $GLOBALS['fika_gc_page'] ) ? 'Your gift card order' : 'Gift cards';
+		}
+		return $parts;
+	}, 99 );
+	add_filter( 'body_class', function ( $classes ) {
+		if ( fika_gc_page() ) {
+			$classes   = array_values( array_diff( $classes, array( 'page-id-' . FIKA_GC_FRAME ) ) );
+			$classes[] = fika_gc_xmas() && ! is_array( $GLOBALS['fika_gc_page'] ) ? 'xm-gc-pagebody' : 'fgc-page';
+		}
+		return $classes;
+	} );
+	// put together like every Fika page: top, first screen, header script, the rest, bag, footer
+	add_filter( 'the_content', function ( $content ) {
+		if ( ! fika_gc_page() || ! in_the_loop() || ! is_main_query() || get_the_ID() !== FIKA_GC_FRAME ) {
+			return $content;
+		}
+		$pay   = is_array( $GLOBALS['fika_gc_page'] ) ? $GLOBALS['fika_gc_page'] : null;
+		$block = function ( $id ) { return '<!-- wp:block {"ref":' . $id . '} /-->' . "\n\n"; };
+		$html  = function ( $h ) { return '' === $h ? '' : "<!-- wp:html -->\n" . $h . "\n<!-- /wp:html -->\n\n"; };
+		if ( ! $pay && fika_gc_xmas() ) {
+			return $block( 239 ) . $html( fika_xm_gc_page_html() ) . $block( 242 );
+		}
+		list( $hero, $rest ) = array_pad( explode( '<!--fgc-split-->', $pay ? fika_gc_pay_html( $pay ) : fika_gc_page_html(), 2 ), 2, '' );
+		return $block( 239 ) . $html( '<style>' . FIKA_GC_CSS . '</style>' . $hero ) . $block( 240 ) . $html( $rest ) . $block( 241 ) . $block( 242 );
+	}, 0 );
+	add_action( 'wp_footer', function () {
+		$key = ! fika_gc_live() && fika_gc_previewing() ? FIKA_GC_KEY : '';
+		if ( fika_gc_page() && ( is_array( $GLOBALS['fika_gc_page'] ) || ! fika_gc_xmas() ) ) {
+			echo '<script>window.FIKA_GC = ' . wp_json_encode( array( 'min' => FIKA_GC_MIN, 'max' => FIKA_GC_MAX, 'checkout' => fika_gc_checkout_url(), 'key' => $key ) ) . ';</script><script>' . FIKA_GC_JS . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		if ( $key ) { // the preview link: links on the page keep the key
+			echo '<script>document.addEventListener("click", function (e) { var a = e.target.closest ? e.target.closest("a[href]") : null, k = ' . wp_json_encode( $key ) . '; if (!a || a.host !== location.host || a.getAttribute("href").charAt(0) === "#" || /^\/wp-/.test(a.pathname)) { return; } var u = new URL(a.href); u.searchParams.set("fika_gc_preview", k); a.href = u.href; }, true);</script>' . "\n";
+		}
+	}, 45 );
+	// "Gift cards" in the menu and the footer of every page, before About us (in the Christmas look its own script adds them)
+	add_filter( 'render_block_core/block', function ( $html, $block ) {
+		$ref = (int) ( $block['attrs']['ref'] ?? 0 );
+		if ( ( 239 !== $ref && 242 !== $ref ) || ! fika_gc_open() || fika_gc_xmas() || false !== strpos( $html, 'xm-gc-link' ) ) {
+			return $html;
+		}
+		$a = '<a class="xm-gc-link" href="/gift-cards/">Gift cards</a>';
+		return 239 === $ref
+			? preg_replace( '#(?=<a\b[^>]*\bhref="/about-us/")#', $a . "\n", $html, 1 )
+			: preg_replace( '#(?=<li\b[^>]*>\s*<a\b[^>]*\bhref="/about-us/")#', '<li>' . $a . '</li>' . "\n", $html, 1 );
+	}, 10, 2 );
 
 	// ============================================ WooCommerce > Fika gift cards =========================================
 	add_action( 'admin_menu', function () {
@@ -1173,11 +1427,13 @@ body.xm-gc-only .wc-block-checkout:is(.is-mobile, .is-small) .wc-block-checkout_
 			'permission_callback' => function () { return current_user_can( 'manage_woocommerce' ); },
 			'callback'            => function ( $req ) {
 				try {
-					$GLOBALS['fika_xm_mail_force'] = (bool) $req->get_param( 'xmas' );
+					if ( $req->get_param( 'xmas' ) ) {
+						$GLOBALS['fika_xm_mail_force'] = true;
+					}
 					$send = 'me' === $req->get_param( 'send' ) ? 'me' : 'mail';
 					$amt  = max( FIKA_GC_MIN, min( FIKA_GC_MAX, (float) ( $req->get_param( 'amount' ) ? $req->get_param( 'amount' ) : 25 ) ) );
 					$g    = fika_gc_sample( 'wait', $send, $amt )['cards'][0];
-					$mail = (string) $req->get_param( 'mail' );
+					$mail = 'confirmed' === $req->get_param( 'send' ) ? 'confirmed' : (string) $req->get_param( 'mail' );
 					// an order that is never saved
 					$o = new WC_Order();
 					foreach ( array( 'billing_first_name' => 'Lea', 'billing_last_name' => 'Test', 'billing_email' => 'lea@example.com', 'billing_phone' => '70 000 000', 'payment_method' => 'fika_whish', 'payment_method_title' => 'Whish Money', 'currency' => 'USD' ) as $k => $v ) {

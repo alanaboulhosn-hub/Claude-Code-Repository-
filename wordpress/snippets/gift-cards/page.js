@@ -34,6 +34,7 @@
 		var P = { id: pay.getAttribute('data-id'), key: pay.getAttribute('data-key') }, state = pay.getAttribute('data-fgc-pay'), told = pay.querySelector('[data-fgc-told]');
 		if (told) {
 			told.addEventListener('click', function () {
+				if (P.id === 'sample') { location.search = location.search.replace(/&as=\w*/, '') + '&as=told'; return; } // the private preview
 				told.disabled = true;
 				post('fika_gc_told', P).then(function (r) { if (!r || !r.success) { throw 0; } location.reload(); }).catch(function () {
 					told.disabled = false;

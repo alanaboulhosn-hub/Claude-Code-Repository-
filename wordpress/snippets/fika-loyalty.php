@@ -494,6 +494,10 @@ add_filter( 'woocommerce_coupon_is_valid', function ( $valid, $coupon ) {
 		if ( function_exists( 'fika_wb_is_owe' ) && ( fika_wb_is_owe( $coupon ) || fika_wb_is_owe( new WC_Coupon( $other ) ) ) ) {
 			continue;
 		}
+		// a gift card is money, not a discount: it goes with everything (fika-gift-cards.php)
+		if ( function_exists( 'fika_gc_is_card' ) && ( fika_gc_is_card( $coupon ) || fika_gc_is_card( new WC_Coupon( $other ) ) ) ) {
+			continue;
+		}
 		if ( $mine !== fika_swim_is_code( $other ) ) {
 			throw new Exception( $mine ? 'Fika Club rewards cannot be combined with other discount codes. Remove the other code to use your reward.' : 'This code cannot be combined with your Fika Club rewards. Remove the rewards to use it.' );
 		}

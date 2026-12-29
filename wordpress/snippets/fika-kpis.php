@@ -42,7 +42,7 @@ if ( ! function_exists( 'fika_kpi_rows' ) ) {
 			}
 			$grams = 0;
 			foreach ( $o->get_items() as $it ) {
-				$grams += $it->get_meta( '_fika_taste' ) ? 50 : (int) $it->get_quantity() * ( has_term( 'ready-mix', 'product_cat', $it->get_product_id() ) ? 500 : 100 );
+				$grams += $it->get_meta( '_fika_gc' ) ? 0 : ( $it->get_meta( '_fika_taste' ) ? 50 : (int) $it->get_quantity() * ( has_term( 'ready-mix', 'product_cat', $it->get_product_id() ) ? 500 : 100 ) );
 			}
 			$rows[] = array(
 				'ts'    => $o->get_date_created() ? $o->get_date_created()->getTimestamp() : 0,

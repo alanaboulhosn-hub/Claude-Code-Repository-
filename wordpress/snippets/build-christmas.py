@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds fika-christmas.php (the Code Snippets snippet) from fika-christmas.css, fika-christmas.js and
-fika-christmas-emails.php (with the pictures in wordpress/email-assets/christmas), the gift cards
+fika-christmas-emails.php (with the pictures in wordpress/email-assets/christmas), the gift cards' Christmas look
 (fika-christmas-giftcards.php) and the Christmas dice (fika-christmas-dice.php with its .css/.js, and the notes in
 fika-christmas-dice-note.css/.js)."""
 import base64, hashlib, pathlib

@@ -955,6 +955,13 @@ if ( ! function_exists( 'fika_wb_settings' ) ) {
 			return;
 		}
 		$c   = new WC_Coupon( $code );
+		// a bag of gift cards takes no codes (fika-gift-cards.php): it stays remembered for the next candy order
+		if ( function_exists( 'fika_gc_cart_has' ) && fika_gc_cart_has() ) {
+			if ( WC()->cart->has_discount( $code ) ) {
+				WC()->cart->remove_coupon( $code );
+			}
+			return;
+		}
 		// Black Friday deal on: the $5 does not go on by itself (the deal replaces it); taken off if it is on
 		if ( function_exists( 'fika_bf_on' ) && fika_bf_on() && fika_wb_is_owe( $c ) ) {
 			if ( WC()->cart->has_discount( $code ) ) {

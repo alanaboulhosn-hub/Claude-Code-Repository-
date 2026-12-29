@@ -30,7 +30,7 @@ if ( ! function_exists( 'fika_books_rows' ) ) {
 		$g = 0;
 		foreach ( $o->get_items() as $item_id => $item ) {
 			$qty = (int) $item->get_quantity() + (int) $o->get_qty_refunded_for_item( $item_id );
-			if ( $qty <= 0 ) {
+			if ( $qty <= 0 || $item->get_meta( '_fika_gc' ) ) { // a gift card weighs nothing
 				continue;
 			}
 			if ( $item->get_meta( '_fika_taste' ) ) {
