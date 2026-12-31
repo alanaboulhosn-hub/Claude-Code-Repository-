@@ -3694,3 +3694,17 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - For a normal Whish number: no link with number and amount filled in is published anywhere I looked. The app has a "Whish Me"
   QR code (sends to that wallet) and a "payment link" that the payer pays by bank card (3%, made by hand each time). If the QR
   code turns out to hold a link, a button could open it: that needs a picture of the owner's code.
+
+### 31 Dec 2026: the team works in the "Fika office" page
+
+- Owner: every operative is also an improvement agent (what works, what does not, ideas, questions) and reports to the Team Lead;
+  the Team Lead brings the key points; the CFO makes a PDF at the beginning of every month; all of it is found only in the
+  private page "Fika office" (https://claude.ai/artifact/DAt91jZ1MyFf9QoSgTNiuL). The page's source is not in this repo.
+- Its database: `reports/<agent>-<weekday>-<hour>` (each shift), `notebook/<agent>` (works, fails, ideas, questions, agreed),
+  `briefs/<date>` (Team Lead, 8:30), `library/<id>` + `files/<id>` (CFO report, money review, with the PDF), and written by the
+  owner on the page: `answers/<agent>` (yes, not now, own words, by id) and `asks/<time>` (notes to the Team Lead).
+- **"Do the approved ideas"** (the owner says it in the main Fika chat): read `answers/*`, take every item with say "yes", by
+  "claude" and no `done`, do it under the rules in CLAUDE.md, then add `done: "<what was done, one sentence>"` to that item.
+- `wordpress/tools/office/report.js <report.json> --out <folder> --id <id>` checks the lengths (the owner wants brevity), makes the
+  A4 PDF (at most 2 pages) and the two documents for the page. Figures never go into this public repo: the CFO report is no
+  longer committed to `wordpress/reports/cfo/`.
