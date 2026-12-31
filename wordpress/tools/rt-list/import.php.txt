@@ -1,0 +1,22 @@
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'fika/v1', '/rt-import-tmp', array(
+		'methods' => 'POST',
+		'permission_callback' => function () { return current_user_can( 'manage_woocommerce' ); },
+		'callback' => function ( $req ) {
+			$when = ( new DateTime( '@WHEN@', new DateTimeZone( 'Asia/Beirut' ) ) )->getTimestamp();
+			$out  = array();
+			foreach ( $req->get_json_params()['items'] as $it ) {
+				$o = wc_get_order( (int) $it['id'] );
+				if ( ! $o ) { $out[] = array( $it['n'], 'no order' ); continue; }
+				$cur_rt = (string) $o->get_meta( '_fika_rtd_status' );
+				if ( $o->get_status() !== $it['status_from'] || $cur_rt !== (string) $it['from_rt'] || (string) $o->get_meta( '_fika_rtd_tracking' ) !== $it['tracking'] ) {
+					$out[] = array( $it['n'], 'changed since the dry run: skipped', $o->get_status(), $cur_rt ); continue;
+				}
+				$r = fika_rtd_apply( $o, array( 'tracking' => $it['tracking'], 'slug' => $it['slug'], 'note' => 'from the RT export of @DAY@', 'time' => $when ) );
+				$o = wc_get_order( (int) $it['id'] );
+				$out[] = array( $it['n'], $r, $o->get_status(), (string) $o->get_meta( '_fika_rtd_status' ) );
+			}
+			return $out;
+		},
+	) );
+} );
