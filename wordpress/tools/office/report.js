@@ -50,10 +50,14 @@ ${r.sections.map(section).join('')}
 ${(r.gaps || []).length ? `<section class="gaps"><h2>What could not be checked</h2><ul>${r.gaps.map(g => `<li>${esc(g)}</li>`).join('')}</ul></section>` : ''}</body></html>`;
 }
 
+const count = (d) => (d.toString('latin1').match(/\/Type\s*\/Page(?![a-zA-Z])/g) || []).length;
 async function pdf(r) {
   const { chromium } = require('playwright'), b = await chromium.launch(); try {
     const p = await b.newPage(); await p.setContent(page(r), { waitUntil: 'load' }); await p.evaluate(() => document.fonts.ready);
-    return await p.pdf({ preferCSSPageSize: true, printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: `<div style="width:100%;padding:0 17mm;font:7.5px Arial,sans-serif;color:#7a86a3;display:flex;justify-content:space-between"><span>Fika, ${esc(r.kind)}, ${esc(r.title)}. Private.</span><span><span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`, tagged: true });
+    const print = (scale) => p.pdf({ scale, preferCSSPageSize: true, printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: `<div style="width:100%;padding:0 17mm;font:7.5px Arial,sans-serif;color:#7a86a3;display:flex;justify-content:space-between"><span>Fika, ${esc(r.kind)}, ${esc(r.title)}. Private.</span><span><span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`, tagged: true });
+    const whole = await print(1), n = count(whole); if (n === 1) return whole;
+    for (const s of [0.96, 0.92]) { const d = await print(s); if (count(d) < n) return d; }   // a little smaller when that saves a page
+    return whole;
   } finally { await b.close(); }
 }
 
@@ -62,7 +66,7 @@ async function main() {
   if (!file || !out) { console.error('Use: node wordpress/tools/office/report.js <report.json> --out <folder> [--id cfo-2026-12]'); process.exit(2); }
   let r; try { r = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.error('The report is not valid JSON: ' + e.message); process.exit(1); }
   const bad = check(r); if (bad.length) { console.error('TOO LONG OR NOT COMPLETE, shorten or fix this and run it again:\n- ' + bad.join('\n- ')); process.exit(1); }
-  const data = await pdf(r), pages = (data.toString('latin1').match(/\/Type\s*\/Page(?![a-zA-Z])/g) || []).length;
+  const data = await pdf(r), pages = count(data);
   if (pages > LIMITS.pages) { console.error(`TOO LONG: ${pages} pages, at most ${LIMITS.pages}. Leave out what matters least and run it again.`); process.exit(1); }
   const name = `Fika ${r.kind} ${r.title}.pdf`.replace(/[^\w .-]+/g, ' ').replace(/\s+/g, ' '), body = { name, data: data.toString('base64') };
   if (JSON.stringify(body).length > 240e3) { console.error(`The PDF is ${Math.round(data.length / 1024)} KB, too large for the office page.`); process.exit(1); }
