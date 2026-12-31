@@ -3708,3 +3708,27 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - `wordpress/tools/office/report.js <report.json> --out <folder> --id <id>` checks the lengths (the owner wants brevity), makes the
   A4 PDF (at most 2 pages) and the two documents for the page. Figures never go into this public repo: the CFO report is no
   longer committed to `wordpress/reports/cfo/`.
+- **Who does what since 31 Dec (owner):** Rami (Bookkeeper) keeps the nightly money sync and also does the whole money review on
+  the 1st and 15th ("Fika money review", trig_01SvFgMoHGDWSQgC3Sbw4RBu): one person, two tasks, one notebook, all under the key
+  `money-sync`. Freja is now the Accountant ("Fika invoices", trig_01HDh4ELYh2e3Vj9qzU2a1jM, every day at 8:11 Beirut, key
+  `invoices`). The page knows a second task as `more` in its staff list.
+
+### 31 Dec 2026: an invoice for every fulfilled order, made by Freja every morning
+
+- Owner: one invoice in the existing template for **every order marked Fulfilled in WP (status completed), starting with #1812,
+  the first order of December**. Nothing before 1 December. Orders that are not fulfilled yet get theirs once they are.
+- `python3 wordpress/tools/invoices/office.py --office <db_list of "invoices", as_file> --work <folder outside git>` reads the
+  orders, makes the new invoices with the next numbers, checks every page (layout, totals), and writes `<work>/calls.json`: the
+  database writes in order. Running it again changes nothing ("Nothing to save"). An order the template cannot print exactly
+  (gift card lines, odd prices, refunds, totals that do not add up) is held and listed with the reason. Options for the owner's
+  wishes: `--hold`, `--free`, `--name`, `--no-email`, `--redo`. First run only: `--from`, `--first`, `--own`.
+- Office database, written only by Freja: `invoices/index` (next number, held orders, private rules), `invoices/<YYYY-MM>` (one row
+  per invoice), `files/inv-<number>-<stamp>` (each PDF), `files/invoices-<YYYY-MM>-<stamp>-<part>` (the month as one PDF, in parts).
+  Customer names, invoices and the rules for whom not to invoice never go into this public repo. The page does not keep them on
+  the device either.
+- Numbers carry on from the set of 2 Dec (INV-0001 to INV-0801, in the owner's Drive): #1812 is INV-0795 in both. First run on
+  31 Dec: 41 invoices, INV-0795 to INV-0835, 8 orders not fulfilled yet. To start at INV-0001 instead (asked, not answered yet):
+  delete `invoices/*`, `files/inv-*` and `files/invoices-*`, then a first run with `--from 2026-12-01 --first 1 --own ...`.
+- Still for the owner to confirm: commercial register no. and tax no. on the invoices against the company papers.
+- Space: about 4.6 MB for a December-size month, 100 MB in all. If it gets tight, drop the single PDFs of old months and keep the
+  month PDF (not built).

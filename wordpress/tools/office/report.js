@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Turns a short report (JSON) into a one or two page PDF in Fika's look, and into the documents the owner's private
-// "Fika office" page shows. Used by the CFO agent every month and by the financial analyst.
+// "Fika office" page shows. Used by the CFO agent every month and by the bookkeeper for the money review.
 //   node wordpress/tools/office/report.js <report.json> --out <folder> [--id cfo-2026-12]
 // It refuses a report that is too long (the owner wants them brief) and says what to shorten.
 // No figures belong in this repository: keep the JSON and the results in the scratchpad.
