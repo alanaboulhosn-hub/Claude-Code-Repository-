@@ -3726,9 +3726,9 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
   per invoice), `files/inv-<number>-<stamp>` (each PDF), `files/invoices-<YYYY-MM>-<stamp>-<part>` (the month as one PDF, in parts).
   Customer names, invoices and the rules for whom not to invoice never go into this public repo. The page does not keep them on
   the device either.
-- Numbers carry on from the set of 2 Dec (INV-0001 to INV-0801, in the owner's Drive): #1812 is INV-0795 in both. First run on
-  31 Dec: 41 invoices, INV-0795 to INV-0835, 8 orders not fulfilled yet. To start at INV-0001 instead (asked, not answered yet):
-  delete `invoices/*`, `files/inv-*` and `files/invoices-*`, then a first run with `--from 2026-12-01 --first 1 --own ...`.
+- Numbers (owner, 31 Dec: "start with invoice number 792"): #1812 is **INV-0792**, the first set runs to INV-0832, 8 orders were not
+  fulfilled yet. The older set of 2 Dec in the owner's Drive (INV-0001 to INV-0801, orders up to #1818) is untouched, so INV-0792 to
+  INV-0801 exist in both sets for different orders. To number again, only when the owner asks: `office.py ... --renumber <n>`.
 - Still for the owner to confirm: commercial register no. and tax no. on the invoices against the company papers.
 - Space: about 4.6 MB for a December-size month, 100 MB in all. If it gets tight, drop the single PDFs of old months and keep the
   month PDF (not built).

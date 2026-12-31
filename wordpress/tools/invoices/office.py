@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The invoices of the owner's private "Fika office" page: one for every order that is marked Fulfilled (WooCommerce
 "completed") and was placed on or after the first day in the index. Numbers run on without gaps; an invoice is never
-deleted or renumbered. The shop is only read. Customer data: everything this writes stays out of git.
+deleted, and only gets another number when the owner asks for it. The shop is only read. Customer data: everything this writes stays out of git.
 
   python3 wordpress/tools/invoices/office.py --office saved.jsonl --work <scratch folder>
       --office       the file db_list made of the page's collection "invoices" (as_file: true)
@@ -10,6 +10,7 @@ deleted or renumbered. The shop is only read. Customer data: everything this wri
       --hold 1860="why"          no invoice for this order for now;  --free 1860  lets it through again
       --no-email 1825            leave the email off this invoice
       --redo         print everything again (after a change of the template)
+      --renumber 792   only when the owner asks: the same invoices in the same order, numbered from here on, printed again
       first run:     --from 2026-12-01 --first 795 --own "first last"  (orders in an owner's name get no invoice)
 
 It writes <work>/calls.json: the database calls to make, in this order, and says what is new, what changed and what waits.
@@ -121,7 +122,7 @@ def main():
     a.add_argument('--office'); a.add_argument('--work', required=True); a.add_argument('--orders')
     for k in ('--name', '--hold', '--free', '--no-email', '--own'):
         a.add_argument(k, action='append')
-    a.add_argument('--redo', action='store_true'); a.add_argument('--from', dest='start'); a.add_argument('--first', type=int)
+    a.add_argument('--redo', action='store_true'); a.add_argument('--from', dest='start'); a.add_argument('--first', type=int); a.add_argument('--renumber', type=int)
     a = a.parse_args()
     work = os.path.abspath(a.work); os.makedirs(work, exist_ok=True)
     if subprocess.run(['git', '-C', work, 'rev-parse', '--is-inside-work-tree'], capture_output=True).returncode == 0:
@@ -155,6 +156,12 @@ def main():
     nums = sorted(r['n'] for r in rows.values())
     if nums and (nums != list(range(nums[0], nums[-1] + 1)) or nums[-1] + 1 != ix['next'] or len(set(nums)) != ix.get('count')):
         sys.exit(f'The numbers in the office do not add up ({len(nums)} invoices, {nums[0]} to {nums[-1]}, next {ix["next"]}, count {ix.get("count")}). Nothing was changed: show this to the owner.')
+    if a.renumber:
+        if a.renumber < 1 or not nums:
+            sys.exit('There is nothing to number again, or the number is not a sound one.')
+        for i, r in enumerate(sorted(rows.values(), key=lambda r: r['n'])):
+            r['n'] = a.renumber + i
+        ix['next'] = a.renumber + len(nums); a.redo = True
 
     # 2. what the shop has
     orders = json.load(open(a.orders)) if a.orders else shop(ix['from'])
@@ -288,6 +295,8 @@ def main():
     say = lambda r: f'{inv(r["n"])} (#{r["o"]}, {usd(r["t"])})'
     print(f'Orders placed since {ix["from"]}: {len(orders)}, of them {len(done)} marked Fulfilled.')
     print('New: ' + (', '.join(map(say, new)) if new else 'none'))
+    if a.renumber:
+        print(f'Numbered again from {inv(a.renumber)} on, in the same order. The old PDFs are deleted at the end of the calls.')
     for r, why in changed:
         print(f'Changed: {say(r)}: {why}. Printed again under the same number.')
     for w in wait:
