@@ -78,6 +78,21 @@ async function shopsOwnLook() {
   } catch (e) { warn('api', 'the guard log', e.message); }
 }
 
+// Did every order get to RT, and did every customer who pressed Place order get an order? (fika-order-safe.php)
+async function ordersArrive() {
+  if (!process.env.WP_USER) return;
+  try {
+    const o = (await api('/wc/v3/orders?per_page=50&after=' + new Date(Date.now() - 4 * 864e5).toISOString().slice(0, 19))).filter(x => !/@example\.(com|org|net)$/i.test(x.billing.email) && ['processing', 'completed'].includes(x.status) && Date.now() - Date.parse(x.date_created_gmt + 'Z') > 36e5);
+    const no = o.filter(x => !x.meta_data.some(m => m.key === '_fika_rtd_tracking' && m.value));
+    check(!no.length, 'api', 'every order of the last 4 days is at RT', no.length ? 'NOT at RT: ' + no.map(x => '#' + x.number).join(', ') : o.length + ' orders');
+  } catch (e) { fail('api', 'orders at RT', e.message); }
+  try {
+    const l = (await api('/fika/v1/trouble')).log.filter(x => x.at > Date.now() / 1000 - 26 * 3600), by = w => l.filter(x => x.what === w);
+    if (by('lost').length) warn('api', 'Place order failed for a customer in the last day', by('lost').map(x => (x.code + ' ' + x.msg).trim().slice(0, 80)).join('; '));
+    pass('api', 'order safety net is on', `${by('rescued').length} requests sent again and saved, ${by('refused').length} refused for good, ${by('lost').length} orders failed, ${by('form').length} forms to correct`);
+  } catch (e) { fail('api', 'order safety net', e.message); }
+}
+
 // A page asked for in an odd way (as JSON, the way the 29 Dec fault began) must come out right, and right for the next
 // visitor too. On a throwaway address, so a fault here never reaches a customer.
 async function oddRequest() {
@@ -96,7 +111,7 @@ async function oddRequest() {
 
 async function browse(b, dev, opt) {
   const ctx = await b.newContext({ ...opt, ignoreHTTPSErrors: true });
-  await ctx.route(/facebook|fika\/v1\/meta|exit-reason/, r => r.abort());
+  await ctx.route(/facebook|fika\/v1\/meta|exit-reason|fika_trouble/, r => r.abort());
   let orderTried = 0;
   await ctx.route(/wc\/store\/v1\/(checkout|batch)/, r => {
     const q = r.request(), body = q.postData() || '';
@@ -209,8 +224,14 @@ async function browse(b, dev, opt) {
     await place.click().catch(() => {}); await p.waitForTimeout(2500);
     const v = await p.locator('.wc-block-components-validation-error:visible').count();
     check(v > 0, dev, 'empty form is stopped with error messages', v + ' messages');
+    check(orderTried === 0, dev, 'an empty form sends no order');
+    // one quick press straight after the last field must send the order (2 Jan 2027: the press was lost while the address
+    // was being saved, and nothing happened). The order itself is stopped here, in this browser
+    for (const [f, x] of [['#email', 'site.check@example.com'], ['#contact-fika-phone', '70111222'], ['#shipping-first_name', 'Site'], ['#shipping-last_name', 'Check'], ['#shipping-city', 'Beirut'], ['#shipping-address_1', 'Street 1']]) await p.fill(f, x).catch(() => {});
+    await place.click().catch(() => {});
+    for (let i = 0; i < 40 && !orderTried; i++) await p.waitForTimeout(300);
+    check(orderTried === 1, dev, 'one quick press on Place order sends one order', orderTried + ' sent (stopped by the check)');
   }
-  check(orderTried === 0, dev, 'no order was sent by the check');
   // 4. 404
   const st404 = await go('/this-page-does-not-exist/');
   check(st404 === 404 && await p.locator('.fika-header').count() > 0, dev, 'unknown address shows the Fika "page not found"', 'status ' + st404);
@@ -225,7 +246,7 @@ async function browse(b, dev, opt) {
   const t0 = Date.now();
   const b = await chromium.launch({ proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined, args: ['--ignore-certificate-errors'] });
   // the parts do not depend on each other: all at the same time
-  await Promise.all([serverChecks(), shopsOwnLook(), oddRequest(), ...[['phone', devices['iPhone 13']], ['computer', { viewport: { width: 1366, height: 850 } }]].map(([dev, opt]) => browse(b, dev, opt).catch(e => fail(dev, 'check crashed', e.message)))]);
+  await Promise.all([serverChecks(), shopsOwnLook(), ordersArrive(), oddRequest(), ...[['phone', devices['iPhone 13']], ['computer', { viewport: { width: 1366, height: 850 } }]].map(([dev, opt]) => browse(b, dev, opt).catch(e => fail(dev, 'check crashed', e.message)))]);
   await b.close();
   const order = ['api', 'shop', 'phone', 'computer']; R.sort((x, y) => order.indexOf(x.dev) - order.indexOf(y.dev)); // a stable sort: within a part, the order it was done in
   const n = l => R.filter(r => r.lvl === l).length;

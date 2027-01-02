@@ -3732,3 +3732,19 @@ The snippet only runs in WP Admin, so a REST preview route has to eval it first.
 - Still for the owner to confirm: commercial register no. and tax no. on the invoices against the company papers.
 - Space: about 4.6 MB for a December-size month, 100 MB in all. If it gets tight, drop the single PDFs of old months and keep the
   month PDF (not built).
+
+## 2 Jan 2027: customers could not always order (owner: "make sure the entire operation is fully functional")
+- A customer's order never arrived (bag saved at the checkout at 14:06, no order, no email); order placed by hand (#1863).
+- **Found 1:** a tap on Place order right after the last field was lost. Leaving the field makes WooCommerce save the
+  address and switch the button off for a moment, between press and release: no click, no message. Reproduced live on a
+  phone size, every time unless one waits about 5 s. Most likely cause of the lost order (not provable afterwards).
+- **Found 2:** a saved bag holding a Ready Mix that no longer exists made Checkout fail for good ("Sorry, we could not open
+  the checkout"). parts/mix.html (pattern 241): a line that cannot be bought is taken out with a message, the rest goes on.
+- **Found 3:** the host refuses single requests now and then (403 with a web page), seen in several test visits today.
+- New snippet 375 "no order gets lost" (fika-order-safe.php): keeps the tap; sends refused requests again (3 times, never
+  an order the shop may already have); asks again for refused styles and pictures; a note with the WhatsApp number when
+  an order really fails; log at GET /fika/v1/trouble; email to the order address when someone pressed Place order and has
+  no order 20 minutes later, and when an order is not at RT after 45 minutes (one email each). Arabic digits in the phone work.
+- Tests: local shop 11 situations (refused twice / always, answer lost, connection lost, page open too long, ...), one
+  order each; live 8 situations with the order stopped in the browser; one real test order, deleted.
+- site-check.js: one quick press sends one order; every order of the last 4 days is at RT; failed orders are reported.

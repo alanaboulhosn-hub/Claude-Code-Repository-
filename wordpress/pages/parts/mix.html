@@ -258,7 +258,7 @@
   // Checkout: copy the bag into the WooCommerce cart, then open the WooCommerce checkout.
   // Candies are priced per 100 g (1 = 100 g); Ready-Mix per 500 g bag (1 = one bag).
   // (Written without the logical-and operator and the less-than sign: WordPress rewrites them.)
-  var going = false, SENT_KEY = 'fika_sent_v1';
+  var going = false, gone = [], SENT_KEY = 'fika_sent_v1';
   function cartLines() {
     var lines = [];
     Object.keys(bag).forEach(function (id) {
@@ -277,15 +277,19 @@
       body: JSON.stringify({ requests: reqs })
     }).then(function (r) { if (!r.ok) throw new Error('batch ' + r.status); return r.json(); })
       .then(function (d) {
-        (d.responses || []).forEach(function (x) {
-          if (x.status >= 400) throw new Error((x.body ? x.body.message : '') || ('cart ' + x.status));
+        (d.responses || []).forEach(function (x, i) {
+          if (400 > x.status) return;
+          // one line that cannot be bought any more (sold out, removed) never stops the rest of the bag
+          var q = reqs[i] || {};
+          if (/add-item/.test(q.path)) { if ([400, 404, 409].indexOf(x.status) !== -1) { gone.push(q.body.id); return; } }
+          throw new Error((x.body ? x.body.message : '') || ('cart ' + x.status));
         });
       });
   }
   function sendToCheckout() {
     var lines = cartLines(), btn = $('mxGo'), label = btn.textContent;
     if (!lines.length) return;
-    going = true; btn.textContent = 'One moment…'; btn.setAttribute('aria-busy', 'true');
+    going = true; gone = []; btn.textContent = 'One moment…'; btn.setAttribute('aria-busy', 'true');
     fetch('/wp-json/wc/store/v1/cart', { credentials: 'same-origin' })
       .then(function (r) {
         if (!r.ok) throw new Error('cart ' + r.status);
@@ -306,6 +310,17 @@
         return chain;
       })
       .then(function () {
+        if (gone.length) {
+          var names = [];
+          Object.keys(bag).forEach(function (id) {
+            var m = /^r?w(\d+)$/.exec(id); if (!m) return;
+            if (gone.indexOf(parseInt(m[1], 10)) === -1) return;
+            names.push(byId(id).name || (/^r/.test(id) ? 'A Ready Mix' : 'A candy')); delete bag[id];
+          });
+          save(); render();
+          alert(names.join(', ') + (names.length > 1 ? ' are' : ' is') + ' no longer available, so we took ' + (names.length > 1 ? 'them' : 'it') + ' out of your bag.');
+          if (!cartLines().length) { going = false; btn.textContent = label; btn.removeAttribute('aria-busy'); return; }
+        }
         try { localStorage.setItem(SENT_KEY, String(Date.now())); } catch (e) {}
         location.href = CHECKOUT_URL + '?fika=' + Date.now();
       })
